@@ -6,10 +6,10 @@
 
 > ⭐ **强烈推荐使用 Claude + GPT-6-Astra（默认组合）。** 这是经过最充分测试、最稳定的组合。替代方案可用但可能需要调整 prompt。
 
-除了默认的 Claude × GPT-6-Astra，ARIS 还内置 **10 条替代路由（方案 A-I + C.1）**，覆盖 Z.ai 的 GLM、阿里百炼的 Kimi/Qwen/GLM/MiniMax 套餐、ModelScope 免费的 DeepSeek-V3.1、Codex 作为执行者搭配 Claude 或 Gemini 审稿、以及 Google Antigravity 作为执行器。
+除了默认的 Claude × GPT-6-Astra，ARIS 还内置 **11 条替代路由（方案 A-J + C.1）**，覆盖 Z.ai 的 GLM、阿里百炼的 Kimi/Qwen/GLM/MiniMax 套餐、ModelScope 免费的 DeepSeek-V3.1、Codex 作为执行者搭配 Claude 或 Gemini 审稿、以及 Google Antigravity 执行或审稿。
 
 <details>
-<summary><b>展开完整路由表</b> —— 默认 + 方案 A-I × 执行者 / 审稿人 / 是否需要 Claude API / 是否需要 OpenAI API / 配置指南链接</summary>
+<summary><b>展开完整路由表</b> —— 默认 + 方案 A-J × 执行者 / 审稿人 / 是否需要 Claude API / 是否需要 OpenAI API / 配置指南链接</summary>
 
 | | 执行者 | 审稿人 | 需要 Claude API？ | 需要 OpenAI API？ | 配置指南 |
 |---|--------|--------|:---:|:---:|---------|
@@ -24,6 +24,7 @@
 | **方案 G** 🆕 | Codex CLI | Claude Code CLI（`claude-review` MCP） | 否* | 否* | [CODEX_CLAUDE_REVIEW_GUIDE_CN](CODEX_CLAUDE_REVIEW_GUIDE_CN.md) |
 | **方案 H** 🆕 | Antigravity（Claude Opus 4.6 / Gemini 3.1 Pro） | GPT-6-Astra（Codex MCP）或 llm-chat | 否 | 可选 | [ANTIGRAVITY_ADAPTATION_CN](ANTIGRAVITY_ADAPTATION_CN.md) |
 | **方案 I** 🆕 | Codex CLI | Gemini direct API（`gemini-review` MCP） | 否 | 否 | [CODEX_GEMINI_REVIEW_GUIDE_CN](CODEX_GEMINI_REVIEW_GUIDE_CN.md) |
+| **方案 J** | Claude Code 或 Codex CLI | Gemini（通过 Antigravity CLI） | 可选 | 可选 | [AGY 审阅桥接](../mcp-servers/antigravity-exec/README.md) |
 
 </details>
 
@@ -36,6 +37,7 @@
 - **方案 C.1** —— [OpenRouter](OPENROUTER_GUIDE_CN.md) 作为 opt-in 的 `llm-chat` 审稿后端：一个 Key 用多家模型;请固定具体审稿模型,并确保与执行者来自不同模型家族。
 - **方案 G** 或 **方案 I** —— 保留 Codex 作为执行者，只换审稿人（Claude 或 Gemini）。
 - **方案 H** —— 用 Antigravity 作为执行器（Claude Opus 4.6 或 Gemini 3.1 Pro），GPT-6-Astra 或任意 `llm-chat` 审稿。
+- **方案 J** —— 在 Claude Code 或 Codex 安装完整技能包，按桥接指南把 MCP 注册为 `antigravity`，复用本机 AGY 登录。Claude Code 输入 `/research-review — reviewer: antigravity`，Codex 输入 `$research-review — reviewer: antigravity`。 用 `agy models` 查看可用的 Gemini 型号，通过 `reviewer model: <id>` 指定。
 
 \* 方案 G 通常依赖本地 Codex CLI 和 Claude Code CLI 的登录态；不强制要求 API key。
 

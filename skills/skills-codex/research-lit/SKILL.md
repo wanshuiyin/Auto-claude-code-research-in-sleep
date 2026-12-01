@@ -69,7 +69,7 @@ Examples:
 | 5 | **Semantic Scholar API** | `semantic-scholar` | `$S2_FETCHER` resolves (canonical name `semantic_scholar_fetch.py`, per integration-contract §2 Codex chain) | Published venue papers (IEEE, ACM, Springer) with structured metadata: citation counts, venue info, TLDR. **Only runs when explicitly requested** |
 | 6 | **DeepXiv CLI** | `deepxiv` | `$DEEPXIV_FETCHER` resolves (canonical name `deepxiv_fetch.py`, per integration-contract §2) **and** `deepxiv` CLI present | Progressive paper retrieval: search, brief, head, section, trending, web search. **Only runs when explicitly requested** |
 | 7 | **Exa Search** | `exa` | `$EXA_FETCHER` resolves (canonical name `exa_search.py`, per integration-contract §2); fetcher handles `exa-py` SDK + API key internally | AI-powered broad web search with content extraction (highlights, text, summaries). Covers blogs, docs, news, companies, and research papers beyond arXiv/S2. **Only runs when explicitly requested** |
-| 8 | **Gemini** (MCP / CLI) | `gemini` | `mcp__gemini-cli__ask-gemini` is available, or `gemini` CLI is installed | AI-powered broad literature discovery that decomposes topics into sub-problems, aliases, and variants. **Only runs when explicitly requested** |
+| 8 | **Gemini** (Antigravity CLI) | `gemini` | Signed-in `agy`, or an existing legacy Gemini CLI / MCP setup | Broad literature discovery, enabled by explicitly including `gemini` in the source list |
 | 9 | **OpenAlex** | `openalex` | `$OPENALEX_FETCHER` resolves (canonical name `openalex_fetch.py`, per integration-contract §2 Codex chain) and Python `requests` is importable | Open citation graph with institutional affiliations, funding data, and broad work metadata. **Only runs when explicitly requested** |
 
 > If the user explicitly requests Zotero or Obsidian and that source is not configured, stop and tell the user how to enable it. Only sources that were not requested may be skipped silently.
@@ -318,40 +318,7 @@ If `exa_search.py` or the `exa-py` SDK is unavailable, skip this source graceful
 
 **Gemini search** (only when `gemini` is in sources):
 
-When the user explicitly requests `— sources: gemini` (or includes `gemini` in a combined source list), use Gemini for AI-powered broad literature discovery.
-
-**Priority 1 — Gemini MCP** (preferred): Call `mcp__gemini-cli__ask-gemini` with the search prompt:
-
-```
-mcp__gemini-cli__ask-gemini({
-  prompt: 'You are a research literature scout. Search comprehensively for papers on: "QUERY"
-
-IMPORTANT CONSTRAINTS:
-1. Search from MULTIPLE angles — decompose the topic into sub-problems, aliases, neighboring tasks, and common benchmark/settings variants.
-2. Prefer papers that are genuinely relevant, not merely keyword-adjacent.
-3. Include top venues, journals, surveys, recent preprints, and papers with code when available.
-4. Focus on papers from 2022 onward unless older foundational work is necessary.
-
-For EACH paper found, provide ALL of the following:
-- Title: [exact title]
-- Authors: [full author list]
-- Year: [publication year]
-- Venue: [exact conference/journal name + year, or "arXiv preprint"]
-- arXiv ID: [format 2401.12345, or "N/A"]
-- DOI: [if available, or "N/A"]
-- Code URL: [GitHub/GitLab link if available, or "No code"]
-- Summary: [one-sentence core contribution]
-
-Find at least 15 papers.',
-  model: 'auto-gemini-3'
-})
-```
-
-**Priority 2 — Gemini CLI fallback** (if MCP unavailable): Use `gemini -p "...same prompt..." 2>/dev/null` via Bash (timeout: 120s).
-
-If both MCP and CLI are unavailable, skip this source gracefully and continue with the remaining requested sources.
-
-**Why use Gemini?** Gemini provides AI-driven discovery that goes beyond keyword matching — it decomposes topics, explores naming variants, and surfaces papers that traditional API-based searches may miss. It fills a different retrieval niche from structured database queries.
+Read the sibling [Gemini search skill](../gemini-search/SKILL.md) and run its search with the topic and filters from this request. If only this skill was installed, build a prompt asking for web search, the requested topic and filters, and primary paper links. Run `agy --sandbox -p "$prompt"` with a Gemini model selected in AGY, then open the links and match the titles and metadata. If Gemini is unavailable or produces no verified papers, report that outcome and continue with the other requested sources.
 
 **De-duplication against other sources**:
 - Match by arXiv ID first, DOI second, normalized title third
