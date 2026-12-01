@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -191,7 +192,13 @@ def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+JOB_ID_RE = re.compile(r"[0-9A-Za-z_-]{1,128}")
+
+
 def job_state_path(job_id: str) -> Path:
+    # jobId arrives from the client; keep it a bare file name inside JOBS_DIR.
+    if not JOB_ID_RE.fullmatch(job_id):
+        raise ValueError("jobId must match ^[0-9A-Za-z_-]{1,128}$")
     return JOBS_DIR / f"{job_id}.json"
 
 
@@ -469,7 +476,10 @@ def start_async_review(
 
 
 def get_review_status(job_id: str, *, wait_seconds: int = 0) -> tuple[dict[str, Any] | None, str | None]:
-    job_path = job_state_path(job_id)
+    try:
+        job_path = job_state_path(job_id)
+    except ValueError as exc:
+        return None, str(exc)
     if not job_path.exists():
         return None, f"Unknown jobId: {job_id}"
 
