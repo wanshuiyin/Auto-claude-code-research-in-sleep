@@ -6,10 +6,10 @@ Don't have Claude / OpenAI API access? You can swap in other models — same cro
 
 > ⭐ **We strongly recommend Claude + GPT-6-Astra (default setup).** It's the most tested and reliable combination. Alternative setups work but may require prompt tuning.
 
-Beyond the default Claude × GPT-6-Astra route, ARIS ships **10 alternative routes (Alt A-I + C.1)** covering Z.ai's GLM, Alibaba's Kimi/Qwen/GLM/MiniMax bundle, ModelScope's free DeepSeek-V3.1, Codex-as-executor with Claude or Gemini reviewers, and Google Antigravity as the executor.
+Beyond the default Claude × GPT-6-Astra route, ARIS ships **11 alternative routes (Alt A-J + C.1)** covering Z.ai's GLM, Alibaba's Kimi/Qwen/GLM/MiniMax bundle, ModelScope's free DeepSeek-V3.1, Codex-as-executor with Claude or Gemini reviewers, and Google Antigravity as executor or reviewer.
 
 <details>
-<summary><b>Show full routing table</b> — Default + Alt A-I × executor / reviewer / Claude-API needed / OpenAI-API needed / guide link</summary>
+<summary><b>Show full routing table</b> — Default + Alt A-J × executor / reviewer / Claude-API needed / OpenAI-API needed / guide link</summary>
 
 | | Executor | Reviewer | Need Claude API? | Need OpenAI API? | Guide |
 |---|----------|----------|:---:|:---:|-------|
@@ -24,6 +24,7 @@ Beyond the default Claude × GPT-6-Astra route, ARIS ships **10 alternative rout
 | **Alt G** 🆕 | Codex CLI | Claude Code CLI (`claude-review` MCP) | No* | No* | [CODEX_CLAUDE_REVIEW_GUIDE](CODEX_CLAUDE_REVIEW_GUIDE.md) |
 | **Alt H** 🆕 | Antigravity (Claude Opus 4.6 / Gemini 3.1 Pro) | GPT-6-Astra (Codex MCP) or any via llm-chat | No | Optional | [ANTIGRAVITY_ADAPTATION](ANTIGRAVITY_ADAPTATION.md) |
 | **Alt I** 🆕 | Codex CLI | Gemini direct API (`gemini-review` MCP) | No | No | [CODEX_GEMINI_REVIEW_GUIDE](CODEX_GEMINI_REVIEW_GUIDE.md) |
+| **Alt J** | Claude Code or Codex CLI | Gemini via Antigravity CLI | Optional | Optional | [AGY reviewer bridge](../mcp-servers/antigravity-exec/README.md) |
 
 </details>
 
@@ -36,6 +37,7 @@ Beyond the default Claude × GPT-6-Astra route, ARIS ships **10 alternative rout
 - **Alt C.1** — [OpenRouter](OPENROUTER_GUIDE.md) as an opt-in `llm-chat` reviewer backend: one key, many models; pin a concrete reviewer model and keep it in a different family from the executor.
 - **Alt G** or **Alt I** — Codex stays as executor, only the reviewer changes (Claude or Gemini).
 - **Alt H** — Antigravity as the executor (Claude Opus 4.6 or Gemini 3.1 Pro), GPT-6-Astra or any `llm-chat` reviewer.
+- **Alt J** — Install the full Claude Code or Codex skill pack, register the bridge as `antigravity`, and reuse your AGY login. Run `/research-review — reviewer: antigravity` in Claude Code or `$research-review — reviewer: antigravity` in Codex. Pick a Gemini ID from `agy models` with `reviewer model: <id>`.
 
 \* Alt G normally relies on local Codex CLI and Claude Code CLI logins. Direct API keys are optional, not required.
 

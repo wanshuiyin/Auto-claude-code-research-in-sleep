@@ -300,13 +300,15 @@ def test_non_degrading_skill_rules_are_documented() -> None:
         assert needle in text
 
 
-def test_codex_gemini_search_uses_auto_gemini_3_model() -> None:
-    text = read(CODEX_SKILLS / "gemini-search" / "SKILL.md")
+def test_gemini_literature_search_uses_agy_in_both_skill_packs() -> None:
+    for skills in (MAIN_SKILLS, CODEX_SKILLS):
+        search = read(skills / "gemini-search" / "SKILL.md")
+        research_lit = read(skills / "research-lit" / "SKILL.md")
 
-    assert "DEFAULT_MODEL = auto-gemini-3" in text
-    assert "model: 'auto-gemini-3'" in text
-    assert "DEFAULT_MODEL = gemini-3-pro-preview" not in text
-    assert "model: 'DEFAULT_MODEL'" not in text
+        assert 'agy --sandbox -p "$prompt"' in search
+        assert 'agy --sandbox --model "$model" -p "$prompt"' in search
+        assert "../gemini-search/SKILL.md" in research_lit
+        assert "auto-gemini-3" not in search + research_lit
 
 
 def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:
