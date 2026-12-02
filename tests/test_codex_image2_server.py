@@ -7,6 +7,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from unittest import mock
 
@@ -418,6 +419,47 @@ class CodexImage2ServerTests(unittest.TestCase):
             self.assertIsNone(error)
             self.assertEqual(payload["status"], "failed")
             self.assertIn("exited before writing", payload["error"])
+
+    def test_status_rejects_job_ids_outside_the_jobs_dir(self) -> None:
+        # jobId comes from the agent. Before this guard, "../../victim" read and
+        # then rewrote a JSON file outside JOBS_DIR, an absolute path did the
+        # same, and a JSON array there raised AttributeError out of
+        # handle_request, which ends the server's read loop.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            jobs_dir = root / "state" / "jobs"
+            jobs_dir.mkdir(parents=True)
+            victim = root / "victim.json"
+            original = json.dumps({"jobId": "victim", "status": "queued", "workerPid": 0, "keep": "me"})
+            victim.write_text(original, encoding="utf-8")
+            (root / "array.json").write_text("[1, 2]", encoding="utf-8")
+            unsafe_ids = ["../../victim", str(root / "victim"), "../../array", "a/b", "..", "x" * 129]
+            with mock.patch.object(MODULE, "JOBS_DIR", jobs_dir):
+                for job_id in unsafe_ids:
+                    with self.subTest(job_id=job_id):
+                        payload, error = MODULE.get_generate_status(job_id)
+                        self.assertIsNone(payload)
+                        self.assertIn("jobId", error)
+                response = MODULE.handle_request({
+                    "jsonrpc": "2.0",
+                    "id": 7,
+                    "method": "tools/call",
+                    "params": {"name": "generate_status", "arguments": {"jobId": "../../array"}},
+                })
+            self.assertEqual(response["id"], 7)
+            self.assertTrue(response["result"]["isError"])
+            self.assertEqual(victim.read_text(encoding="utf-8"), original)
+
+    def test_status_still_accepts_generated_job_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            jobs_dir = Path(tmpdir) / "jobs"
+            with mock.patch.object(MODULE, "JOBS_DIR", jobs_dir):
+                for job_id in (uuid.uuid4().hex, "stale-job", "dead_worker", "x" * 128):
+                    with self.subTest(job_id=job_id):
+                        self.assertEqual(MODULE.job_state_path(job_id), jobs_dir / f"{job_id}.json")
+                        payload, error = MODULE.get_generate_status(job_id)
+                        self.assertIsNone(payload)
+                        self.assertEqual(error, f"Unknown jobId: {job_id}")
 
 
 if __name__ == "__main__":
