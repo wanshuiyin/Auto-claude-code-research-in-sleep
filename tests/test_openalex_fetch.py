@@ -195,3 +195,69 @@ def test_cli_reports_open_access_from_work_metadata(
     else:
         assert "OA: Yes" in output
         assert "OA: No" not in output
+
+
+SECRET_KEY = "oa_live_SENTINEL_key/+="
+
+
+def _closed_port():
+    import socket
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class _RateLimitedServer:
+    """A local server that answers every request with HTTP 429."""
+
+    def __enter__(self):
+        import http.server
+        import threading
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(429)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        return f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.mark.parametrize("command", ["search", "work"])
+@pytest.mark.parametrize("failure", ["connection-refused", "http-429"])
+def test_cli_errors_never_print_the_api_key(monkeypatch, capsys, command, failure):
+    # The key travels as the api_key query parameter, and requests puts the
+    # full URL into its exception messages. Those reach stderr, which the
+    # calling skill captures into the agent transcript.
+    openalex_fetch = load_module()
+    monkeypatch.setenv("OPENALEX_API_KEY", SECRET_KEY)
+    monkeypatch.setattr(sys, "argv", [str(MODULE_PATH), command, "W123"])
+
+    def run(base_url):
+        monkeypatch.setattr(openalex_fetch.OpenAlexClient, "BASE_URL", base_url)
+        with pytest.raises(SystemExit) as exc:
+            openalex_fetch.main()
+        assert exc.value.code == 1
+
+    if failure == "http-429":
+        with _RateLimitedServer() as base_url:
+            run(base_url)
+    else:
+        run(f"http://127.0.0.1:{_closed_port()}")
+
+    err = capsys.readouterr().err
+    assert "Error" in err
+    assert "127.0.0.1" in err
+    for form in (SECRET_KEY, "oa_live_SENTINEL_key%2F%2B%3D", "SENTINEL"):
+        assert form not in err

@@ -9,6 +9,7 @@ import json
 import sys
 import os
 from typing import List, Dict, Optional
+from urllib.parse import quote, quote_plus
 
 try:
     import requests
@@ -43,6 +44,18 @@ class OpenAlexClient:
             self.session.headers.update({
                 "User-Agent": f"mailto:{self.email}"
             })
+
+    def redact(self, text: str) -> str:
+        """Mask the API key in text that may embed a request URL.
+
+        The key is sent as the ``api_key`` query parameter, and ``requests``
+        includes the full URL in its error messages.
+        """
+        if not self.api_key:
+            return text
+        for form in (self.api_key, quote_plus(self.api_key), quote(self.api_key, safe="")):
+            text = text.replace(form, "***")
+        return text
 
     def search_works(
         self,
@@ -112,7 +125,7 @@ class OpenAlexClient:
                 print("Rate limit exceeded. Consider using an API key or reducing request frequency.", file=sys.stderr)
             raise
         except Exception as e:
-            print(f"Error fetching from OpenAlex: {e}", file=sys.stderr)
+            print(f"Error fetching from OpenAlex: {self.redact(str(e))}", file=sys.stderr)
             raise
 
     def get_work(self, work_id: str) -> Dict:
@@ -318,7 +331,7 @@ Examples:
                     print(f"\nAbstract:\n{work['abstract']}")
 
     except Exception as e:
-        print(f"Error: {e}", file=sys.stderr)
+        print(f"Error: {client.redact(str(e))}", file=sys.stderr)
         sys.exit(1)
 
 
