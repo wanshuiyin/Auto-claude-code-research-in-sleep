@@ -339,6 +339,12 @@ class ModelWorkerTests(unittest.TestCase):
         with self.assertRaises(ProcessLookupError):
             os.kill(pid, 0)
 
+    def test_ping_after_malformed_cancellation(self):
+        bridge = self.bridge()
+        bridge.send({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": [1]})
+        bridge.send({"jsonrpc": "2.0", "id": 1, "method": "ping"})
+        self.assertEqual(bridge.receive(1)["result"], {})
+
     def test_cancel_queued_call_never_launches(self):
         bridge = self.bridge()
         bridge.send(

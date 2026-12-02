@@ -703,11 +703,20 @@ def main() -> None:
                 continue
             if not isinstance(message, dict):
                 continue
-            with pending_lock:
-                if message.get("method") == "tools/call":
-                    pending_calls.add(message.get("id"))
-                elif message.get("method") == "notifications/cancelled":
-                    pending_calls.discard((message.get("params") or {}).get("requestId"))
+            method = message.get("method")
+            if method == "tools/call":
+                call_id = message.get("id")
+                if type(call_id) not in (int, str):
+                    send_message(error_response(None, "invalid request id", -32600))
+                    continue
+                with pending_lock:
+                    pending_calls.add(call_id)
+            elif method == "notifications/cancelled":
+                params = message.get("params")
+                if not isinstance(params, dict) or type(params.get("requestId")) not in (int, str):
+                    continue
+                with pending_lock:
+                    pending_calls.discard(params["requestId"])
             inbox.put(message)
         inbox.put({"__eof__": True})
 
