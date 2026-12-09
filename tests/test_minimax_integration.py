@@ -57,6 +57,7 @@ class TestMCPInitializationFlow(unittest.TestCase):
 
         # Verify M3 + M2.7 models are listed
         model_enum = tools[0]["inputSchema"]["properties"]["model"]["enum"]
+        self.assertIn("MiniMax-M4", model_enum)
         self.assertIn("MiniMax-M3", model_enum)
         self.assertIn("MiniMax-M2.7", model_enum)
         self.assertIn("MiniMax-M2.7-highspeed", model_enum)
