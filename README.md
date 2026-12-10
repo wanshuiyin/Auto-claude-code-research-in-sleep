@@ -1046,6 +1046,8 @@ Already have an experiment plan (from Workflow 1 or your own)? `/experiment-brid
 5. 🔧 **Compile** — `/paper-compile` builds the PDF, fixes errors, runs the page-limit check
 6. ✨ **Improve** — `/auto-paper-improvement-loop` runs 2 rounds of GPT-6-Astra content review + final format check
 
+To review a paper against local source files, run [`/citation-audit --local-sources <manifest.json>`](skills/citation-audit/SKILL.md#step-25-build-local-citation-evidence-packets-opt-in). The preflight pairs citation contexts with source identity findings and file hashes before the reviewer checks each claim.
+
 <details>
 <summary><b>Show W3 architecture diagram and exact writing flow</b> — NARRATIVE_REPORT → /paper-plan → /paper-figure → /paper-write → /paper-compile → improvement loop</summary>
 
