@@ -1,0 +1,46 @@
+name: Codex plugin installation
+on:
+  pull_request:
+    paths:
+      - '.claude-plugin/**'
+      - '.codex-plugin/**'
+      - '.github/workflows/codex-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-marketplace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the CLI reported in issue 523
+        run: npm install -g @openai/codex@0.172.0
+      - name: Verify the model-visible catalog without a model call
+        run: |
+          export HOME="$(mktemp -d)"
+          export CODEX_HOME="$HOME/.codex"
+          mkdir -p "$CODEX_HOME"
+          codex plugin marketplace add "$GITHUB_WORKSPACE"
+          codex plugin add aris@aris
+          cat "$CODEX_HOME/plugins/cache/aris/aris/local/.codex-plugin/plugin.json"
+          cd "$HOME"
+          codex debug prompt-input > prompt.json
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          skills = Path(os.environ["GITHUB_WORKSPACE"]) / "skills/skills-codex"
+          expected = {p.parent.name for p in skills.glob("*/SKILL.md")}
+          prompt = Path("prompt.json").read_text()
+          missing = sorted(name for name in expected if f"aris:{name}:" not in prompt)
+          assert expected and not missing, missing
+          print(f"Registered {len(expected)} ARIS skills")
+          PY
