@@ -27,8 +27,10 @@ jobs:
         run: |
           export HOME="$(mktemp -d)"
           export CODEX_HOME="$HOME/.codex"
+          mkdir -p "$CODEX_HOME"
           codex plugin marketplace add "$GITHUB_WORKSPACE"
           codex plugin add aris@aris
+          cat "$CODEX_HOME/plugins/cache/aris/aris/local/.codex-plugin/plugin.json"
           cd "$HOME"
           codex debug prompt-input > prompt.json
           python3 - <<'PY'
