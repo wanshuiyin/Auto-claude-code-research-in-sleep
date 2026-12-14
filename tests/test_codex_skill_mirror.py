@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -47,11 +48,8 @@ def test_codex_shared_reference_set_matches_mainline() -> None:
 
 
 def test_codex_mirror_shared_reference_links_resolve() -> None:
-    """Every `shared-references/<name>.md` PATH reference in a mirror or overlay
-    SKILL.md must resolve to a file that exists in the mirror's own
-    shared-references/. The mirror now carries the complete mainline reference
-    name set, with Codex-specific normative adaptation notes. This guards against
-    the dangling-reference class while the set-equality test guards omissions."""
+    """Check reference names in the mirror and frozen overlays, including prose.
+    The base pack's relative paths are checked separately in both layouts."""
     ref_re = re.compile(r"shared-references/([a-z0-9-]+\.md)")
     mirror_refs = {p.name for p in (CODEX_SKILLS / "shared-references").glob("*.md")}
     roots = [CODEX_SKILLS, CLAUDE_OVERLAY, GEMINI_OVERLAY]
@@ -348,17 +346,21 @@ def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:
     assert not failures, "Codex skills must not assume helper scripts exist in the user project:\n" + "\n".join(failures)
 
 
-def test_codex_shared_reference_links_exist() -> None:
+def test_codex_shared_reference_links_exist(tmp_path: Path) -> None:
+    # In the source tree an extra ../ can silently select a mainline file
+    # with the same name. In a flat install it leaves the skills directory.
+    installed = shutil.copytree(CODEX_SKILLS, tmp_path / ".agents" / "skills")
+    pattern = re.compile(r"(?:\.\./)+shared-references/[A-Za-z0-9._-]+\.md")
     failures: list[str] = []
-    pattern = re.compile(r"\.\./shared-references/([A-Za-z0-9._-]+\.md)")
+    for root in (CODEX_SKILLS, installed):
+        refs = (root / "shared-references").resolve()
+        for skill_file in root.glob("*/SKILL.md"):
+            for link in pattern.findall(read(skill_file)):
+                target = (skill_file.parent / link).resolve()
+                if target != refs / Path(link).name or not target.is_file():
+                    failures.append(f"{skill_file.relative_to(root.parent)} -> {link}")
 
-    for skill_file in CODEX_SKILLS.glob("*/SKILL.md"):
-        text = read(skill_file)
-        for ref_name in pattern.findall(text):
-            if not (CODEX_SKILLS / "shared-references" / ref_name).exists():
-                failures.append(f"{skill_file.relative_to(REPO_ROOT)} -> shared-references/{ref_name}")
-
-    assert not failures, "Codex skill shared-reference links must resolve inside skills-codex:\n" + "\n".join(failures)
+    assert not failures, "Codex links must resolve to the pack's shared-references:\n" + "\n".join(failures)
 
 
 def test_codex_high_risk_skills_preserve_claude_semantics() -> None:
