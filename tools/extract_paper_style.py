@@ -251,7 +251,12 @@ INLINE_MATH_RE = re.compile(r"(?<!\\)\$[^$]+?(?<!\\)\$")
 
 def _strip_tex(text: str) -> str:
     """Strip TeX commands to leave roughly natural-language prose for sentence stats."""
-    text = re.sub(r"\\begin\{[^}]+\}.*?\\end\{[^}]+\}", " ", text, flags=re.DOTALL)
+    text = re.sub(
+        r"\\begin\{((?:figure|table|equation|align|gather|multline|tikzpicture|"
+        r"algorithm|lstlisting|verbatim|thebibliography)\*?)\}.*?\\end\{\1\}",
+        " ", text, flags=re.DOTALL,
+    )
+    text = re.sub(r"\\(?:begin|end)\{[^}]+\}", " ", text)
     text = re.sub(r"%.*", " ", text)
     text = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})*", " ", text)
     text = re.sub(r"[{}]", " ", text)
