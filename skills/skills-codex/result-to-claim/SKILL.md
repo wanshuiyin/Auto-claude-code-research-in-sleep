@@ -35,6 +35,15 @@ Experiments produce numbers; this gate decides what those numbers *mean*. Collec
 
 ## Workflow
 
+**Pipeline checkpoint** (only when requested by `research-pipeline`).
+Include the supplied results and original success criterion in Step 1.
+Keep the evidence pre-check, selected reviewer, integrity checks, trace and
+unavailable-review behavior. After Step 3 and integrity checks, return the
+assessment and trace to the caller **before Step 4**. The pipeline owns the
+decision. Skip downstream actions and wiki updates in this mode. Do not
+replace the working claim or emit final paper claims. Normal standalone and
+end-of-review calls retain the full workflow.
+
 ### Step 1: Collect Results
 
 Gather experiment data from whatever sources are available in the project:
@@ -118,6 +127,12 @@ spawn_agent:
     6. next_experiments_needed: specific experiments to fill gaps (if any)
     7. confidence: high | medium | low
 
+    For a pipeline checkpoint also report contribution and comparability.
+    Compare against the strongest credible baseline on the intended tasks.
+    Separate protocol, implementation or budget gaps from contrary evidence.
+    Identify any one comparison that would change the decision and explain
+    why the result matters for the original objective.
+
     Be honest. Do not inflate claims beyond what the data supports.
     A single positive result on one dataset does not support a general claim.
 ```
@@ -134,6 +149,7 @@ Extract structured fields from the secondary Codex response:
 - suggested_claim_revision: "..."
 - next_experiments_needed: "..."
 - confidence: high | medium | low
+- contribution and comparability: [pipeline checkpoint only]
 ```
 
 ### Step 3.5: Check Experiment Integrity (if audit exists)
@@ -159,6 +175,10 @@ else:
 ```
 
 See `shared-references/experiment-integrity.md` for the full integrity protocol.
+
+**Pipeline checkpoint returns here.** Send the original claim, support,
+confidence, comparison, evidence gaps and trace to the pipeline. Only the
+full workflow continues below.
 
 ### Step 4: Route Based on Verdict
 

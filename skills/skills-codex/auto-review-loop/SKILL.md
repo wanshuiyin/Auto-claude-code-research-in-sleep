@@ -138,6 +138,23 @@ In addition to the overwritable state file, maintain an **append-only** acquitta
 
 #### Phase A: Review
 
+For empirical work, include the following questions in **every reviewer
+prompt**, including fresh nightmare checks, follow-ups and finalizers. Provide
+the original goal, the current claim and the Stage 2 decision in `findings.md`
+when available, alongside the underlying evidence.
+
+> What decision would this result change? Why prefer this approach to the
+> strongest credible alternative on representative tasks under comparable
+> conditions? Knowing these results, would you still pursue the original idea?
+> Explain the contribution in your existing assessment. For a narrower or
+> diagnostic claim, state what failed, what would falsify the new claim and
+> which independent evidence supports it. Apply the same standard to both.
+> A valid negative finding can matter. If the only improvement is removing
+> counterexamples from scope, return `not ready`.
+
+Use the existing score and verdict. Preserve the reviewer's actual answer.
+Record the contribution assessment in reviewer memory for the next round.
+
 **Route by the saved reviewer and REVIEWER_DIFFICULTY:**
 Use its first-call tool for round 1 and continuation thereafter, with explicit
 workspace/artifact paths. Nightmare adds a separate fresh reviewer session
@@ -366,7 +383,7 @@ For each action item (highest priority first):
 Prioritization rules:
 - Skip fixes requiring excessive compute (flag for manual follow-up)
 - Skip fixes requiring external data/models not available
-- Prefer reframing/analysis over new experiments when both address the concern
+- Correct overstated claims immediately. Reframing alone cannot supply missing evidence or establish significance.
 - Add a metric when it resolves a specific review concern that the existing results cannot settle. Use existing measurements when they already answer it.
 
 #### Phase D: Wait for Results
@@ -438,7 +455,7 @@ When loop ends (positive assessment or max rounds):
 2. Write final summary to `review-stage/AUTO_REVIEW.md`
 3. Update project notes with conclusions
 4. **Write method/pipeline description** to `review-stage/AUTO_REVIEW.md` under a `## Method Description` section — a concise 1-2 paragraph summary of the final method, architecture, and data flow. This serves as direct input for `/paper-illustration`.
-5. **Generate claims from results** — invoke `/result-to-claim` to convert experiment results from `review-stage/AUTO_REVIEW.md` into structured paper claims. Output: `CLAIMS_FROM_RESULTS.md`. If `/result-to-claim` is not installed, skip this step (no `CLAIMS_FROM_RESULTS.md` is produced; `/paper-plan` extracts claims from the narrative as before) — but NEVER fabricate the file or its verdict. If it ran but its output starts with `verdict: REVIEW_UNAVAILABLE`, keep that file AS-IS (do not overwrite or paraphrase it) and record in `AUTO_REVIEW.md` that claims are UNADJUDICATED — downstream paper stages must not treat them as validated.
+5. **Generate claims from results** — use the full workflow even if a pipeline checkpoint ran earlier. Invoke `/result-to-claim` to convert experiment results from `review-stage/AUTO_REVIEW.md` into structured paper claims. Output: `CLAIMS_FROM_RESULTS.md`. If `/result-to-claim` is not installed, skip this step (no `CLAIMS_FROM_RESULTS.md` is produced; `/paper-plan` extracts claims from the narrative as before) — but NEVER fabricate the file or its verdict. If it ran but its output starts with `verdict: REVIEW_UNAVAILABLE`, keep that file AS-IS (do not overwrite or paraphrase it) and record in `AUTO_REVIEW.md` that claims are UNADJUDICATED — downstream paper stages must not treat them as validated.
 6. If stopped at max rounds without positive assessment:
    - List remaining blockers
    - Estimate effort needed for each

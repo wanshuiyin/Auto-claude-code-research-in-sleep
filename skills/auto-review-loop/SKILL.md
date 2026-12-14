@@ -305,6 +305,23 @@ older invocation.
 
 #### Phase A: Review
 
+For empirical work, include the following questions in **every reviewer
+prompt**, including fresh nightmare checks, follow-ups and finalizers. Provide
+the original goal, the current claim and the Stage 2 decision in `findings.md`
+when available, alongside the underlying evidence.
+
+> What decision would this result change? Why prefer this approach to the
+> strongest credible alternative on representative tasks under comparable
+> conditions? Knowing these results, would you still pursue the original idea?
+> Explain the contribution in your existing assessment. For a narrower or
+> diagnostic claim, state what failed, what would falsify the new claim and
+> which independent evidence supports it. Apply the same standard to both.
+> A valid negative finding can matter. If the only improvement is removing
+> counterexamples from scope, return `not ready`.
+
+Use the existing score and verdict. Preserve the reviewer's actual answer.
+Record the contribution assessment in reviewer memory for the next round.
+
 **Route by REVIEWER_BACKEND and REVIEWER_DIFFICULTY.**
 
 For `antigravity`, `grok`, or `claude-code`, use the calling convention above
@@ -914,7 +931,7 @@ For each action item (highest priority first):
 Prioritization rules:
 - Skip fixes requiring excessive compute (flag for manual follow-up)
 - Skip fixes requiring external data/models not available
-- Prefer reframing/analysis over new experiments when both address the concern
+- Correct overstated claims immediately. Reframing alone cannot supply missing evidence or establish significance.
 - Add a metric when it resolves a specific review concern that the existing results cannot settle. Use existing measurements when they already answer it.
 
 #### Phase D: Wait for Results
@@ -1012,7 +1029,7 @@ When loop ends (positive assessment or max rounds):
 2. Write final summary to `review-stage/AUTO_REVIEW.md`
 3. Update project notes with conclusions
 4. **Write method/pipeline description** to `review-stage/AUTO_REVIEW.md` under a `## Method Description` section — a concise 1-2 paragraph description of the final method, its architecture, and data flow. This serves as input for `/paper-illustration` in Workflow 3 (so it can generate architecture diagrams automatically).
-5. **Generate claims from results** — invoke `/result-to-claim` to convert experiment results from `review-stage/AUTO_REVIEW.md` into structured paper claims. Output: `CLAIMS_FROM_RESULTS.md`. This bridges Workflow 2 → Workflow 3 so `/paper-plan` can directly use validated claims instead of extracting them from scratch. If `/result-to-claim` is not installed, skip this step (no `CLAIMS_FROM_RESULTS.md` is produced; `/paper-plan` extracts claims from the narrative as before) — but NEVER fabricate the file or its verdict. If it ran but its output starts with `verdict: REVIEW_UNAVAILABLE`, keep that file AS-IS (do not overwrite or paraphrase it) and record in `AUTO_REVIEW.md` that claims are UNADJUDICATED — downstream paper stages must not treat them as validated.
+5. **Generate claims from results** — use the full workflow even if a pipeline checkpoint ran earlier. Invoke `/result-to-claim` to convert experiment results from `review-stage/AUTO_REVIEW.md` into structured paper claims. Output: `CLAIMS_FROM_RESULTS.md`. This bridges Workflow 2 → Workflow 3 so `/paper-plan` can directly use validated claims instead of extracting them from scratch. If `/result-to-claim` is not installed, skip this step (no `CLAIMS_FROM_RESULTS.md` is produced; `/paper-plan` extracts claims from the narrative as before) — but NEVER fabricate the file or its verdict. If it ran but its output starts with `verdict: REVIEW_UNAVAILABLE`, keep that file AS-IS (do not overwrite or paraphrase it) and record in `AUTO_REVIEW.md` that claims are UNADJUDICATED — downstream paper stages must not treat them as validated.
 6. If stopped at max rounds without positive assessment:
    - List remaining blockers
    - Estimate effort needed for each
