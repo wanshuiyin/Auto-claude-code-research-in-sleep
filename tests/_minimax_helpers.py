@@ -110,7 +110,7 @@ def handle_request(request):
             "result": {
                 "tools": [{
                     "name": "minimax_chat",
-                    "description": "Send a message to MiniMax model and get a response. Use this for research reviews, code analysis, and general AI tasks. Supports MiniMax-M3 (default, 512K context), MiniMax-M2.7 (204K context) and MiniMax-M2.7-highspeed.",
+                    "description": "Send a message to MiniMax model and get a response. Use this for research reviews, code analysis, and general AI tasks. Supports MiniMax-M4 (1M context), MiniMax-M3 (default), MiniMax-M2.7 (204K context) and MiniMax-M2.7-highspeed.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -120,9 +120,9 @@ def handle_request(request):
                             },
                             "model": {
                                 "type": "string",
-                                "description": "Model to use: MiniMax-M3 (default, 512K context), MiniMax-M2.7 (204K context) or MiniMax-M2.7-highspeed (faster, 204K context)",
+                                "description": "Model to use: MiniMax-M4 (1M context), MiniMax-M3 (default), MiniMax-M2.7 (204K context) or MiniMax-M2.7-highspeed (faster, 204K context)",
                                 "default": "MiniMax-M3",
-                                "enum": ["MiniMax-M3", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]
+                                "enum": ["MiniMax-M3", "MiniMax-M4", "MiniMax-M2.7", "MiniMax-M2.7-highspeed"]
                             },
                             "system": {
                                 "type": "string",
