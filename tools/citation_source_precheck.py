@@ -20,8 +20,8 @@ DOI_FIELD = re.compile(
     rf"(?:(?P<opening>\(\s*)|(?<!\w)){DOI_PREFIX}(?P<doi>{DOI_VALUE})", re.IGNORECASE,
 )
 BODY_HEADING = re.compile(
-    r"^(?:#+\s*)?[*_]{0,3}(?:\d+(?:\.\d+)*\.?\s+)?"
-    r"(?:abstract\b|(?:introduction|references|bibliography)(?:[*_]*\s*[:.—–]|[*_]*$))",
+    r"^(?:#+\s*)?[*_]{0,3}(?:(?:\d+(?:\.\d+)*|[IVXLCDM]+)\.?\s+)?"
+    r"(?:abstract\b|(?:introduction|引言|references|bibliography)(?:[*_]*\s*[:.—–]|[*_]*$))",
     re.IGNORECASE,
 )
 

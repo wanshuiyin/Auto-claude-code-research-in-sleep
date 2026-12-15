@@ -163,3 +163,26 @@ def test_numbered_body_heading_excludes_cited_doi(tmp_path, heading):
     }])
     assert cli.returncode == 0, cli.stderr
     assert json.loads(cli.stdout)["citations"][0]["status"] == "mismatch"
+
+
+@pytest.mark.parametrize("heading", ["I. INTRODUCTION", "1. 引言"])
+def test_only_front_matter_doi_identifies_paper(tmp_path, heading):
+    (tmp_path / "other.txt").write_text(
+        f"An Unrelated Survey\n{heading}\nPrior work (DOI: 10.1234/expected) found this.",
+        encoding="utf-8",
+    )
+    (tmp_path / "target.txt").write_text(
+        f"Field Observations\nDOI: 10.1234/expected\n{heading}\nPrior work (DOI: 10.1234/other).",
+        encoding="utf-8",
+    )
+    cli = run_precheck(tmp_path, [{
+        "key": "paper", "doi": "10.1234/expected", "title": "Field Observations",
+        "sources": ["other.txt", "target.txt"],
+    }])
+    assert cli.returncode == 0, cli.stderr
+    entry = json.loads(cli.stdout)["citations"][0]
+    other, target = entry["candidates"]
+    assert other["status"] == "mismatch"
+    assert target["matched_by"] == "doi"
+    assert target["observed_dois"] == ["10.1234/expected"]
+    assert entry["source"] == "target.txt"
