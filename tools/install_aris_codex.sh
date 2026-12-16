@@ -4,6 +4,7 @@
 # This installer manages a flat Codex project layout:
 #   <project>/.agents/skills/<skill-name> -> <aris-repo>/skills/<package>/<skill-name>
 #
+#   <project>/.codex/agents/aris-fanout-leaf.toml (copy for fan-out skills)
 # Managed entries are tracked in:
 #   <project>/.aris/installed-skills-codex.txt
 #
@@ -658,6 +659,63 @@ print_plan() {
     fi
 }
 
+# Codex can list a linked role yet refuse to spawn it. Copy the small TOML
+# and record its digest in the manifest header to preserve any local edits.
+leaf_digest() {
+    if command -v sha256sum >/dev/null; then
+        sha256sum < "$1" | awk '{print $1}'
+    else
+        shasum -a 256 < "$1" | awk '{print $1}'
+    fi
+}
+
+sync_leaf() {
+    local selected="$1" old="" digest=""
+    local source="$ARIS_REPO/agents/aris-fanout-leaf.toml"
+    local dir="$PROJECT_PATH/.codex/agents"
+    local target="$dir/aris-fanout-leaf.toml"
+    if [[ -f "$MANIFEST_PATH" ]]; then
+        old="$(awk -F'\t' '$1=="leaf_sha256"{print $2; exit}' "$MANIFEST_PATH")"
+    fi
+    if [[ -n "$selected" && -f "$source" ]] &&
+       grep -Eq '^skill[|](research-lit|idea-creator|proof-checker)[|]' "$selected"; then
+        digest="$(leaf_digest "$source")"
+    fi
+    [[ -n "$digest$old" ]] || return 0
+    if [[ -L "$PROJECT_PATH/.codex" || -L "$dir" || -L "$target" ||
+          ( -e "$PROJECT_PATH/.codex" && ! -d "$PROJECT_PATH/.codex" ) ||
+          ( -e "$dir" && ! -d "$dir" ) ]]; then
+        warn "skipping linked role or unusable parent: $target"
+        return 0
+    fi
+    if [[ -e "$target" ]]; then
+        if [[ -z "$old" || ! -f "$target" || "$(leaf_digest "$target")" != "$old" ]]; then
+            warn "preserving local Codex role: $target"
+            return 0
+        fi
+        if [[ -z "$digest" ]]; then
+            log "  - $target"
+            $DRY_RUN || rm -f "$target"
+            return 0
+        fi
+    fi
+    [[ -n "$digest" ]] || return 0
+    if [[ ! -f "$target" || "$digest" != "$old" ]]; then
+        log "  + $target"
+        if ! $DRY_RUN; then
+            local tmp=""
+            if ! mkdir -p "$dir" || ! tmp="$(mktemp "$dir/.aris-leaf.XXXXXX")" ||
+               ! cp "$source" "$tmp" || ! mv -f "$tmp" "$target"; then
+                [[ -z "$tmp" ]] || rm -f "$tmp"
+                warn "could not install optional Codex role $target; keeping existing behavior"
+                LEAF_SHA256="$old"
+                return 0
+            fi
+        fi
+    fi
+    LEAF_SHA256="$digest"
+}
+
 write_manifest_tmp() {
     local plan="$1" out="$2"
     {
@@ -666,6 +724,7 @@ write_manifest_tmp() {
         printf "project_root\t%s\n" "$PROJECT_PATH"
         printf "generated\t%s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
         printf "packages\t%s\n" "$(selected_packages | paste -sd, -)"
+        if [[ -n "${LEAF_SHA256:-}" ]]; then printf 'leaf_sha256\t%s\n' "$LEAF_SHA256"; fi
         printf "kind\tname\tsource_rel\ttarget_rel\tmode\n"
         awk -F'|' '$1=="REUSE"||$1=="ADOPT"||$1=="CREATE"||$1=="UPDATE_TARGET"{print}' "$plan" \
         | while IFS='|' read -r _ kind name source_rel _extra; do
@@ -918,6 +977,7 @@ do_uninstall() {
             warn "skipping $name during uninstall; not a symlink"
         fi
     done < "$manifest_data"
+    sync_leaf ""
     rm -f "$manifest_data"
     if ! $DRY_RUN; then
         mv -f "$MANIFEST_PATH" "$MANIFEST_PREV"
@@ -979,6 +1039,7 @@ fi
 
 if $DRY_RUN; then
     log ""
+    sync_leaf "$SELECTED_UPSTREAM"
     log "(dry-run) no changes made"
     rm -f "$UPSTREAM_FILE" "$MANIFEST_DATA" "$PLAN_FILE" "$SELECTED_FILE" "$SELECTED_UPSTREAM" "$DECLINED_CANDIDATES"
     exit 0
@@ -990,10 +1051,13 @@ if (( N_CHANGES > 0 )); then
 fi
 
 MANIFEST_TMP="$MANIFEST_PATH.tmp.$$"
-write_manifest_tmp "$PLAN_FILE" "$MANIFEST_TMP"
 log ""
 log "Applying:"
+# A failed skill link must not leave an untracked role or remove an existing one.
 apply_plan "$PLAN_FILE"
+LEAF_SHA256=""
+sync_leaf "$SELECTED_UPSTREAM"
+write_manifest_tmp "$PLAN_FILE" "$MANIFEST_TMP"
 commit_manifest "$MANIFEST_TMP"
 
 # #366: persist declined skills + global repo pointer (best-effort, after

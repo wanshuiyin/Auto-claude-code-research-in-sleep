@@ -80,15 +80,13 @@ Examples:
 
 Retrieval and extraction are breadth-bound. Freeze and sort canonical paper IDs,
 then partition them deterministically into `max_shards: 8` or fewer batches.
-The executor may use at most `max_concurrency: 4` active shards and requests
-`max_turns: 8`, read-only behavior, and `recursion: false` in every
-leaf-equivalent prompt.
+The executor may use at most `max_concurrency: 4` active shards.
 
-**Stock Codex enforcement: prompt-only.** Standard Codex `spawn_agent` exposes
-no per-child tool allowlist, recursion flag, or child turn-cap parameter. These
-worker restrictions are prompt conventions unless the active host supplies
-structural enforcement, so stock Codex does not provide the same hard tool,
-non-recursion, and turn boundary as the Claude leaf. The executor still enforces
+For these shards only, use `spawn_agent` with `agent_type: "aris-fanout-leaf"`
+when listed. Pass the shard ID, assigned IDs, evidence and output schema.
+If the role is unavailable, keep the read-only prompt fallback described in
+[`fan-out-pattern.md`](../shared-references/fan-out-pattern.md).
+Keep `max_turns: 8` and `recursion: false` on both paths. The executor enforces
 fixed shard and concurrency limits, no replacement workers, and the coverage
 receipt. A failed, malformed, or timed-out shard gets at most one executor-side
 **sequential fallback** and no replacement agent. Each shard
@@ -399,7 +397,8 @@ Obsidian text, or readable local PDF/note paths. Identity fields or remote URLs
 alone are not sufficient for a worker that lacks reliable access to the
 parent's retrieval context. Pass the shard's absolute evidence-file path and
 assigned IDs in the worker prompt; the worker may extract only claims supported
-by that file.
+by that file. If the worker cannot read the file with its available tools,
+include the assigned evidence from that file directly in the shard message.
 
 If a paper has no abstract, source excerpt, readable local PDF, or readable
 local note, record `evidence_status: UNPROCESSABLE_NO_LOCAL_EVIDENCE`. Do not

@@ -41,14 +41,21 @@ ARIS_FANOUT_ALLOW_RECURSION: false
 ARIS_FANOUT_REQUIRE_COVERAGE_RECEIPT: true
 ```
 
-`aris-fanout-leaf` names the canonical Claude worker. Codex does not pretend to
-install or invoke that Claude custom agent; each `spawn_agent` shard instead
-uses a leaf-equivalent prompt that forbids recursive delegation, shell/mutation,
-and verdicts. These are prompt-only conventions unless the active host supplies
-structural enforcement, so stock Codex does not provide the same hard tool,
-non-recursion, and turn boundary as the Claude leaf. The parent/executor still
-enforces fixed shard and concurrency limits, no replacement workers, and the
-coverage receipt.
+For these three extraction and generation stages, select
+`spawn_agent` with `agent_type: "aris-fanout-leaf"` when the host lists it.
+The project role in `.codex/agents/aris-fanout-leaf.toml` requests a read-only
+sandbox. Some hosts retain the parent's write permissions even with this
+setting. Treat read-only behavior as an instruction unless verified by the host.
+Pass each worker its shard ID, frozen unit IDs, evidence locations
+and required output schema. Keep reviewer and implementation calls separate.
+
+If the host lacks role selection, omits the role, or explicitly rejects it
+before creating a worker, use the existing
+prompt fallback with ordinary `spawn_agent`: process only assigned units,
+read only, no shell commands, writes, delegation, ranking or verdicts, at most
+eight turns. Without delegation, use Tier 3. A read-only sandbox alone does
+not enforce a per-child tool allowlist, recursion flag or child turn-cap parameter.
+The parent enforces concurrency, coverage and fallback limits on both paths.
 
 Freeze the complete unit list before dispatch, partition it into at most
 `max_shards: 8`, and run no more than `max_concurrency: 4` active shards. Treat
@@ -122,7 +129,7 @@ positive cross-family review with the same scope.
 | Tier | Dispatch mechanism | When available |
 |---|---|---|
 | **Tier 1** | ultracode / Workflow true parallel — N shards run concurrently with dynamic orchestration | Runtime exposes a parallel-spawn primitive |
-| **Tier 2** | Plain `Agent`-tool spawn — N subagents launched, no dynamic orchestration (static fan, collect, merge) | Host has the `Agent` tool but no Workflow engine |
+| **Tier 2** | Codex `spawn_agent` with the role selection above (static fan, collect, merge) | Host exposes `spawn_agent` |
 | **Tier 3** | Sequential fallback — the same N shards run one-by-one, each in a **fresh context** (context reset between shards) | Any runtime, including codex CLI / bare Claude Code with no Agent tool |
 
 ```
@@ -386,7 +393,7 @@ A SKILL that fans out must specify all of:
    breadth. If the deliverable IS a verdict, do not fan out the verdict;
    fan out only the evidence that feeds it.
 
-## Allowed-tools hygiene — the `Agent` grant policy
+## Claude Code only — the `Agent` grant policy
 
 `Agent` in a skill's `allowed-tools` frontmatter is the capability gate for
 **Tier-2** dispatch (spawning Claude subagents via the Agent tool). It is
