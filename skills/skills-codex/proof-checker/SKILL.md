@@ -144,15 +144,13 @@ When the proof invokes any of the following, require explicit verification of AL
 Freeze mechanically enumerable **source-unit IDs** before extraction: stable
 file spans, sections, theorem/lemma/proposition blocks, or proof environments.
 Partition the source-ordered units into `max_shards: 8` or fewer groups. The
-executor may use at most `max_concurrency: 4` active shards and requests
-`max_turns: 8`, read-only behavior, and `recursion: false` in every
-leaf-equivalent prompt.
+executor may use at most `max_concurrency: 4` active shards.
 
-**Stock Codex enforcement: prompt-only.** Standard Codex `spawn_agent` exposes
-no per-child tool allowlist, recursion flag, or child turn-cap parameter. These
-worker restrictions are prompt conventions unless the active host supplies
-structural enforcement, so stock Codex does not provide the same hard tool,
-non-recursion, and turn boundary as the Claude leaf. The executor still enforces
+For these shards only, use `spawn_agent` with `agent_type: "aris-fanout-leaf"`
+when listed. Pass the shard ID, assigned IDs, evidence and output schema.
+If the role is unavailable, keep the read-only prompt fallback described in
+[`fan-out-pattern.md`](../shared-references/fan-out-pattern.md).
+Keep `max_turns: 8` and `recursion: false` on both paths. The executor enforces
 fixed shard and concurrency limits, no replacement workers, and the coverage
 receipt. A failed, malformed, or timed-out shard gets at most one executor-side
 sequential fallback and no replacement agent.
