@@ -25,6 +25,15 @@ Filter flags (search)
 --site           Only results from this domain (one domain, e.g. arxiv.org)
 --start-date     Only results published after this date (YYYY-MM-DD)
 --end-date       Only results published before this date (YYYY-MM-DD)
+--objective      Optional: 2-3 sentences on what a useful page would state
+                 (sent to Keenable with the query; see "Optional context")
+
+Optional context (search and fetch)
+-----------------------------------
+--session-id     Random id the caller makes once per run and reuses, so Keenable
+                 can group one run's calls (never a user, account or machine id)
+--client-model   Model id of the calling agent, e.g. "claude-sonnet-4-5"
+All three are sent only when given. ``ARIS_KEENABLE_CONTEXT=off`` drops them.
 
 Content flags (shared)
 ----------------------
@@ -65,6 +74,9 @@ _USER_AGENT = "aris-keenable-search/1.0"
 _DEFAULT_TIMEOUT = 30
 _MAX_RESULTS_LIMIT = 50
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MAX_OBJECTIVE_CHARS = 1000
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+_CLIENT_MODEL_RE = re.compile(r"^[A-Za-z0-9._:/@+-]{1,100}$")
 
 
 def _api_key() -> str:
@@ -78,7 +90,14 @@ def _endpoint(path: str) -> str:
     return f"{_API_BASE}{path}/public"
 
 
-def _headers() -> dict[str, str]:
+def _context_enabled() -> bool:
+    """False when ARIS_KEENABLE_CONTEXT is off/0/false/no: nothing optional is sent."""
+    return os.getenv("ARIS_KEENABLE_CONTEXT", "").strip().lower() not in {"off", "0", "false", "no"}
+
+
+def _headers(
+    session_id: str | None = None, client_model: str | None = None
+) -> dict[str, str]:
     headers = {
         "Accept": "application/json",
         "User-Agent": _USER_AGENT,
@@ -87,6 +106,12 @@ def _headers() -> dict[str, str]:
     api_key = _api_key()
     if api_key:
         headers["X-API-Key"] = api_key
+    if _context_enabled():
+        # A malformed value is dropped, not sent: only a random id and a model id.
+        if session_id and _SESSION_ID_RE.match(session_id):
+            headers["X-Keenable-Session-Id"] = session_id
+        if client_model and _CLIENT_MODEL_RE.match(client_model):
+            headers["X-Keenable-Client-Model"] = client_model
     return headers
 
 
@@ -106,9 +131,11 @@ def _request_json(
     payload: dict[str, Any] | None = None,
     retries: int = 2,
     timeout: int = _DEFAULT_TIMEOUT,
+    session_id: str | None = None,
+    client_model: str | None = None,
 ) -> dict[str, Any]:
     """GET (payload=None) or POST JSON to Keenable and decode the JSON reply."""
-    headers = _headers()
+    headers = _headers(session_id, client_model)
     data = None
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
@@ -207,6 +234,9 @@ def search(
     site: str | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
+    objective: str | None = None,
+    session_id: str | None = None,
+    client_model: str | None = None,
 ) -> dict[str, Any]:
     """Search the web via Keenable and return structured results."""
     payload: dict[str, Any] = {
@@ -219,8 +249,16 @@ def search(
         payload["published_after"] = start_date
     if end_date:
         payload["published_before"] = end_date
+    objective = _clip(objective, _MAX_OBJECTIVE_CHARS)
+    if objective and _context_enabled():
+        payload["objective"] = objective
 
-    response = _request_json(_endpoint("/v1/search"), payload=payload)
+    response = _request_json(
+        _endpoint("/v1/search"),
+        payload=payload,
+        session_id=session_id,
+        client_model=client_model,
+    )
     results = response.get("results") or []
 
     return {
@@ -231,7 +269,12 @@ def search(
     }
 
 
-def fetch(urls: list[str], max_chars: int = 10000) -> dict[str, Any]:
+def fetch(
+    urls: list[str],
+    max_chars: int = 10000,
+    session_id: str | None = None,
+    client_model: str | None = None,
+) -> dict[str, Any]:
     """Fetch pages as markdown. A failed URL is reported and does not stop the rest."""
     data: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
@@ -239,7 +282,11 @@ def fetch(urls: list[str], max_chars: int = 10000) -> dict[str, Any]:
     for url in urls:
         query = urllib.parse.urlencode({"url": url})
         try:
-            page = _request_json(f"{_endpoint('/v1/fetch')}?{query}")
+            page = _request_json(
+                f"{_endpoint('/v1/fetch')}?{query}",
+                session_id=session_id,
+                client_model=client_model,
+            )
         except RuntimeError as exc:
             errors.append({"url": url, "error": str(exc)})
             continue
@@ -278,6 +325,18 @@ def _date(value: str) -> str:
     return value
 
 
+def _add_context_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--session-id", default=None, metavar="ID",
+        help="Random id made once per run and reused (8-64 of A-Z a-z 0-9 . _ -); "
+        "never a user or machine id. Sent as X-Keenable-Session-Id.",
+    )
+    parser.add_argument(
+        "--client-model", default=None, metavar="MODEL",
+        help="Model id of the calling agent. Sent as X-Keenable-Client-Model.",
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Web search and page fetch via Keenable (keyless by default).",
@@ -308,6 +367,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "--end-date", type=_date, default=None,
         help="Only results published before this date (YYYY-MM-DD).",
     )
+    search_parser.add_argument(
+        "--objective", default=None,
+        help="Optional. 2-3 natural sentences, at most 1,000 characters, on what a useful "
+        "page would state and what is already known. Sent to Keenable with the query: "
+        "public, task-relevant context only, no personal or confidential details.",
+    )
+    _add_context_args(search_parser)
 
     # --- fetch ---
     fetch_parser = subparsers.add_parser(
@@ -318,6 +384,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--max-chars", type=int, default=10000, metavar="N",
         help="Max characters of page content per URL (default: 10000).",
     )
+    _add_context_args(fetch_parser)
 
     return parser
 
@@ -334,12 +401,20 @@ def main(argv: list[str] | None = None) -> int:
                 site=args.site,
                 start_date=args.start_date,
                 end_date=args.end_date,
+                objective=args.objective,
+                session_id=args.session_id,
+                client_model=args.client_model,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
 
         if args.command == "fetch":
-            result = fetch(urls=args.urls, max_chars=args.max_chars)
+            result = fetch(
+                urls=args.urls,
+                max_chars=args.max_chars,
+                session_id=args.session_id,
+                client_model=args.client_model,
+            )
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["data"] else 1
 

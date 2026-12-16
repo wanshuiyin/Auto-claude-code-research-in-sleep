@@ -108,6 +108,17 @@ python3 "$KEENABLE_FETCHER" search "QUERY" --max 10 \
   --max-chars 8000
 ```
 
+**Optional context (all three are sent to Keenable; leave any out if unsure):**
+```bash
+python3 "$KEENABLE_FETCHER" search "QUERY" --max 10 \
+  --objective "Two or three plain sentences on what a useful page would state, which sources count, and what is already known." \
+  --session-id "$KEENABLE_SESSION_ID" --client-model "YOUR-MODEL-ID"
+```
+- `--objective`: public, task-relevant context only, at most 1,000 characters. No personal or confidential details, and do not paste the conversation.
+- `--session-id`: make one random id per run (for example `python3 -c 'import uuid; print(uuid.uuid4())'`), keep it in `KEENABLE_SESSION_ID`, and reuse it on every search and fetch of that run. Never use a user, account, or machine id. `--session-id` and `--client-model` also work on `fetch`.
+- `--client-model`: your own model id, only if you know it exactly.
+- The helper sends nothing extra when these flags are absent, and `ARIS_KEENABLE_CONTEXT=off` makes it drop them.
+
 **Fetch known URLs as markdown:**
 ```bash
 python3 "$KEENABLE_FETCHER" fetch "URL1" "URL2"
