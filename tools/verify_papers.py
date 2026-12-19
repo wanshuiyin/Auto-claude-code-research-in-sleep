@@ -43,6 +43,9 @@ Input schema (papers.json):
     {"id": "p3", "arxiv_id": null, "doi": null, "title": "Some Paper"}
   ]
 
+  `arxiv_id` may be a bare ID (`2307.03172`, `cs/0601001`), `arXiv:<id>`, or
+  an arxiv.org abs/pdf/html link.
+
 Output schema (verified.json):
 
   {
@@ -128,6 +131,13 @@ def _arxiv_user_agent() -> str:
 
 
 ARXIV_VERSION_RE = re.compile(r"v\d+$")
+# What surrounds an ID that is cited or linked rather than given bare: an
+# `arXiv:` prefix or an arxiv.org abs/pdf/html link before it, and a `.pdf`
+# suffix, a trailing slash, a query or fragment, or a `[cs.CL]` stamp after it.
+ARXIV_PREFIX_RE = re.compile(
+    r"^(?:arxiv:\s*|(?:https?://)?(?:www\.|export\.)?arxiv\.org/(?:abs|pdf|html)/)", re.IGNORECASE
+)
+ARXIV_SUFFIX_RE = re.compile(r"(?:\.pdf)?/?(?:[?#]\S*)?(?:\s*\[[^\]]*\])?$", re.IGNORECASE)
 TITLE_NORMALIZE_RE = re.compile(r"[^\w\s]", re.UNICODE)
 WHITESPACE_RE = re.compile(r"\s+")
 
@@ -159,8 +169,12 @@ class PaperResult:
 # ──────────────────────────────────────────────────────────────────────────
 
 def normalize_arxiv_id(raw: str) -> tuple[str, str | None]:
-    """Return (id_without_version, original_version_or_none)."""
-    raw = raw.strip()
+    """Return (id_without_version, original_version_or_none).
+
+    Strips an `arXiv:` prefix or an arxiv.org link and what follows the ID,
+    then splits off the version.
+    """
+    raw = ARXIV_SUFFIX_RE.sub("", ARXIV_PREFIX_RE.sub("", raw.strip()))
     m = ARXIV_VERSION_RE.search(raw)
     if m:
         return raw[: m.start()], m.group(0)
