@@ -11,6 +11,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 INSTALL_SCRIPT = REPO_ROOT / "tools" / "install_aris_copilot.sh"
 UPDATE_SCRIPT = REPO_ROOT / "tools" / "smart_update_copilot.sh"
 TRACE_SCRIPT = REPO_ROOT / "tools" / "save_trace.sh"
+AUTO_REVIEW_SKILL = REPO_ROOT / "skills" / "auto-review-loop"
+
+
+def auto_review_text() -> str:
+    """SKILL.md plus the references/ files it points to at specific steps."""
+    files = [AUTO_REVIEW_SKILL / "SKILL.md", *sorted((AUTO_REVIEW_SKILL / "references").glob("*.md"))]
+    return "\n".join(path.read_text() for path in files)
 
 
 def run(
@@ -806,7 +813,7 @@ def test_routing_fail_closed_unknown_executor_family(tmp_path: Path) -> None:
 
 def test_copilot_prompt_templates_keep_untrusted_text_out_of_heredocs() -> None:
     """Memory, rebuttal, and round inputs are concatenated as data, not shell source."""
-    skill_text = (REPO_ROOT / "skills" / "auto-review-loop" / "SKILL.md").read_text()
+    skill_text = auto_review_text()
     routing_text = (REPO_ROOT / "skills" / "shared-references" / "reviewer-routing.md").read_text()
 
     for text in (skill_text, routing_text):
@@ -834,7 +841,7 @@ def test_copilot_prompt_templates_keep_untrusted_text_out_of_heredocs() -> None:
 def test_copilot_round2_templates_do_not_execute_malicious_path_data(tmp_path: Path) -> None:
     """Repository-controlled path bytes stay data throughout both documented shell templates."""
     documents = (
-        REPO_ROOT / "skills" / "auto-review-loop" / "SKILL.md",
+        AUTO_REVIEW_SKILL / "references" / "round-2-prompt.md",
         REPO_ROOT / "skills" / "shared-references" / "reviewer-routing.md",
     )
 
@@ -1182,7 +1189,7 @@ def test_reviewer_routing_copilot_scope_consistent(tmp_path: Path) -> None:
 
 
 def test_native_copilot_default_is_evidence_gated_end_to_end() -> None:
-    skill_text = (REPO_ROOT / "skills" / "auto-review-loop" / "SKILL.md").read_text()
+    skill_text = auto_review_text()
     trace_text = (REPO_ROOT / "skills" / "shared-references" / "review-tracing.md").read_text()
     contract_text = (REPO_ROOT / "skills" / "shared-references" / "integration-contract.md").read_text()
 
