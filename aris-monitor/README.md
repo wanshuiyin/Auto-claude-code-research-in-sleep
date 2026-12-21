@@ -108,8 +108,9 @@ Read-only SQLite connections include live WAL data. It selects thread names,
 the latest turn, and item timestamps; it does not read Codex message text or
 credentials, contact the network, or send commands to Codex sessions.
 
-A single worker polls about every two seconds. When both databases and their
-WAL files are unchanged, it reuses the last metadata snapshot for up to 30
+A single worker scans about every two seconds. Only the main thread calls Tk,
+including scheduling the next refresh. When both databases and their WAL
+files are unchanged, it reuses the last metadata snapshot for up to 30
 seconds and recalculates ages and status on each poll. Claude's live registry
 is still read on every poll. Only parsed status from unchanged transcript
 tails is cached. Unchanged rows keep their widgets and click targets.
@@ -166,7 +167,8 @@ header red; the Codex approval limitation remains visible in the footer.
 
 Python standard library only, including `tkinter`, `sqlite3`, and `dataclasses`.
 No pip packages or venv. The GUI requires **Tk >= 8.6**; system Tk 8.5 produced
-a blank window on the tested Mac. Python 3.14 + Tk 9.1 was visually verified.
+a blank window on the tested Mac. Both window modes were tested on Tk 8.6,
+9.0 and 9.1, with a visual check on Python 3.14 + Tk 9.1.
 For Homebrew Python use `brew install python-tk`, or select a compatible
 interpreter with `PYTHON=/path/to/python3 ./run.sh`. Missing/old Tk falls back
 to `--ticker`, which needs no Tk.

@@ -7,12 +7,23 @@ from pathlib import Path
 def check():
     from dataclasses import replace
     from unittest.mock import patch
+    import threading
     import widget
 
     assert widget.tk.TkVersion >= 8.6
     window = "--window" in sys.argv
     s = widget.scanner.Session(1, "Demo", "", "waiting", "needs_approval", "Test", 1, 0)
     checks = []
+
+    original_after = widget.tk.Misc.after
+
+    def main_thread_after(self, *args, **kwargs):
+        assert threading.current_thread() is threading.main_thread()
+        return original_after(self, *args, **kwargs)
+
+    def scan_fixture():
+        assert threading.current_thread() is not threading.main_thread()
+        return [s]
 
     def run_briefly(self):
         def verify():
@@ -42,12 +53,13 @@ def check():
             finally:
                 self._quit()
 
-        self.root.after(650, verify)
+        self.root.after(800, verify)
         self.root.mainloop()
 
     with patch.object(widget.tk, "Tk", wraps=widget.tk.Tk) as create_root, \
+         patch.object(widget.tk.Misc, "after", main_thread_after), \
          patch.object(widget.tk.Misc, "lift") as lift, \
-         patch.object(widget.scanner, "scan", return_value=[s]) as scan, \
+         patch.object(widget.scanner, "scan", side_effect=scan_fixture) as scan, \
          patch.object(widget, "REFRESH_MS", 100), \
          patch.object(widget.FloatWidget, "run", run_briefly):
         widget.main()

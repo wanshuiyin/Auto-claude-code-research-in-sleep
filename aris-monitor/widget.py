@@ -25,6 +25,7 @@ True fullscreen apps use separate macOS Spaces.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import threading
 import tkinter as tk
@@ -101,7 +102,8 @@ class FloatWidget:
         self._mono_b = tkfont.Font(family="Menlo", size=11, weight="bold")
         self._small = tkfont.Font(family="Menlo", size=9)
 
-        self._stopped = threading.Event()
+        self._scans = ThreadPoolExecutor(max_workers=1)
+        self._timer = None
         self._show_more = False   # toggled by clicking the "+N more" overflow line
         self._last_sessions = []  # last scan, so the toggle re-renders w/o a re-scan
 
@@ -126,7 +128,7 @@ class FloatWidget:
         # Mapping an Aqua panel can reset its level. Set it once, after mapping.
         self.root.update_idletasks()
         self.root.attributes("-topmost", True)
-        threading.Thread(target=self._scan_worker, daemon=True).start()
+        self._start_scan()
 
     def _resize(self):
         # Tk 9 NSPanel can stay one pixel high without an explicit size.
@@ -135,7 +137,9 @@ class FloatWidget:
         self.root.geometry(f"{width}x{self.root.winfo_reqheight()}")
 
     def _quit(self):
-        self._stopped.set()
+        if self._timer is not None:
+            self.root.after_cancel(self._timer)
+        self._scans.shutdown(wait=False)
         self.app.destroy()
 
     # ----- header (drag handle + title + count + close) ----------------------
@@ -170,25 +174,22 @@ class FloatWidget:
         self.root.geometry(f"+{x}+{y}")
 
     # ----- render ------------------------------------------------------------
-    def _scan_worker(self):
-        """One worker owns the scanner and never overlaps scans or Tk writes."""
-        while not self._stopped.is_set():
-            try:
-                sessions = scanner.scan()
-            except Exception as exc:
-                print(f"[ARIS-Monitor] scan failed: {exc}", file=sys.stderr)
-            else:
-                if self._stopped.is_set():
-                    break
-                try:
-                    self.root.after(0, self._apply, sessions)
-                except (tk.TclError, RuntimeError):
-                    break  # The interpreter was closed during the scan.
-            self._stopped.wait(REFRESH_MS / 1000)
+    def _start_scan(self):
+        # Some macOS Tcl/Tk builds hang when even after() runs on a worker.
+        self._pending = self._scans.submit(scanner.scan)
+        self._timer = self.root.after(25, self._finish_scan)
 
-    def _apply(self, sessions):
-        if not self._stopped.is_set():
+    def _finish_scan(self):
+        if not self._pending.done():
+            self._timer = self.root.after(100, self._finish_scan)
+            return
+        try:
+            sessions = self._pending.result()
+        except Exception as exc:
+            print(f"[ARIS-Monitor] scan failed: {exc}", file=sys.stderr)
+        else:
             self._render(sessions)
+        self._timer = self.root.after(REFRESH_MS, self._start_scan)
 
     def _toggle_more(self):
         """Show/hide visible sessions beyond the top MAX_VISIBLE. Pure display."""
