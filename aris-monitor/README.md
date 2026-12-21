@@ -21,8 +21,8 @@ No browser. No Chrome extension. No Electron. Pure Python **stdlib Tkinter** —
 > ## 🔒 READ-ONLY monitoring + ONE opt-in focus action
 > ARIS-Monitor reads Claude registry files under `~/.claude` and connects to
 > local Codex status databases with SQLite `mode=ro` and `query_only=ON`.
-> It never changes session records. Activity is inferred from timestamps; it
-> does **not** even call `os.kill(pid, 0)`). The **one** non-read action is
+> It never changes session records. Activity is inferred from timestamps
+> without calling `os.kill(pid, 0)`. The **one** user action is
 > **Focus**: a Codex row opens an existing local chat via `codex://threads/<UUID>`.
 > A Claude row raises its terminal window; only this path runs `ps` and the
 > raise-only `focus-tty.sh` (osascript `activate` / `select`). Focus is always
@@ -107,6 +107,11 @@ The scanner reads the newest numbered `state_<version>.sqlite` and
 Read-only SQLite connections include live WAL data. It selects thread names,
 the latest turn, and item timestamps; it does not read Codex message text or
 credentials, contact the network, or send commands to Codex sessions.
+
+SQLite may create an empty `-wal` or maintain a `-shm` file for
+[read-only WAL access](https://sqlite.org/wal.html#read_only_databases).
+The scanner keeps normal locking and change detection enabled so that it
+can see commits while Codex is running.
 
 A single worker scans about every two seconds. Only the main thread calls Tk,
 including scheduling the next refresh. When both databases and their WAL

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """ARIS-Monitor: STRICTLY READ-ONLY session scanner / triage classifier.
 
-This module READS files under ~/.claude and Codex's local SQLite stores. It NEVER writes, kills, signals,
-spawns, runs subprocess/tmux/ps, polls processes, or touches the network.
+This module reads Claude files and opens Codex stores read-only. SQLite may
+maintain WAL coordination files. The scanner never changes session data,
+signals or polls processes, runs subprocesses, or touches the network.
 
 Authoritative needs-approval signal
 ------------------------------------

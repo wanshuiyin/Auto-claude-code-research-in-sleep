@@ -41,7 +41,10 @@ def main():
             sessions_dir.mkdir(parents=True)
             (sessions_dir / "123.json").write_text(json.dumps({"pid": 123, "status": "waiting", "updatedAt": 1, "name": "Claude waiting"}))
             with patch.dict(os.environ, {"CODEX_HOME": folder}), patch.object(scanner, "SESSIONS_DIR", sessions_dir):
+                logs = {p: p.read_bytes() for p in home.glob("*-wal")}
                 rows = {s.name: s for s in scanner.scan() if s.source == "Codex"}
+                assert len(logs) == 2
+                assert logs == {p: p.read_bytes() for p in home.glob("*-wal")}
                 assert rows["running"].triage == scanner.WORKING  # includes live WAL
                 assert rows["quiet"].triage == scanner.WORKING  # fresh activity in long turn
                 assert "sub" not in rows
@@ -69,6 +72,16 @@ def main():
                 assert any(s.name == "Codex status unavailable" for s in scanner.scan())
                 newer.unlink()
                 assert any(s.name == "done" for s in scanner.scan())
+                # After a clean shutdown SQLite can create coordination files even in mode=ro.
+                for db in (state, history):
+                    db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                    db.close()
+                before = {p: p.read_bytes() for p in home.glob("*.sqlite")}
+                scanner._codex_rows.cache_clear()
+                assert any(s.name == "done" and s.triage == scanner.IDLE_DONE for s in scanner.scan())
+                assert before == {p: p.read_bytes() for p in home.glob("*.sqlite")}
+                assert all(p.stat().st_size == 0 for p in home.glob("*-wal"))
+                history = sqlite3.connect(home / "thread_history_1.sqlite")
                 history.execute("DROP TABLE thread_turns")
                 history.commit()
                 rows = scanner.scan()
@@ -99,7 +112,7 @@ def main():
         tid = "00000000-0000-4000-8000-000000000001"
         assert focus.focus_codex(tid)["ok"]
         assert run.call_args.args[0] == ["open", "codex://threads/" + tid]
-    print("PASS: states, live WAL, activity, latest turn, archived, Claude coexistence, failures, safe navigation")
+    print("PASS: states, live and checkpointed WAL, activity, latest turn, archived, Claude coexistence, failures, safe navigation")
 
 
 if __name__ == "__main__":
