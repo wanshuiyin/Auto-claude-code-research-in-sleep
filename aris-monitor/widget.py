@@ -20,9 +20,8 @@ Run it yourself:
 
 Quit: click the × in the header, or press 'q' / Esc while it is focused.
 
-The native title bar keeps the window accessible via Dock / Cmd-Tab.
-The panel stays above normal windows with -topmost and can be dragged by its
-title bar or dark header. True fullscreen apps use separate macOS Spaces.
+Drag the borderless HUD by the dark header. Use --window for a title bar.
+True fullscreen apps use separate macOS Spaces.
 """
 from __future__ import annotations
 
@@ -37,7 +36,7 @@ import scanner
 # ---------------------------------------------------------------------------
 # Tunables (top-of-file constants only -- no config UI by design).
 # ---------------------------------------------------------------------------
-REFRESH_MS = 2000          # re-scan files every 2s (pure stat()+tail read)
+REFRESH_MS = 2000
 WIDTH = 520
 MAX_VISIBLE = 5            # show at most this many rows; fold the rest behind "+N more"
                           # (needs-approval rows are NEVER folded -- the cap stretches)
@@ -63,29 +62,38 @@ STYLE = {
 }
 
 
+def _hud(app):
+    """Use Tk 9's NSPanel API or Tk 8.6's floating/noActivates style."""
+    aqua = app.tk.call("tk", "windowingsystem") == "aqua"
+    panel = app
+    if aqua and tk.TkVersion >= 9:
+        # Aqua fixes the native class at creation time, before attributes()
+        # can be called on an existing window.
+        app.tk.call("wm", "attributes", ".hud", "-class", "nspanel")
+        panel = tk.Toplevel(app, name="hud")
+        panel.withdraw()
+    panel.overrideredirect(True)
+    if panel is not app:
+        panel.attributes("-stylemask", "nonactivatingpanel")
+    elif aqua:
+        try:
+            app.tk.call("::tk::unsupported::MacWindowStyle", "style",
+                        app._w, "floating", "noActivates")
+        except tk.TclError:
+            pass  # Older builds without the optional style still get a HUD.
+    return panel
+
+
 class FloatWidget:
-    def __init__(self, root=None):
-        self.root = root if root is not None else tk.Tk()
+    def __init__(self, root=None, *, window=False):
+        self.app = root if root is not None else tk.Tk()
+        self.app.withdraw()
+        self.root = self.app if window else _hud(self.app)
         self.root.title("ARIS-Monitor")
         self.root.configure(bg=BG)
 
-        # Native title bar keeps the monitor discoverable in Dock / Cmd-Tab.
-        self.root.attributes("-topmost", True)
         try:
             self.root.attributes("-alpha", 0.96)
-        except tk.TclError:
-            pass
-
-        # position: top-right corner by default.
-        # Tk geometry must be "WxH+X+Y" or position-only "+X+Y". The earlier
-        # "{WIDTH}+X+Y" form omitted the "xHEIGHT" and was rejected by Tk
-        # ("bad geometry specifier"), crashing the launch. We position only and
-        # let the panel auto-size to its content; minsize keeps a sensible floor.
-        sw = self.root.winfo_screenwidth()
-        x = max(0, sw - WIDTH - 24)
-        self.root.geometry(f"+{x}+48")
-        try:
-            self.root.minsize(WIDTH, 1)
         except tk.TclError:
             pass
 
@@ -93,12 +101,7 @@ class FloatWidget:
         self._mono_b = tkfont.Font(family="Menlo", size=11, weight="bold")
         self._small = tkfont.Font(family="Menlo", size=9)
 
-        # Shutdown bookkeeping: track the pending after() id and a stopped flag
-        # so a tick already scheduled can be cancelled on quit and never fires
-        # its re-arm against a torn-down interpreter.
-        self._stopped = False
-        self._after_id = None
-        self._scanning = False   # True while a worker-thread scan is in flight
+        self._stopped = threading.Event()
         self._show_more = False   # toggled by clicking the "+N more" overflow line
         self._last_sessions = []  # last scan, so the toggle re-renders w/o a re-scan
 
@@ -114,25 +117,26 @@ class FloatWidget:
         self.root.protocol("WM_DELETE_WINDOW", self._quit)
 
         self._rows = []
-        self.tick()
+        self._layout = None
+        self._ages = []
+        x = max(0, self.root.winfo_screenwidth() - WIDTH - 24)
+        self.root.geometry(f"+{x}+48")
+        self._resize()
+        self.root.deiconify()
+        # Mapping an Aqua panel can reset its level. Set it once, after mapping.
+        self.root.update_idletasks()
+        self.root.attributes("-topmost", True)
+        threading.Thread(target=self._scan_worker, daemon=True).start()
+
+    def _resize(self):
+        # Tk 9 NSPanel can stay one pixel high without an explicit size.
+        self.root.update_idletasks()
+        width = max(WIDTH, self.root.winfo_reqwidth())
+        self.root.geometry(f"{width}x{self.root.winfo_reqheight()}")
 
     def _quit(self):
-        """Clean shutdown: cancel any pending tick, then destroy our window.
-
-        The ONLY state change is closing this app's own window -- it never
-        signals/kills/spawns anything else.
-        """
-        self._stopped = True
-        if self._after_id is not None:
-            try:
-                self.root.after_cancel(self._after_id)
-            except Exception:
-                pass
-            self._after_id = None
-        try:
-            self.root.destroy()
-        except Exception:
-            pass
+        self._stopped.set()
+        self.app.destroy()
 
     # ----- header (drag handle + title + count + close) ----------------------
     def _build_header(self):
@@ -152,7 +156,7 @@ class FloatWidget:
                                   font=self._mono_b)
         self.count_lbl.pack(side="right", padx=(0, 6))
 
-        # The dark header is an additional drag handle.
+        # The dark header is the HUD's drag handle.
         for w in (self.header, self.title_lbl):
             w.bind("<Button-1>", self._start_drag)
             w.bind("<B1-Motion>", self._on_drag)
@@ -166,66 +170,25 @@ class FloatWidget:
         self.root.geometry(f"+{x}+{y}")
 
     # ----- render ------------------------------------------------------------
-    def _clear_body(self):
-        for w in self._rows:
-            try:
-                w.destroy()
-            except Exception:
-                pass
-        self._rows = []
-
-    def tick(self):
-        """The ~2s read-only poll loop, driven by Tk's own after() timer.
-
-        The actual scan runs on a short-lived daemon WORKER thread so a slow
-        disk or many sessions can never freeze the UI thread; its result is
-        rendered back on the main thread via after(0, ...). A scan still in
-        flight is not restarted (no pile-up). No busy-wait, no external sleep.
-        """
-        if self._stopped:
-            return
-        if not self._scanning:
-            self._scanning = True
-            threading.Thread(target=self._scan_worker, daemon=True).start()
-        # Belt-and-suspenders: re-assert always-on-top each cycle, so even if
-        # macOS still drops the panel behind on app-deactivate, it returns to the
-        # front within ~2s without the user hunting for it. lift() is idempotent
-        # and does not steal focus on a topmost window.
-        try:
-            self.root.attributes("-topmost", True)
-            self.root.lift()
-        except tk.TclError:
-            pass
-        # Re-arm the timer regardless; the worker renders when it finishes.
-        if not self._stopped:
-            try:
-                self._after_id = self.root.after(REFRESH_MS, self.tick)
-            except tk.TclError:
-                pass
-
     def _scan_worker(self):
-        """Read-only scan OFF the UI thread; hands results back via after(0)."""
-        try:
-            sessions = scanner.scan()      # read-only; returns [] on any failure
-        except Exception:
-            sessions = []
-        if self._stopped:
-            return
-        try:
-            self.root.after(0, lambda: self._apply(sessions))
-        except (tk.TclError, RuntimeError):
-            # window torn down mid-scan -- nothing to render
-            pass
+        """One worker owns the scanner and never overlaps scans or Tk writes."""
+        while not self._stopped.is_set():
+            try:
+                sessions = scanner.scan()
+            except Exception as exc:
+                print(f"[ARIS-Monitor] scan failed: {exc}", file=sys.stderr)
+            else:
+                if self._stopped.is_set():
+                    break
+                try:
+                    self.root.after(0, self._apply, sessions)
+                except (tk.TclError, RuntimeError):
+                    break  # The interpreter was closed during the scan.
+            self._stopped.wait(REFRESH_MS / 1000)
 
     def _apply(self, sessions):
-        """Render scan results on the Tk main thread; clears the in-flight flag."""
-        self._scanning = False
-        if self._stopped:
-            return
-        try:
+        if not self._stopped.is_set():
             self._render(sessions)
-        except Exception:
-            pass
 
     def _toggle_more(self):
         """Show/hide visible sessions beyond the top MAX_VISIBLE. Pure display."""
@@ -234,10 +197,26 @@ class FloatWidget:
 
     def _render(self, sessions):
         self._last_sessions = sessions
-        self._clear_body()
-
-        need = sum(1 for s in sessions if s.triage == scanner.NEEDS_APPROVAL)
         counts = scanner.summary(sessions)
+        need = counts["needs_approval"]
+        cut = max(MAX_VISIBLE, need)
+        shown = sessions if self._show_more else sessions[:cut]
+        # Keep click targets and colors in the layout key, but not ages.
+        layout = (self._show_more, len(sessions), counts,
+                  [(s.source, s.thread_id, s.pid, s.name, s.triage, s.status, s.reason)
+                   for s in shown])
+        if self._layout == layout:
+            for label, session in zip(self._ages, shown):
+                text = self._meta(session)
+                if label["text"] != text:
+                    label.config(text=text)
+            return
+
+        self._layout = None
+        for row in self._rows:
+            row.destroy()
+        self._rows.clear()
+        self._ages.clear()
         issues = counts["needs_attention"] + counts["unknown"]
 
         # header: count + color
@@ -260,27 +239,33 @@ class FloatWidget:
                            bg=BG, fg=DIM, font=self._mono, anchor="w")
             lbl.pack(fill="x", pady=2)
             self._rows.append(lbl)
+            self._resize()
+            self._layout = layout
             return
 
         # ONE "top N, fold the rest" model. sessions is already sorted
         # (needs-approval first ... stale last), so the top MAX_VISIBLE are the
         # most relevant; everything beyond folds behind a clickable "+N more".
         # The cut stretches so a needs-approval row is NEVER folded.
-        cut = max(MAX_VISIBLE, need)
-        head, more = sessions[:cut], sessions[cut:]
-        for s in head:
+        more = len(sessions) - cut
+        for s in shown[:cut]:
             self._row(s)
-        if more:
+        if more > 0:
             caret = "▾" if self._show_more else "▸"
             hint = "click to hide" if self._show_more else "click to show"
-            toggle = tk.Label(self.body, text=f"{caret} {len(more)} more ({hint})",
+            toggle = tk.Label(self.body, text=f"{caret} {more} more ({hint})",
                               bg=BG, fg=DIM, font=self._small, anchor="w", cursor="hand2")
             toggle.pack(fill="x", pady=(4, 0))
             toggle.bind("<Button-1>", lambda e: self._toggle_more())
             self._rows.append(toggle)
-            if self._show_more:
-                for s in more:
-                    self._row(s)
+            for s in shown[cut:]:
+                self._row(s)
+        self._resize()
+        self._layout = layout
+
+    @staticmethod
+    def _meta(s):
+        return f"{scanner.display_label(s)} · {scanner.fmt_age(s.idle_seconds)}"
 
     def _focus(self, session):
         """User-initiated terminal focus or navigation to an existing Codex chat.
@@ -302,7 +287,6 @@ class FloatWidget:
 
     def _row(self, s):
         dot_c, txt_c, glyph, _ = STYLE.get(s.triage, (DIM, FG, "·", s.triage))
-        label = scanner.display_label(s)
         row = tk.Frame(self.body, bg=BG, cursor="hand2")
         row.pack(fill="x", pady=1)
 
@@ -323,8 +307,7 @@ class FloatWidget:
             reason.pack(side="left", padx=(6, 0))
             widgets.append(reason)
 
-        meta = f"{label} · {scanner.fmt_age(s.idle_seconds)}"
-        m = tk.Label(row, text=meta, bg=BG, fg=DIM, font=self._small,
+        m = tk.Label(row, text=self._meta(s), bg=BG, fg=DIM, font=self._small,
                      anchor="e", cursor="hand2")
         m.pack(side="right")
         widgets.append(m)
@@ -333,7 +316,8 @@ class FloatWidget:
         for w in widgets:
             w.bind("<Button-1>", lambda e, session=s: self._focus(session))
 
-        self._rows.extend(widgets)
+        self._rows.append(row)
+        self._ages.append(m)
 
     def run(self):
         self.root.mainloop()
@@ -349,7 +333,7 @@ def main():
         print("[ARIS-Monitor] Falling back to the read-only terminal ticker.")
         print("[ARIS-Monitor] Run:  python3 ticker.py")
         raise SystemExit(1)
-    FloatWidget(root).run()
+    FloatWidget(root, window="--window" in sys.argv[1:]).run()
 
 
 if __name__ == "__main__":

@@ -1,44 +1,66 @@
 """Run: python3 test_widget.py (requires a GUI session and Tk >= 8.6)."""
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 
-def main():
-    child = '''
-from unittest.mock import patch
-import widget
-assert widget.tk.TkVersion >= 8.6, 'Use Tk >= 8.6; system Tk 8.5 rendered blank on the tested Mac'
+def check():
+    from dataclasses import replace
+    from unittest.mock import patch
+    import widget
 
-checks = []
-def run_briefly(self):
-    def verify():
-        try:
-            assert self.root.winfo_exists()
-            assert self.root.winfo_viewable(), 'Window is not mapped'
-            assert not self.root.overrideredirect(), 'Keep the native title bar'
-            assert self._rows, 'No scan result rendered'
-            checks.append(True)
-        finally:
-            self._quit()
-    self.root.after(3000, verify)
-    self.root.mainloop()
+    assert widget.tk.TkVersion >= 8.6
+    window = "--window" in sys.argv
+    s = widget.scanner.Session(1, "Demo", "", "waiting", "needs_approval", "Test", 1, 0)
+    checks = []
 
-with patch.object(widget.tk, 'Tk', wraps=widget.tk.Tk) as create_root, \\
-     patch.object(widget.FloatWidget, 'run', run_briefly):
-    widget.main()
-    assert checks == [True]
-    assert create_root.call_count == 1, 'Startup must use exactly one Tk root'
-print('PASS: launch entry, single Tk root, rendering, refresh and shutdown')
-'''
-    result = subprocess.run([sys.executable, "-c", child], cwd=Path(__file__).resolve().parent,
-                            capture_output=True, text=True, timeout=15,
-                            env={**os.environ, "TK_SILENCE_DEPRECATION": "1"})
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert not result.stderr.strip(), result.stderr
-    print(result.stdout.strip())
+    def run_briefly(self):
+        def verify():
+            try:
+                root = self.root
+                assert root.winfo_viewable() and root.winfo_height() > 40
+                assert bool(root.overrideredirect()) != window
+                assert root.attributes("-topmost")
+                if not window and sys.platform == "darwin" and widget.tk.TkVersion >= 9:
+                    assert root.attributes("-class") == "nspanel"
+                    assert "nonactivatingpanel" in root.attributes("-stylemask")
+                assert scan.call_count >= 2 and self._rows
+                first = self._rows[0]
+                self._render([replace(s, idle_seconds=10)])
+                assert self._rows[0] is first and "10s" in self._ages[0]["text"]
+                self._render([replace(s, pid=i) for i in range(7)])
+                assert len(self._ages) == 7  # never fold an approval
+                self._render([replace(s, pid=i, triage="idle_done") for i in range(7)])
+                assert len(self._ages) == widget.MAX_VISIBLE
+                self._rows[widget.MAX_VISIBLE].event_generate("<Button-1>")
+                assert len(self._ages) == 7
+                self._rows[widget.MAX_VISIBLE].event_generate("<Button-1>")
+                assert len(self._ages) == widget.MAX_VISIBLE
+                self._render([])
+                assert self.header["bg"] == widget.HEADER_BG
+                checks.append(True)
+            finally:
+                self._quit()
+
+        self.root.after(650, verify)
+        self.root.mainloop()
+
+    with patch.object(widget.tk, "Tk", wraps=widget.tk.Tk) as create_root, \
+         patch.object(widget.tk.Misc, "lift") as lift, \
+         patch.object(widget.scanner, "scan", return_value=[s]) as scan, \
+         patch.object(widget, "REFRESH_MS", 100), \
+         patch.object(widget.FloatWidget, "run", run_briefly):
+        widget.main()
+        assert checks == [True] and create_root.call_count == 1
+        lift.assert_not_called()
 
 
 if __name__ == "__main__":
-    main()
+    if "--child" in sys.argv:
+        check()
+    else:
+        for args in ([], ["--window"]):
+            result = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--child", *args],
+                                    capture_output=True, text=True, timeout=15)
+            assert result.returncode == 0 and not result.stderr.strip(), result.stdout + result.stderr
+        print("PASS: HUD, optional title bar, refresh, row reuse, approvals, folding and shutdown")

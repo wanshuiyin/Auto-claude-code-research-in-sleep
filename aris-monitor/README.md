@@ -33,14 +33,17 @@ No browser. No Chrome extension. No Electron. Pure Python **stdlib Tkinter** —
 
 ```bash
 ./run.sh            # start the floating widget (top-right, draggable)
+./run.sh --window   # opt in to the native title bar
 ./ARIS-Monitor.command  # macOS double-click launcher, including Homebrew PATH
 # or directly:
 python3 widget.py
 ```
 
-A small panel with a native title bar appears top-right, floating above normal
-windows. It is accessible through Dock / Cmd-Tab. Drag the title bar or dark
-header. Quit with the window close button, `×`, or `q` / `Esc`.
+The default borderless HUD floats above normal windows. Drag the dark header
+and quit with `×` (or `q` / `Esc` when focused). On macOS it uses the floating
+`noActivates` style on Tk 8.6 and a nonactivating NSPanel on Tk 9. The monitor
+sets its level once when shown and does not periodically raise itself.
+Use `--window` for a standard window with a title bar and close button.
 
 **Click a Claude row** to jump to (focus) its terminal tab/window — the
 triage loop is: panel goes red → click the row → you're at that terminal to
@@ -105,6 +108,12 @@ Read-only SQLite connections include live WAL data. It selects thread names,
 the latest turn, and item timestamps; it does not read Codex message text or
 credentials, contact the network, or send commands to Codex sessions.
 
+A single worker polls about every two seconds. When both databases and their
+WAL files are unchanged, it reuses the last metadata snapshot for up to 30
+seconds and recalculates ages and status on each poll. Claude's live registry
+is still read on every poll. Only parsed status from unchanged transcript
+tails is cached. Unchanged rows keep their widgets and click targets.
+
 | label | evidence |
 |---|---|
 | working | latest turn is `inProgress`, with turn/item activity within 5 minutes |
@@ -148,7 +157,7 @@ header red; the Codex approval limitation remains visible in the footer.
 - `ticker.py`  — headless terminal fallback (same scanner, same 2 s loop), used
   automatically when Tkinter is unavailable.
 - `run.sh`     — launcher: verifies Tk, starts the widget, falls back to the
-  ticker. Supports `--check` and `--ticker`.
+  ticker. Supports `--check`, `--ticker` and `--window`.
 - `ARIS-Monitor.command` — double-click launcher for macOS, honoring `PYTHON`.
 - `test_codex.py` — isolated temporary SQLite/WAL stores; no real sessions changed.
 - `test_widget.py` — GUI startup/mapping/refresh/shutdown check; requires a display.
@@ -186,6 +195,8 @@ python3 test_widget.py  # GUI session + Tk >= 8.6 required
 ./run.sh --check
 ```
 
-The GUI startup uses one Tk root, avoiding queued `ThemeChanged` events against
-a destroyed probe window. Native window close uses the same clean shutdown as
-the panel close button. True fullscreen apps still use separate macOS Spaces.
+The scanner test runs in the Linux and macOS test suite for changes under
+`aris-monitor/**`. The GUI test needs an interactive display. It checks both
+window modes, actual window height, refresh, folding and clean shutdown.
+Both modes use one Tk interpreter. True fullscreen apps still use separate
+macOS Spaces.

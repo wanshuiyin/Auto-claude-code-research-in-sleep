@@ -19,6 +19,7 @@ def main():
         history = sqlite3.connect(home / "thread_history_1.sqlite")
         try:
             state.execute("PRAGMA journal_mode=WAL")
+            history.execute("PRAGMA journal_mode=WAL")
             state.execute("CREATE TABLE threads (id, name, title, cwd, updated_at, source, archived)")
             history.execute("CREATE TABLE thread_turns (thread_id, turn_id, status, started_at, completed_at, rollout_ordinal)")
             history.execute("CREATE TABLE thread_items (thread_id, turn_id, created_at_ms, started_at_ms, completed_at_ms)")
@@ -31,6 +32,8 @@ def main():
                 history.execute("INSERT INTO thread_turns VALUES (?,?,?,?,?,?)",
                                 (tid, "turn", status, timestamp, None if status == "inProgress" else timestamp, 1))
             history.execute("INSERT INTO thread_turns VALUES (?,?,?,?,?,?)", ("done", "old", "inProgress", now - 500, None, 0))
+            state.execute("UPDATE threads SET updated_at=? WHERE id='stale'", (now - 90000,))
+            state.execute("INSERT INTO threads VALUES ('sub','sub','','',?,'subagent',0)", (now,))
             history.execute("INSERT INTO thread_items VALUES (?,?,?,?,?)", ("quiet", "turn", now * 1000, None, None))
             state.commit()
             history.commit()
@@ -41,6 +44,11 @@ def main():
                 rows = {s.name: s for s in scanner.scan() if s.source == "Codex"}
                 assert rows["running"].triage == scanner.WORKING  # includes live WAL
                 assert rows["quiet"].triage == scanner.WORKING  # fresh activity in long turn
+                assert "sub" not in rows
+                with patch.object(scanner.time, "time", return_value=now + 300):
+                    assert next(s for s in scanner.scan() if s.name == "running").triage == scanner.UNKNOWN
+                with patch.object(scanner.time, "time", return_value=now + 86401):
+                    assert "done" not in {s.name for s in scanner.scan()}
                 history.execute("DELETE FROM thread_items")
                 history.commit()
                 rows = {s.name: s for s in scanner.scan() if s.source == "Codex"}
@@ -53,6 +61,14 @@ def main():
                 assert "archived" not in rows
                 assert all(s.triage != scanner.NEEDS_APPROVAL for s in rows.values())
                 assert scanner.scan()[0].source == "Claude"
+                state.execute("UPDATE threads SET archived=1 WHERE id='running'")
+                state.commit()
+                assert "running" not in {s.name for s in scanner.scan()}
+                newer = home / "thread_history_2.sqlite"
+                newer.write_bytes(b"temporarily unavailable")
+                assert any(s.name == "Codex status unavailable" for s in scanner.scan())
+                newer.unlink()
+                assert any(s.name == "done" for s in scanner.scan())
                 history.execute("DROP TABLE thread_turns")
                 history.commit()
                 rows = scanner.scan()
@@ -64,6 +80,14 @@ def main():
                 assert not missing.exists()
             (home / "state_10.sqlite").touch()
             assert scanner._codex_store(home, "state").name == "state_10.sqlite"
+            tail = home / "demo.jsonl"
+            tail.write_text('{"type":"assistant","message":{"stop_reason":"end_turn"}}\n')
+            assert scanner._status_for({}, tail, now)[0] == scanner.STALE_HIDDEN
+            active = {"updatedAt": now * 1000}
+            assert scanner._status_for(active, tail, now)[0] == scanner.IDLE_DONE
+            with tail.open("a") as f:
+                f.write('{"type":"queue-operation"}\n{"type":')
+            assert scanner._status_for(active, tail, now)[0] == scanner.WORKING
         finally:
             state.close()
             history.close()

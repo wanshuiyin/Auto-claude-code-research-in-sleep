@@ -15,6 +15,7 @@
 #   ./run.sh            # start the floating widget (falls back to the ticker
 #                       # if Tkinter is unavailable)
 #   ./run.sh --ticker   # force the headless terminal ticker
+#   ./run.sh --window   # opt in to a standard title bar instead of the HUD
 #   ./run.sh --check    # read-only smoke test (scanner.py), then exit
 #
 set -euo pipefail
@@ -39,8 +40,8 @@ if [ "$mode" = "--ticker" ]; then
 fi
 
 # Default: try the GUI; fall back to the ticker if Tk is missing.
-if "$PY" -c "import tkinter; assert tkinter.TkVersion >= 8.6" >/dev/null 2>&1; then
-  exec "$PY" "$DIR/widget.py"
+if "$PY" -c "import tkinter; raise SystemExit(tkinter.TkVersion < 8.6)" >/dev/null 2>&1; then
+  exec "$PY" "$DIR/widget.py" "$@"
 else
   echo "ARIS-Monitor: Tk 8.6 or newer is not available for $PY." >&2
   echo "ARIS-Monitor: falling back to the headless terminal ticker." >&2
