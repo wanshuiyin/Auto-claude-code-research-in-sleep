@@ -3,6 +3,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = ROOT / "tools" / "extract_paper_style.py"
@@ -66,3 +68,39 @@ def test_nested_prose_environments_keep_text():
         "This is a nested item. This theorem preserves the claim."
     )
     assert eps._sentence_stats(prose)["count"] == 4
+
+@pytest.mark.parametrize(
+    "env, body, leaked",
+    [
+        ("comment", "Draft note that was cut. Another cut sentence.", "Draft note"),
+        ("minted", "print('hello world. this is code.')", "hello world"),
+        ("Verbatim", "Some literal text. More literal.", "literal text"),
+        ("filecontents", "Generated file content. Not prose.", "Generated file"),
+        ("alignat", "a &= b + c", "a &="),
+        ("displaymath", "E = mc^2", "mc^2"),
+        ("tabular", "Alpha & Beta", "Alpha"),
+    ],
+)
+def test_nonprose_environments_do_not_count_as_prose(env, body, leaked):
+    prose = eps._strip_tex(
+        "\\begin{document}\n"
+        "Real sentence here.\n"
+        f"\\begin{{{env}}}\n{body}\n\\end{{{env}}}\n"
+        "Final real sentence.\n"
+        "\\end{document}\n"
+    )
+
+    assert leaked not in prose
+    assert eps._sentence_stats(prose)["count"] == 2
+
+
+def test_bracket_and_paren_math_become_mathexpr():
+    prose = eps._strip_tex(
+        r"\begin{document}Real sentence here. \[ E = mc^2 + \alpha\beta \] "
+        r"The value \(x + y\) grows. Final real sentence.\end{document}"
+    )
+
+    assert "mc^2" not in prose
+    assert "x + y" not in prose
+    assert prose.count("MATHEXPR") == 2
+    assert eps._sentence_stats(prose)["count"] == 3
