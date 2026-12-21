@@ -19,9 +19,15 @@ DOI_VALUE = r"10\.\d{4,9}/[^\s<>\"]+"
 DOI_FIELD = re.compile(
     rf"(?:(?P<opening>\(\s*)|(?<!\w)){DOI_PREFIX}(?P<doi>{DOI_VALUE})", re.IGNORECASE,
 )
+_NUMBER = r"(?:\d+(?:\.\d+)*|[IVXLCDM]+|[Ⅰ-ⅻ]+)"
 BODY_HEADING = re.compile(
-    r"^(?:#+\s*)?[*_]{0,3}(?:(?:\d+(?:\.\d+)*|[IVXLCDM]+)\.?\s+)?"
-    r"(?:abstract\b|(?:introduction|引言|references|bibliography)(?:[*_]*\s*[:.—–]|[*_]*$))",
+    r"^(?:#+\s*)?[*_]{0,3}【?"
+    r"(?:(?:\(?\s*" + _NUMBER + r"\s*(?:[.)、．]\s*\)?\s*|\s+))"
+    r"|(?:[（(][一二三四五六七八九十百\d]+[)）]\s*)"
+    r"|(?:第[一二三四五六七八九十百\d]+[章节点部分]\s*)"
+    r"|(?:[一二三四五六七八九十百]+[、.．]\s*))?"
+    r"(?:abstract\b|(?:introduction|引言|前言|摘要|references|参考文献|bibliography)"
+    r"(?:[*_]*\s*[:：.。—–]|[*_]*】?(?:\s+#+)?\s*$))",
     re.IGNORECASE,
 )
 
