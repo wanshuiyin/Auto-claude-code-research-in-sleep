@@ -20,9 +20,8 @@ export SEARCHAPI_API_KEY=your-key-here
 ```
 
 If the key is missing, show this setup. Each search sends the query to
-SearchApi and uses one request from the user's SearchApi account; resolving
-Google redirect links (Step 3) uses one more. See the
-[SearchApi Google docs](https://www.searchapi.io/docs/google).
+SearchApi; resolving Google redirect links (Step 3) sends a second request.
+See the [SearchApi Google docs](https://www.searchapi.io/docs/google).
 
 ## Workflow
 
