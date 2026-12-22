@@ -25,6 +25,7 @@ CLI:
       [--cache-ttl-days 30]
       [--no-cache]
       [--hallucination-warn-threshold 0.2]
+      [--check-title-consistency]
 
 Convenience entries (normalized to the same input schema internally):
 
@@ -85,6 +86,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import random
@@ -97,6 +99,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -130,6 +133,11 @@ def _arxiv_user_agent() -> str:
 ARXIV_VERSION_RE = re.compile(r"v\d+$")
 TITLE_NORMALIZE_RE = re.compile(r"[^\w\s]", re.UNICODE)
 WHITESPACE_RE = re.compile(r"\s+")
+HTML_TAG_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9:_-]*(?:\s+[^<>]*)?/?>")
+ARXIV_ENTRY_RE = re.compile(r"<entry\b[^>]*>(.*?)</entry>", re.DOTALL | re.IGNORECASE)
+ARXIV_ABS_URL_RE = re.compile(r"^https?://arxiv\.org/abs/(\S+)$", re.IGNORECASE)
+ARXIV_ID_RE = re.compile(r"<id>\s*https?://arxiv\.org/abs/([^<\s]+?)\s*</id>", re.IGNORECASE)
+ARXIV_TITLE_RE = re.compile(r"<title\b[^>]*>(.*?)</title>", re.DOTALL | re.IGNORECASE)
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -152,6 +160,7 @@ class PaperResult:
     confidence: str | None = None  # high | medium | low
     reason: str | None = None
     identifiers: dict[str, str] = field(default_factory=dict)
+    title_check: dict[str, Any] | None = None
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -177,6 +186,56 @@ def normalize_title(raw: str) -> str:
     t = TITLE_NORMALIZE_RE.sub(" ", t)
     t = WHITESPACE_RE.sub(" ", t).strip()
     return t
+
+
+def _clean_title(raw: str) -> str:
+    """Strip inline HTML/XML tags, unescape entities, and collapse whitespace."""
+    return WHITESPACE_RE.sub(" ", html.unescape(HTML_TAG_RE.sub("", raw))).strip()
+
+
+def _normalize_consistency_title(raw: str) -> str:
+    """Fold diacritics, drop BibTeX braces, casefold, and normalize punctuation."""
+    decomposed = unicodedata.normalize("NFKD", _clean_title(raw))
+    folded = "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+    folded = folded.replace("{", "").replace("}", "")
+    return WHITESPACE_RE.sub(" ", TITLE_NORMALIZE_RE.sub(" ", folded)).strip()
+
+
+def evaluate_title_consistency(
+    input_title: str | None,
+    registered_titles: list[str],
+    *,
+    verified_by_id: bool,
+) -> dict[str, Any]:
+    """Compare an input title against titles registered for an arXiv ID or DOI."""
+    if not verified_by_id:
+        return {"status": "unknown", "registered_titles": [], "reason": "not_verified_by_id"}
+    in_norm = _normalize_consistency_title(input_title) if input_title else ""
+    if not in_norm:
+        return {"status": "unknown", "registered_titles": registered_titles, "reason": "no_input_title"}
+    comparable = [norm for reg in registered_titles if (norm := _normalize_consistency_title(reg))]
+    if not comparable:
+        return {"status": "unknown", "registered_titles": [], "reason": "no_registered_title"}
+
+    in_words = set(in_norm.split())
+    best_overlap = 0.0
+    for reg_norm in comparable:
+        if in_norm == reg_norm:
+            return {
+                "status": "match",
+                "registered_titles": registered_titles,
+                "token_overlap": 1.0,
+            }
+        reg_words = set(reg_norm.split())
+        overlap = len(in_words & reg_words) / max(len(in_words), len(reg_words))
+        if overlap > best_overlap:
+            best_overlap = overlap
+
+    return {
+        "status": "differs",
+        "registered_titles": registered_titles,
+        "token_overlap": round(best_overlap, 4),
+    }
 
 
 def title_hash(normalized: str) -> str:
@@ -295,74 +354,179 @@ def backoff(attempt: int) -> float:
 # Layer 1: arXiv batch verification
 # ──────────────────────────────────────────────────────────────────────────
 
+def _xml_localname(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def _parse_arxiv_entries(body: str) -> dict[str, list[str]]:
+    """Map normalized base arXiv ID -> cleaned entry titles from an Atom feed."""
+    found: dict[str, list[str]] = {}
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError:
+        for entry in ARXIV_ENTRY_RE.findall(body):
+            id_match = ARXIV_ID_RE.search(entry)
+            if not id_match:
+                continue
+            base_id, _ = normalize_arxiv_id(id_match.group(1))
+            titles = found.setdefault(base_id, [])
+            title_match = ARXIV_TITLE_RE.search(entry)
+            if title_match:
+                cleaned = _clean_title(title_match.group(1))
+                if cleaned and cleaned not in titles:
+                    titles.append(cleaned)
+        return found
+
+    for elem in root:
+        if _xml_localname(elem.tag) != "entry":
+            continue
+        raw_id = ""
+        raw_title = ""
+        for child in elem:
+            name = _xml_localname(child.tag)
+            if name == "id" and child.text and not raw_id:
+                raw_id = child.text.strip()
+            elif name == "title" and not raw_title:
+                raw_title = "".join(child.itertext())
+        id_match = ARXIV_ABS_URL_RE.match(raw_id)
+        if not id_match:
+            continue
+        base_id, _ = normalize_arxiv_id(id_match.group(1))
+        titles = found.setdefault(base_id, [])
+        cleaned = _clean_title(raw_title) if raw_title else ""
+        if cleaned and cleaned not in titles:
+            titles.append(cleaned)
+    return found
+
+
 def verify_arxiv_batch(ids: list[str], batch_size: int = DEFAULT_BATCH_SIZE) -> dict[str, str]:
     """Return {arxiv_id: status} where status in {verified, unverified, verify_pending}."""
+    return {
+        orig: status
+        for orig, (status, _) in _verify_arxiv_batch_with_metadata(ids, batch_size).items()
+    }
+
+
+def _verify_arxiv_batch_with_metadata(
+    ids: list[str], batch_size: int = DEFAULT_BATCH_SIZE
+) -> dict[str, tuple[str, list[str]]]:
+    """Return {arxiv_id: (status, registered_titles)}."""
     if not ids:
         return {}
-    result: dict[str, str] = {}
+    result: dict[str, tuple[str, list[str]]] = {}
     for i in range(0, len(ids), batch_size):
         batch = ids[i : i + batch_size]
-        result.update(_verify_arxiv_batch_with_retry(batch))
+        result.update(_verify_arxiv_batch_with_retry_metadata(batch))
     return result
 
 
 def _verify_arxiv_batch_with_retry(batch: list[str]) -> dict[str, str]:
+    """3 retries with exponential backoff. On persistent failure split batch in half."""
+    return {
+        orig: status
+        for orig, (status, _) in _verify_arxiv_batch_with_retry_metadata(batch).items()
+    }
+
+
+def _verify_arxiv_batch_with_retry_metadata(batch: list[str]) -> dict[str, tuple[str, list[str]]]:
     """3 retries with exponential backoff. On persistent failure split batch in half."""
     base_ids = [normalize_arxiv_id(x)[0] for x in batch]
     url = f"{ARXIV_API}?id_list={','.join(base_ids)}&max_results={len(base_ids)}"
     for attempt in range(3):
         status, body = http_get(url, headers={"User-Agent": _arxiv_user_agent()}, timeout=30)
         if status == 200 and body is not None:
-            found = set()
-            for bid in base_ids:
-                # Anchor the match: a bare substring test lets the 4-digit id
-                # `2501.1234` match the feed entry of the real `2501.12345`.
-                if re.search(rf"<id>http://arxiv\.org/abs/{re.escape(bid)}(v\d+)?</id>", body):
-                    found.add(bid)
+            found = _parse_arxiv_entries(body)
             return {
-                orig: "verified" if normalize_arxiv_id(orig)[0] in found else "unverified"
+                orig: ("verified", found[bid]) if (bid := normalize_arxiv_id(orig)[0]) in found else ("unverified", [])
                 for orig in batch
             }
         if is_refusal(status):
-            return {orig: "verify_pending" for orig in batch}
+            return {orig: ("verify_pending", []) for orig in batch}
         if not is_transient(status):
             # 4xx (non-transient) — likely malformed query; mark whole batch unverified
-            return {orig: "unverified" for orig in batch}
+            return {orig: ("unverified", []) for orig in batch}
         time.sleep(backoff(attempt))
     if status == 406:
         # arXiv is refusing this client, not this batch: smaller batches get the
         # same answer, so splitting only multiplies the requests.
-        return {orig: "verify_pending" for orig in batch}
+        return {orig: ("verify_pending", []) for orig in batch}
     # Persistent failure — split & retry
     if len(batch) > 1:
         mid = len(batch) // 2
-        left = _verify_arxiv_batch_with_retry(batch[:mid])
-        right = _verify_arxiv_batch_with_retry(batch[mid:])
+        left = _verify_arxiv_batch_with_retry_metadata(batch[:mid])
+        right = _verify_arxiv_batch_with_retry_metadata(batch[mid:])
         return {**left, **right}
-    return {batch[0]: "verify_pending"}
+    return {batch[0]: ("verify_pending", [])}
 
 
 # ──────────────────────────────────────────────────────────────────────────
 # Layer 2: CrossRef DOI verification
 # ──────────────────────────────────────────────────────────────────────────
 
-def verify_doi(doi: str, user_email: str) -> str:
-    """Return verified | unverified | verify_pending."""
+def _extract_crossref_titles(body: str | None) -> list[str] | None:
+    """Extract registered titles from CrossRef JSON, or None if body is unparseable."""
+    if not body:
+        return None
+    try:
+        msg = json.loads(body).get("message")
+    except (json.JSONDecodeError, AttributeError):
+        return None
+    if not isinstance(msg, dict):
+        return None
+
+    def _strings(val: Any) -> list[str]:
+        if not isinstance(val, list):
+            return []
+        return [c for item in val if isinstance(item, str) and (c := _clean_title(item))]
+
+    primary = _strings(msg.get("title"))
+    subtitles = _strings(msg.get("subtitle"))
+    originals = _strings(msg.get("original-title"))
+
+    candidates: list[str] = []
+    for item in primary:
+        if item not in candidates:
+            candidates.append(item)
+    if len(primary) == len(subtitles):
+        pairs = list(zip(primary, subtitles))
+    elif len(primary) == 1:
+        pairs = [(primary[0], sub) for sub in subtitles]
+    elif len(subtitles) == 1:
+        pairs = [(main_title, subtitles[0]) for main_title in primary]
+    else:
+        pairs = []
+    for main_title, sub in pairs:
+        combined = f"{main_title}: {sub}"
+        if combined not in candidates:
+            candidates.append(combined)
+    for item in originals:
+        if item not in candidates:
+            candidates.append(item)
+    return candidates
+
+
+def verify_doi_with_metadata(doi: str, user_email: str) -> tuple[str, list[str] | None]:
+    """Return (status, registered_titles_or_None) where status in {verified, unverified, verify_pending}."""
     encoded = urllib.parse.quote(normalize_doi(doi), safe="/")
     url = f"{CROSSREF_API}/{encoded}"
     headers = {"User-Agent": f"ARIS-verify-papers/1.0 (mailto:{user_email})"}
     for attempt in range(2):
-        status, _ = http_get(url, headers=headers, timeout=15)
+        status, body = http_get(url, headers=headers, timeout=15)
         if status == 200:
-            return "verified"
+            return "verified", _extract_crossref_titles(body)
         if status == 404:
-            return "unverified"
+            return "unverified", []
         if is_refusal(status):
-            return "verify_pending"
+            return "verify_pending", None
         if not is_transient(status):
-            return "unverified"
+            return "unverified", []
         time.sleep(backoff(attempt))
-    return "verify_pending"
+    return "verify_pending", None
+
+
+def verify_doi(doi: str, user_email: str) -> str:
+    """Return verified | unverified | verify_pending."""
+    return verify_doi_with_metadata(doi, user_email)[0]
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -433,6 +597,20 @@ def verify_title_s2(title: str, fuzzy_threshold: float) -> tuple[str, dict[str, 
 # Orchestration
 # ──────────────────────────────────────────────────────────────────────────
 
+def _result_from_cache(
+    p: PaperInput, cached: dict[str, Any], title_check: dict[str, Any] | None
+) -> PaperResult:
+    return PaperResult(
+        id=p.id,
+        status=cached["status"],
+        method=cached.get("method"),
+        confidence=cached.get("confidence"),
+        reason=cached.get("reason"),
+        identifiers=cached.get("identifiers", {}),
+        title_check=title_check,
+    )
+
+
 def verify_papers(
     papers: list[PaperInput],
     *,
@@ -440,76 +618,131 @@ def verify_papers(
     fuzzy_threshold: float,
     user_email: str,
     cache: dict[str, dict[str, Any]] | None,
+    check_title_consistency: bool = False,
 ) -> list[PaperResult]:
     """Run 3-layer verification. Mutates cache if provided."""
     now = time.time()
 
-    # Cache lookup — short-circuit
-    results: dict[str, PaperResult] = {}
-    to_verify_arxiv: dict[str, list[str]] = {}  # arxiv_id -> [paper_ids]
-    to_verify_doi: list[PaperInput] = []
-    to_verify_title: list[PaperInput] = []
+    # Cache lookup — short-circuit (indexed by input position so duplicate IDs stay isolated)
+    results: list[PaperResult | None] = [None] * len(papers)
+    legacy_fallback: dict[int, dict[str, Any]] = {}
+    to_verify_arxiv: dict[str, list[tuple[int, PaperInput]]] = {}  # base arxiv_id -> [(idx, PaperInput)]
+    to_verify_doi: list[tuple[int, PaperInput]] = []
+    to_verify_title: list[tuple[int, PaperInput]] = []
 
-    for p in papers:
+    for idx, p in enumerate(papers):
         key = cache_key_for(p)
+        cached = cache.get(key) if (cache is not None and key) else None
+        needs_title_refresh = (
+            check_title_consistency
+            and cached is not None
+            and cached.get("status") == "verified"
+            and cached.get("method") in ("arxiv", "crossref")
+            and "registered_titles" not in cached
+        )
         # a cached verify_pending is a past outage, not an answer — ask again
-        if cache is not None and key and key in cache and cache[key].get("status") != "verify_pending":
-            cached = cache[key]
-            results[p.id] = PaperResult(
-                id=p.id,
-                status=cached["status"],
-                method=cached.get("method"),
-                confidence=cached.get("confidence"),
-                reason=cached.get("reason"),
-                identifiers=cached.get("identifiers", {}),
-            )
+        if cached is not None and cached.get("status") != "verify_pending" and not needs_title_refresh:
+            title_check = None
+            if check_title_consistency:
+                title_check = evaluate_title_consistency(
+                    p.title,
+                    cached.get("registered_titles", []),
+                    verified_by_id=cached.get("status") == "verified"
+                    and cached.get("method") in ("arxiv", "crossref"),
+                )
+            results[idx] = _result_from_cache(p, cached, title_check)
             continue
+        if needs_title_refresh and cached is not None:
+            legacy_fallback[idx] = cached
         if p.arxiv_id:
             base, _ = normalize_arxiv_id(p.arxiv_id)
-            to_verify_arxiv.setdefault(base, []).append(p.id)
+            to_verify_arxiv.setdefault(base, []).append((idx, p))
         elif p.doi:
-            to_verify_doi.append(p)
+            to_verify_doi.append((idx, p))
         elif p.title:
-            to_verify_title.append(p)
+            to_verify_title.append((idx, p))
         else:
-            results[p.id] = PaperResult(
-                id=p.id, status="error", reason="no_identifier_no_title"
+            results[idx] = PaperResult(
+                id=p.id,
+                status="error",
+                reason="no_identifier_no_title",
+                title_check=(
+                    evaluate_title_consistency(None, [], verified_by_id=False)
+                    if check_title_consistency
+                    else None
+                ),
             )
 
     # Layer 1: arXiv batch
     if to_verify_arxiv:
-        arxiv_results = verify_arxiv_batch(list(to_verify_arxiv.keys()), arxiv_batch_size)
-        for base_id, paper_ids in to_verify_arxiv.items():
-            status = arxiv_results.get(base_id, "verify_pending")
-            for pid in paper_ids:
-                results[pid] = PaperResult(
-                    id=pid,
+        arxiv_results = _verify_arxiv_batch_with_metadata(
+            list(to_verify_arxiv.keys()), arxiv_batch_size
+        )
+        for base_id, batch_items in to_verify_arxiv.items():
+            status, reg_titles = arxiv_results.get(base_id, ("verify_pending", []))
+            had_legacy = False
+            for idx, p in batch_items:
+                if status == "verify_pending" and idx in legacy_fallback:
+                    had_legacy = True
+                    results[idx] = _result_from_cache(
+                        p,
+                        legacy_fallback[idx],
+                        {"status": "unknown", "registered_titles": [], "reason": "metadata_refresh_pending"},
+                    )
+                    continue
+                title_check = (
+                    evaluate_title_consistency(
+                        p.title, reg_titles, verified_by_id=(status == "verified")
+                    )
+                    if check_title_consistency
+                    else None
+                )
+                results[idx] = PaperResult(
+                    id=p.id,
                     status=status,
                     method="arxiv" if status == "verified" else None,
                     confidence="high" if status == "verified" else None,
                     reason=None if status == "verified" else f"arxiv_{status}",
                     identifiers={"arxiv_id": base_id},
+                    title_check=title_check,
                 )
-                if cache is not None:
-                    cache[f"arxiv:{base_id}"] = {
-                        "status": status,
-                        "method": "arxiv" if status == "verified" else None,
-                        "confidence": "high" if status == "verified" else None,
-                        "reason": None if status == "verified" else f"arxiv_{status}",
-                        "identifiers": {"arxiv_id": base_id},
-                        "ts": now,
-                    }
+            if cache is not None and not (status == "verify_pending" and had_legacy):
+                cache[f"arxiv:{base_id}"] = {
+                    "status": status,
+                    "method": "arxiv" if status == "verified" else None,
+                    "confidence": "high" if status == "verified" else None,
+                    "reason": None if status == "verified" else f"arxiv_{status}",
+                    "identifiers": {"arxiv_id": base_id},
+                    "registered_titles": reg_titles,
+                    "ts": now,
+                }
 
     # Layer 2: CrossRef
-    for p in to_verify_doi:
-        status = verify_doi(p.doi or "", user_email)
+    seen_dois: dict[str, tuple[str, list[str] | None]] = {}
+    for idx, p in to_verify_doi:
+        norm_doi = normalize_doi(p.doi or "")
+        if norm_doi in seen_dois:
+            status, reg_titles = seen_dois[norm_doi]
+        else:
+            status, reg_titles = verify_doi_with_metadata(p.doi or "", user_email)
+            if status in ("verified", "unverified"):
+                seen_dois[norm_doi] = (status, reg_titles)
+
+        if status == "verify_pending" and idx in legacy_fallback:
+            results[idx] = _result_from_cache(
+                p,
+                legacy_fallback[idx],
+                {"status": "unknown", "registered_titles": [], "reason": "metadata_refresh_pending"},
+            )
+            continue
+
         result = PaperResult(
             id=p.id,
             status=status,
             method="crossref" if status == "verified" else None,
             confidence="high" if status == "verified" else None,
             reason=None if status == "verified" else f"crossref_{status}",
-            identifiers={"doi": normalize_doi(p.doi or "")},
+            identifiers={"doi": norm_doi},
         )
         # If unverified by CrossRef and we have a title, fall through to S2
         if status == "unverified" and p.title:
@@ -520,14 +753,20 @@ def verify_papers(
                     status="verified",
                     method="s2_fallback_from_doi",
                     confidence="medium",
-                    identifiers={"doi": normalize_doi(p.doi or ""), **(s2_ids or {})},
+                    identifiers={"doi": norm_doi, **(s2_ids or {})},
                 )
             elif s2_status == "verify_pending":
                 result.status = "verify_pending"
                 result.reason = "crossref_unverified_s2_pending"
-        results[p.id] = result
+        if check_title_consistency:
+            result.title_check = evaluate_title_consistency(
+                p.title,
+                reg_titles or [],
+                verified_by_id=(result.status == "verified" and result.method == "crossref"),
+            )
+        results[idx] = result
         if cache is not None:
-            cache[f"doi:{normalize_doi(p.doi or '')}"] = {
+            entry: dict[str, Any] = {
                 "status": result.status,
                 "method": result.method,
                 "confidence": result.confidence,
@@ -535,9 +774,14 @@ def verify_papers(
                 "identifiers": result.identifiers,
                 "ts": now,
             }
+            if result.method == "crossref" and reg_titles is not None:
+                entry["registered_titles"] = reg_titles
+            elif result.method != "crossref":
+                entry["registered_titles"] = []
+            cache[f"doi:{norm_doi}"] = entry
 
     # Layer 3: S2 title only
-    for p in to_verify_title:
+    for idx, p in to_verify_title:
         s2_status, s2_ids = verify_title_s2(p.title or "", fuzzy_threshold)
         result = PaperResult(
             id=p.id,
@@ -546,8 +790,13 @@ def verify_papers(
             confidence="medium" if s2_status == "verified" else None,
             reason=None if s2_status == "verified" else f"s2_{s2_status}",
             identifiers=s2_ids or {},
+            title_check=(
+                evaluate_title_consistency(p.title, [], verified_by_id=False)
+                if check_title_consistency
+                else None
+            ),
         )
-        results[p.id] = result
+        results[idx] = result
         if cache is not None:
             cache[f"title:{title_hash(normalize_title(p.title or ''))}"] = {
                 "status": result.status,
@@ -558,7 +807,7 @@ def verify_papers(
                 "ts": now,
             }
 
-    return [results[p.id] for p in papers]
+    return [r for r in results if r is not None]
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -603,6 +852,8 @@ def compute_verdict(results: list[PaperResult], threshold: float) -> tuple[str, 
         warnings.append("transient_failures_present")
     if errors:
         warnings.append("malformed_inputs_present")
+    if any(r.title_check and r.title_check.get("status") == "differs" for r in results):
+        warnings.append("title_mismatch_present")
 
     if not results:
         verdict = "BLOCKED"
@@ -637,6 +888,11 @@ def main() -> int:
         type=float,
         default=DEFAULT_HALLUCINATION_WARN_THRESHOLD,
     )
+    ap.add_argument(
+        "--check-title-consistency",
+        action="store_true",
+        help="Compare input titles against arXiv/CrossRef registered titles",
+    )
     args = ap.parse_args()
 
     try:
@@ -668,16 +924,23 @@ def main() -> int:
         fuzzy_threshold=args.s2_fuzzy_threshold,
         user_email=user_email,
         cache=cache,
+        check_title_consistency=args.check_title_consistency,
     )
 
     if cache is not None and cache_path:
         save_cache(cache_path, cache)
 
     verdict, metrics = compute_verdict(results, args.hallucination_warn_threshold)
+    serialized = []
+    for r in results:
+        item = asdict(r)
+        if item["title_check"] is None:
+            del item["title_check"]
+        serialized.append(item)
     output = {
         "verdict": verdict,
         **metrics,
-        "papers": [asdict(r) for r in results],
+        "papers": serialized,
     }
 
     payload = json.dumps(output, indent=2, ensure_ascii=False)
