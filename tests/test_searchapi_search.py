@@ -95,7 +95,7 @@ def test_redirects_are_resolved_in_one_batch(helper, api, capsys):
     answers.append({"organic_results": [row(1), row(2, redirect=True, domain="lab.org"), row(3, redirect=True)]})
     answers.append({"results": [
         {"id": "1", "link": "https://lab.org/blog/post"},
-        {"id": "2", "link_token": "token-3"},
+        {"id": "2", "link_token": "token-3", "error": "no destination"},
     ]})
     assert helper.main(["search", "--", "query"]) == 0
     assert len(calls) == 2
@@ -109,6 +109,34 @@ def test_redirects_are_resolved_in_one_batch(helper, api, capsys):
     assert results[2]["url"] == f"{GOTO}3"
     assert results[2]["url_is_redirect"] is True
     assert "link_token" not in results[2]
+
+
+def test_links_that_are_not_ready_are_sent_again(helper, api, monkeypatch, capsys):
+    calls, answers = api
+    waits = []
+    monkeypatch.setattr(helper.clock, "sleep", waits.append)
+    answers.append({"organic_results": [row(1, redirect=True), row(2, redirect=True)]})
+    answers.append({"retry_after": 7, "results": [
+        {"id": "0", "link": "https://lab.org/one"},
+        {"id": "1", "link_token": "token-2"},
+    ]})
+    answers.append({"results": [{"id": "1", "link": "https://lab.org/two"}]})
+    assert helper.main(["search", "--", "query"]) == 0
+    assert json.loads(calls[2].data) == {"results": [{"link_token": "token-2", "id": "1"}]}
+    assert waits == [7]
+    results = json.loads(capsys.readouterr().out)["results"]
+    assert [r["url"] for r in results] == ["https://lab.org/one", "https://lab.org/two"]
+
+
+@pytest.mark.parametrize("retry_after, resolve_calls", [(0, 2), (600, 1)])
+def test_resending_stops_without_progress_or_past_the_budget(helper, api, monkeypatch, capsys, retry_after, resolve_calls):
+    calls, answers = api
+    monkeypatch.setattr(helper.clock, "sleep", lambda _: None)
+    answers.append({"organic_results": [row(1, redirect=True)]})
+    answers.extend({"retry_after": retry_after, "results": [{"id": "0", "link_token": "token-1"}]} for _ in range(3))
+    assert helper.main(["search", "--", "query"]) == 0
+    assert len(calls) == 1 + resolve_calls
+    assert json.loads(capsys.readouterr().out)["results"][0]["url_is_redirect"] is True
 
 
 def test_resolution_failure_keeps_the_redirects(helper, api, capsys):

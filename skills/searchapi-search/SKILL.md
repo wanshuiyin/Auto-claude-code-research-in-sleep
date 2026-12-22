@@ -74,7 +74,7 @@ Add `--page N`, `--time`, `--site` and `--max` from Step 1, and
 
 Google answers many results with an opaque `google.com/goto` redirect. By
 default the helper sends those links in one batch to SearchApi's Google
-Resolve API, which adds 5 to 30 seconds and swaps each resolved redirect for
+Resolve API, which adds 5 to 60 seconds and swaps each resolved redirect for
 the publisher URL. A result that stays unresolved keeps the redirect and is
 marked `url_is_redirect: true`; its `domain` field names the publisher host.
 

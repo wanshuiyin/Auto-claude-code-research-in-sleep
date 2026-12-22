@@ -5,7 +5,7 @@ Python standard library only. Set SEARCHAPI_API_KEY.
 
 Google answers many results with an opaque ``google.com/goto`` redirect
 instead of the publisher URL. Those rows are sent in one batch to SearchApi's
-Google Resolve API, which can take 5 to 30 seconds; ``--no-resolve`` skips
+Google Resolve API, which can take 5 to 60 seconds; ``--no-resolve`` skips
 it. A row that stays unresolved keeps the redirect, is marked
 ``url_is_redirect: true`` and carries the publisher host in ``domain``.
 
@@ -22,6 +22,7 @@ import http.client
 import json
 import os
 import sys
+import time as clock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -136,29 +137,46 @@ def _result(row: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def resolve_redirects(api_key: str, results: list[dict[str, Any]], timeout: float = 60) -> None:
-    """Swap Google redirects for publisher URLs in place; any failure keeps the redirects."""
-    items = [{"link_token": r["link_token"], "id": str(i)} for i, r in enumerate(results) if r.get("link_token")]
-    if not items:
-        return
-    try:
-        body = _request(api_key, f"{ENDPOINT}?engine=google_resolve", {"results": items[:25]}, timeout)
-    except SearchApiError as exc:
-        print(f"Link resolution skipped: {exc}", file=sys.stderr)
-        return
-    entries = body.get("results")
-    for entry in entries if isinstance(entries, list) else []:
-        # An entry that still carries its token was not resolved.
-        if not isinstance(entry, dict) or entry.get("link_token") or not isinstance(entry.get("link"), str):
-            continue
-        if not entry["link"].startswith(("https://", "http://")):
-            continue
+def resolve_redirects(api_key: str, results: list[dict[str, Any]], budget: float = 60) -> None:
+    """Swap Google redirects for publisher URLs in place; any failure keeps the redirects.
+
+    Links the API reports as not ready are sent again after its ``retry_after``,
+    until two rounds bring nothing new or ``budget`` seconds have passed.
+    """
+    pending = {str(i): r["link_token"] for i, r in enumerate(results) if r.get("link_token")}
+    deadline = clock.monotonic() + budget
+    idle_rounds = 0
+    while pending and idle_rounds < 2:
+        remaining = deadline - clock.monotonic()
+        if remaining <= 0:
+            return
+        items = [{"link_token": token, "id": row_id} for row_id, token in pending.items()]
         try:
-            index = int(entry.get("id"))
-        except (TypeError, ValueError):
-            continue
-        if 0 <= index < len(results) and results[index].get("url_is_redirect"):
-            results[index].update(url=entry["link"], domain=_host(entry["link"]), url_is_redirect=False)
+            body = _request(api_key, f"{ENDPOINT}?engine=google_resolve", {"results": items}, remaining)
+        except SearchApiError as exc:
+            print(f"Link resolution skipped: {exc}", file=sys.stderr)
+            return
+        entries = body.get("results")
+        idle_rounds += 1
+        for entry in entries if isinstance(entries, list) else []:
+            row_id = entry.get("id") if isinstance(entry, dict) else None
+            if not isinstance(row_id, str) or row_id not in pending:
+                continue
+            if entry.get("link_token"):
+                # With an error it will never resolve; without one it is not ready yet.
+                if entry.get("error"):
+                    del pending[row_id]
+                continue
+            del pending[row_id]
+            link = entry.get("link")
+            if isinstance(link, str) and link.startswith(("https://", "http://")):
+                results[int(row_id)].update(url=link, domain=_host(link), url_is_redirect=False)
+                idle_rounds = 0
+        retry_after = body.get("retry_after")
+        wait = max(0, retry_after) if isinstance(retry_after, (int, float)) else 0
+        if not pending or clock.monotonic() + wait >= deadline:
+            return
+        clock.sleep(wait)
 
 
 def search(api_key: str, query: str, limit: int, page: int, time: str | None, site: str | None,
