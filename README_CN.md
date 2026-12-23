@@ -1602,6 +1602,8 @@ continue under AUTO_PROCEED without asking for confirmation.
 
 ## 15. 🙏 致谢
 
+**Codex 原生子代理** — 特别感谢 [@harrytea](https://github.com/harrytea) 在 [#539](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/pull/539) 中贡献的 `aris-fanout-leaf` 角色。Codex 可以把论文分给多个子代理并行阅读，也能让它们从不同角度构思想法、提取待证命题，排序和审阅仍由独立环节完成。
+
 **灵感来自** — 🧪 [AI Scientist](https://github.com/SakanaAI/AI-Scientist)（Sakana）· 📖 [AutoResearch](https://github.com/karpathy/autoresearch)（Karpathy）· 🔭 [FARS](https://analemma.ai/blog/introducing-fars/)（Analemma）· 🎨 [PaperBanana](https://github.com/dwzhu-pku/PaperBanana)（PKU）。
 
 **核心基础设施** — [Claude Code](https://docs.anthropic.com/en/docs/claude-code)（执行层骨干）· [Codex CLI](https://github.com/openai/codex)（通过 MCP 实现跨模型审稿）。

@@ -624,6 +624,34 @@ def test_copy_update_adds_role_without_replacing_customizations(tmp_path: Path) 
     assert target.read_text() == "edited"
 
 
+def test_copy_update_readme_global_path_installs_leaf(tmp_path: Path) -> None:
+    env = {**os.environ, "HOME": str(tmp_path)}
+    local = tmp_path / ".codex/skills"
+    make_skill(local / "research-lit", 'agent_type: "aris-fanout-leaf"\n')
+    target = tmp_path / ".codex/agents/aris-fanout-leaf.toml"
+    cmd = ["bash", str(UPDATE_SCRIPT), "--local", str(local)]
+    run(cmd, env=env)
+    assert not target.exists()
+    run(cmd + ["--apply"], env=env)
+    assert target.read_bytes() == (REPO_ROOT / "agents" / target.name).read_bytes()
+    target.write_text("my role")
+    run(cmd + ["--apply"], env=env)
+    assert target.read_text() == "my role"
+
+
+def test_custom_copy_paths_do_not_install_global_leaf(tmp_path: Path) -> None:
+    env = {**os.environ, "HOME": str(tmp_path)}
+    custom = tmp_path / "custom/skills"
+    local = tmp_path / ".codex/skills"
+    for path in (custom, local):
+        make_skill(path / "research-lit", 'agent_type: "aris-fanout-leaf"\n')
+    cmd = ["bash", str(UPDATE_SCRIPT), "--apply", "--skip-new"]
+    run(cmd + ["--local", str(custom)], env=env)
+    run(cmd + ["--upstream", str(custom), "--local", str(local)], env=env)
+    assert not (tmp_path / ".codex/agents").exists()
+    assert not (custom.parent / "agents").exists()
+
+
 def test_failed_skill_link_leaves_no_unmanaged_role(tmp_path: Path) -> None:
     project = tmp_path / "project"
     project.mkdir()

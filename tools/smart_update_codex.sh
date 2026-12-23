@@ -378,8 +378,9 @@ for rel_ref in "${NEW_SHARED_REFERENCES[@]:-}"; do
     log "  + added shared-references/$rel_ref"
 done
 
-# Copy installs have no ownership manifest. Never replace a local role.
-if [[ "$MODE" == project || "$MODE" == global ]]; then
+# The README names the global directory explicitly with --local. Custom
+# sources and arbitrary copy destinations must not install a global role.
+if [[ "$MODE" == project || ( "$HAS_CUSTOM_UPSTREAM" == false && "${LOCAL_DIR%/}" == "$DEFAULT_GLOBAL_LOCAL" ) ]]; then
     agent_root="${PROJECT_ROOT:-$HOME}/.codex"
     leaf="$agent_root/agents/aris-fanout-leaf.toml"
     for skill in research-lit idea-creator proof-checker; do
