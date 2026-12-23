@@ -6,6 +6,8 @@
 
 <p align="center"><em>Top: all-clear. Bottom: a session hit a permission prompt → the row goes red <strong>NEEDS YOU</strong> and the header turns red.</em></p>
 
+> **[Optional Swift app for macOS 14+](native/README.md)** · Group active Claude Code and local Codex sessions by project, keep monitoring from the menu bar, or add a desktop widget. See the [screenshots](native/README.md#screenshots) and [performance measurements](native/benchmarks/README.md). The instructions below cover the default Python version.
+
 A tiny, native, **always-on-top floating** macOS widget that shows, at a glance,
 which of your running **Claude Code** sessions need you — primarily
 **"needs approval / pending permission"**, plus a simple working / done status.
