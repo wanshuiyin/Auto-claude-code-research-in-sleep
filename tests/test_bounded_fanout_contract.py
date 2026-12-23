@@ -156,29 +156,30 @@ def test_fanout_skills_scope_agent_to_leaf_and_preserve_lean_implementation_work
 def test_codex_fanout_skill_mirrors_preserve_the_bounded_dispatch_semantics() -> None:
     for skill_name in FANOUT_SKILLS:
         text = read(CODEX_SKILLS / skill_name / "SKILL.md")
-        assert_skill_uses_bounded_contract(text, requires_leaf_type=False)
+        assert_skill_uses_bounded_contract(text, requires_leaf_type=True)
         assert re.search(r"(?im)\brecursion\b\s*(?:=|:)\s*`?false`?\b", text), (
             f"{skill_name} Codex mirror must request non-recursive delegation"
         )
 
 
-def test_codex_mirrors_disclose_prompt_only_worker_limits() -> None:
-    for skill_name in FANOUT_SKILLS:
-        text = read(CODEX_SKILLS / skill_name / "SKILL.md")
-        normalized = normalize_whitespace(text).lower()
-        assert "Stock Codex enforcement: prompt-only" in text
-        assert "per-child tool allowlist" in text
-        assert "recursion flag" in text
-        assert "child turn-cap parameter" in text
-        assert "does not provide the same hard" in normalized
-        assert "executor still enforces" in normalized
-        assert "unsafe-host action: sequential fallback" not in normalized
+def test_codex_leaf_and_compatibility_dispatch() -> None:
+    import tomllib
 
-    reference = normalize_whitespace(read(CODEX_FANOUT)).lower()
-    assert "prompt-only conventions" in reference
-    assert "does not provide the same hard" in reference
-    assert "parent/executor still enforces" in reference
-    assert "if the host cannot guarantee those restrictions" not in reference
+    role = tomllib.loads(read(LEAF_AGENT.with_suffix(".toml")))
+    assert role["name"] == EXPECTED_CONTRACT["ARIS_FANOUT_AGENT_TYPE"]
+    assert role["sandbox_mode"] == "read-only"
+    instructions = normalize_whitespace(role["developer_instructions"])
+    for field in ("shard_id", "assigned_unit_ids", "covered_unit_ids", "dedup_key", "errors"):
+        assert field in instructions
+
+    for path in [CODEX_FANOUT, *(CODEX_SKILLS / n / "SKILL.md" for n in FANOUT_SKILLS)]:
+        text = normalize_whitespace(read(path))
+        assert 'agent_type: "aris-fanout-leaf"' in text
+        assert "prompt fallback" in text
+        assert "Stock Codex enforcement: prompt-only" not in text
+    reference = normalize_whitespace(read(CODEX_FANOUT))
+    assert "reviewer and implementation calls separate" in reference
+    assert "per-child tool allowlist, recursion flag or child turn-cap parameter" in reference
 
 
 def test_research_lit_freezes_leaf_readable_evidence_before_dispatch() -> None:

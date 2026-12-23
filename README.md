@@ -1827,6 +1827,8 @@ If you use ARIS in your research, please cite:
 
 ## 15. 🙏 Acknowledgements
 
+**Codex native subagents** — Special thanks to [@harrytea](https://github.com/harrytea) for [#539](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/pull/539). The `aris-fanout-leaf` role lets Codex read papers, explore ideas from different angles, and extract proof obligations in parallel while keeping ranking and review independent.
+
 **Inspired by** — 🧪 [AI Scientist](https://github.com/SakanaAI/AI-Scientist) (Sakana) · 📖 [AutoResearch](https://github.com/karpathy/autoresearch) (Karpathy) · 🔭 [FARS](https://analemma.ai/blog/introducing-fars/) (Analemma) · 🎨 [PaperBanana](https://github.com/dwzhu-pku/PaperBanana) (PKU).
 
 **Core infra** — [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (execution backbone) · [Codex CLI](https://github.com/openai/codex) (cross-model review via MCP).

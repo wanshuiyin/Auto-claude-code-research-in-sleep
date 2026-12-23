@@ -378,6 +378,24 @@ for rel_ref in "${NEW_SHARED_REFERENCES[@]:-}"; do
     log "  + added shared-references/$rel_ref"
 done
 
+# The README names the global directory explicitly with --local. Custom
+# sources and arbitrary copy destinations must not install a global role.
+if [[ "$MODE" == project || ( "$HAS_CUSTOM_UPSTREAM" == false && "${LOCAL_DIR%/}" == "$DEFAULT_GLOBAL_LOCAL" ) ]]; then
+    agent_root="${PROJECT_ROOT:-$HOME}/.codex"
+    leaf="$agent_root/agents/aris-fanout-leaf.toml"
+    for skill in research-lit idea-creator proof-checker; do
+        grep -q 'agent_type: "aris-fanout-leaf"' "$LOCAL_DIR/$skill/SKILL.md" 2>/dev/null || continue
+        if [[ ! -L "$agent_root" && ! -L "$agent_root/agents" && ! -e "$leaf" && ! -L "$leaf" ]]; then
+            if mkdir -p "$agent_root/agents" && cp -n "$REPO_ROOT/agents/aris-fanout-leaf.toml" "$leaf"; then
+                log "  + added $leaf"
+            else
+                warn "could not install optional Codex role $leaf; keeping prompt fallback"
+            fi
+        fi
+        break
+    done
+fi
+
 validate_shared_references() {
     local root="$1"
     local failures=0

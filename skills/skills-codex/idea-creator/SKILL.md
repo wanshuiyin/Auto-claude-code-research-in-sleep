@@ -44,14 +44,13 @@ not pass a selected MCP reviewer model into a native generation call.
 
 Idea generation is breadth-bound. Freeze the complete analytic-lens list before
 dispatch and partition it into `max_shards: 8` or fewer. The executor may use
-at most `max_concurrency: 4` active shards and requests `max_turns: 8`,
-read-only behavior, and `recursion: false` in every leaf-equivalent prompt.
+at most `max_concurrency: 4` active shards.
 
-**Stock Codex enforcement: prompt-only.** Standard Codex `spawn_agent` exposes
-no per-child tool allowlist, recursion flag, or child turn-cap parameter. These
-worker restrictions are prompt conventions unless the active host supplies
-structural enforcement, so stock Codex does not provide the same hard tool,
-non-recursion, and turn boundary as the Claude leaf. The executor still enforces
+For these shards only, use `spawn_agent` with `agent_type: "aris-fanout-leaf"`
+when listed. Pass the shard ID, assigned IDs, evidence and output schema.
+If the role is unavailable, keep the read-only prompt fallback described in
+[`fan-out-pattern.md`](../shared-references/fan-out-pattern.md).
+Keep `max_turns: 8` and `recursion: false` on both paths. The executor enforces
 fixed shard and concurrency limits, no replacement workers, and the coverage
 receipt. A failed, malformed, or timed-out shard gets at most one executor-side
 **sequential fallback** and no replacement agent. Each shard returns
@@ -176,6 +175,10 @@ Map the research area to understand what exists and where the gaps are.
    - Assumptions that everyone makes but nobody has tested
    - Scaling regimes that haven't been explored
    - Diagnostic questions that nobody has asked
+
+Apply the fan-out contract above to these lenses. Merge the resulting
+candidates with Phase 2's output in Phase 3. Keep leaf IDs separate from
+the Phase 2 generator IDs and never use a leaf for Phase 4 ranking.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
