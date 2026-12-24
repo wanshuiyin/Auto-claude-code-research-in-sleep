@@ -43,8 +43,14 @@ FAKE_CODEX = textwrap.dedent(
     def emit(o):
         sys.stdout.write(json.dumps(o) + "\\n"); sys.stdout.flush()
     tid = argv[argv.index("resume") + 1] if "resume" in argv else "thread-" + str(abs(hash(prompt)) % 10000)
-    emit({"type": "thread.started", "thread_id": tid})
+    if prompt == "WRONG_THREAD":
+        tid = "different-thread"
+    if prompt != "NO_THREAD":
+        emit({"type": "thread.started", "thread_id": tid})
     emit({"type": "turn.started"})
+    if prompt == "NO_MESSAGE":
+        emit({"type": "turn.completed"})
+        sys.exit(0)
     if "FAILTHEN" in prompt:
         emit({"type": "turn.failed", "error": {"message": "terminal failure"}})
         emit({"type": "turn.completed", "usage": {}})
@@ -63,8 +69,17 @@ FAKE_CODEX = textwrap.dedent(
     if "RECOVER" in prompt:
         emit({"type": "item.completed", "item": {"id": "i0", "type": "error", "message": "transient"}})
     emit({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": "first"}})
-    emit({"type": "item.completed", "item": {"id": "i2", "type": "agent_message", "text": "echo:" + prompt.strip()}})
+    text = {"BLANK": "  ", "NON_TEXT": ["partial"]}.get(prompt, "echo:" + prompt.strip())
+    emit({"type": "item.completed", "item": {"id": "i2", "type": "agent_message", "text": text}})
     emit({"type": "turn.completed", "usage": {"input_tokens": 1, "output_tokens": 1}})
+    if prompt == "LATE_EXIT":
+        print("could not finalize turn", file=sys.stderr)
+        sys.exit(7)
+    if prompt == "CLOSE_OUTPUT":
+        os.close(1)
+        with open(os.environ["FAKE_CODEX_LOG"] + ".closed", "w"):
+            pass
+        time.sleep(3)
     """
 )
 
@@ -224,6 +239,47 @@ class BridgeTests(unittest.TestCase):
         r = self.bridge.call(15, "codex", {"prompt": "FAILTHEN"})
         self.assertTrue(r["result"]["isError"])
         self.assertEqual(r["result"]["content"][0]["text"], "terminal failure")
+
+    def test_completion_followed_by_nonzero_exit_is_an_error(self):
+        result = self.bridge.call(31, "codex", {"prompt": "LATE_EXIT"})["result"]
+        self.assertTrue(result.get("isError"))
+        text = result["structuredContent"]["content"]
+        self.assertIn("status 7", text)
+        self.assertIn("could not finalize turn", text)
+
+    def test_completion_requires_a_usable_final_message(self):
+        for rid, prompt in enumerate(("NO_MESSAGE", "BLANK", "NON_TEXT"), start=32):
+            with self.subTest(prompt=prompt):
+                result = self.bridge.call(rid, "codex", {"prompt": prompt})["result"]
+                self.assertTrue(result.get("isError"))
+                self.assertIn("agent message", result["structuredContent"]["content"])
+
+    def test_completion_requires_a_thread_id(self):
+        result = self.bridge.call(35, "codex", {"prompt": "NO_THREAD"})["result"]
+        self.assertTrue(result.get("isError"))
+        self.assertIn("thread id", result["structuredContent"]["content"])
+
+    def test_reply_cannot_silently_switch_threads(self):
+        first = self.bridge.call(36, "codex", {"prompt": "begin"})
+        tid = first["result"]["structuredContent"]["threadId"]
+        args = {"prompt": "WRONG_THREAD", "threadId": tid}
+        result = self.bridge.call(37, "codex-reply", args)["result"]
+        self.assertTrue(result.get("isError"))
+        self.assertIn("different thread", result["structuredContent"]["content"])
+        self.assertEqual(result["structuredContent"]["threadId"], tid)
+
+    def test_cancellation_after_stdout_closes_is_honored(self):
+        self.bridge.send({"jsonrpc": "2.0", "id": 38, "method": "tools/call",
+                          "params": {"name": "codex", "arguments": {"prompt": "CLOSE_OUTPUT"}}})
+        marker = self.tmp / "fake.log.closed"
+        deadline = time.monotonic() + 5
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(marker.exists())
+        self.bridge.send({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 38}})
+        result = self.bridge.recv(38, timeout=6)["result"]
+        self.assertTrue(result.get("isError"))
+        self.assertIn("cancelled", result["structuredContent"]["content"])
 
     def test_request_arriving_mid_call_is_answered_afterwards(self):
         self.env["FAKE_CODEX_SLEEP"] = "2"
