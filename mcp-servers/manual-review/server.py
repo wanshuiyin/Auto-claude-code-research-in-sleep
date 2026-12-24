@@ -667,22 +667,13 @@ def tool_error(request_id: Any, message: str) -> dict[str, Any]:
 
 def handle_review(args: dict, request_id: Any, cancel_event: threading.Event,
                    cancel_reason: str) -> dict[str, Any]:
-    prompt = str(args.get("prompt", "")).strip()
-    if not prompt:
-        return tool_error(request_id, "prompt is required")
-    config = args.get("config", {})
-    if not isinstance(config, dict):
-        config = {}
-
     thread_id = create_thread()
-    append_exchange(thread_id, "user", prompt)
-
-    response, error = do_review(prompt, config, thread_id, [], cancel_event, cancel_reason)
-    if error:
-        return tool_error(request_id, error)
-
-    append_exchange(thread_id, "assistant", response)
-    return tool_success(request_id, {"threadId": thread_id, "content": response})
+    try:
+        return _review_turn(args, request_id, cancel_event, cancel_reason, thread_id)
+    finally:
+        # A failed initial call never returned an ID that could be resumed.
+        if not get_history(thread_id):
+            _threads.pop(thread_id, None)
 
 
 def handle_review_reply(args: dict, request_id: Any, cancel_event: threading.Event,
@@ -693,6 +684,11 @@ def handle_review_reply(args: dict, request_id: Any, cancel_event: threading.Eve
     if thread_id not in _threads:
         return tool_error(request_id, f"Unknown threadId: {thread_id}")
 
+    return _review_turn(args, request_id, cancel_event, cancel_reason, thread_id)
+
+
+def _review_turn(args: dict, request_id: Any, cancel_event: threading.Event,
+                 cancel_reason: str, thread_id: str) -> dict[str, Any]:
     prompt = str(args.get("prompt", "")).strip()
     if not prompt:
         return tool_error(request_id, "prompt is required")
@@ -700,14 +696,22 @@ def handle_review_reply(args: dict, request_id: Any, cancel_event: threading.Eve
     if not isinstance(config, dict):
         config = {}
 
+    # Both backends present the current prompt separately from prior rounds.
+    # Publish the pair together so failed attempts never enter a later retry.
     history = get_history(thread_id)
-    append_exchange(thread_id, "user", prompt)
-
     response, error = do_review(prompt, config, thread_id, history, cancel_event, cancel_reason)
     if error:
         return tool_error(request_id, error)
+    if cancel_event.is_set():
+        return tool_error(request_id, cancel_reason or "Review cancelled")
+    if not response:
+        return tool_error(request_id, "No manual review response received")
 
-    append_exchange(thread_id, "assistant", response)
+    _threads[thread_id] = [
+        *history,
+        {"role": "user", "content": prompt},
+        {"role": "assistant", "content": response},
+    ]
     return tool_success(request_id, {"threadId": thread_id, "content": response})
 
 
