@@ -23,7 +23,7 @@ import sys
 import json
 import time
 import threading
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 try:
     import lark_oapi as lark
@@ -222,8 +222,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
         pass
 
 
+def make_server(host: str, port: int) -> ThreadingHTTPServer:
+    # A pending /poll must leave the server free to handle its /reply.
+    return ThreadingHTTPServer((host, port), BridgeHandler)
+
+
 def main():
-    server = HTTPServer(("0.0.0.0", PORT), BridgeHandler)
+    server = make_server("0.0.0.0", PORT)
     print(f"Feishu Bridge Server running on http://0.0.0.0:{PORT}")
     print(f"  POST /send   — send card/text to Feishu")
     print(f"  GET  /poll   — wait for user reply")
