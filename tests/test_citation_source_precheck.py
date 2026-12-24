@@ -152,6 +152,8 @@ def test_cli_reads_pdf_front_matter_without_using_body_dois(tmp_path):
 @pytest.mark.parametrize("heading", [
     "1 Introduction", "1. Introduction", "# 1 Introduction", "## 2.1 References",
     "**3. Bibliography**", "1. Abstract",
+    "一、引言", "1、引言", "（一）引言", "第一章 引言", "引言：", "摘要", "【摘要】",
+    "参考文献", "(1) Introduction", "1) Introduction", "## Introduction ##", "Ⅰ. Introduction",
 ])
 def test_numbered_body_heading_excludes_cited_doi(tmp_path, heading):
     (tmp_path / "other.md").write_text(
