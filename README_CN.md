@@ -1534,6 +1534,14 @@ cp -r skills/experiment-bridge ~/.claude/skills/
 - **[Obsidian + arXiv](docs/integrations/OBSIDIAN_CN.md)** —— 搜你的 vault 笔记;arXiv 内置免配置。
 - **[飞书 / Lark](docs/integrations/FEISHU_CN.md)** —— 手机推送 + 双向审批,适合过夜跑。
 
+<a id="minimax-code-plugin"></a>
+
+### 🧩 MiniMax Code (MCode) 插件(可选)
+
+`plugin/` 是 ARIS 的 MiniMax Code 宿主移植版:`.minimax-plugin` manifest、`aris.mcp.json`(codex、minimax-chat、manual_review、aris-env 四个 MCP server)加一份 skills 快照。包里有什么、安装后第一步做什么见 **[plugin/README.md](plugin/README.md)**;怎么重新生成与校验见 **[mcode-port/README.md](mcode-port/README.md)**。
+
+它由 `mcode-port/build_plugin.py` 从 `skills/` 生成,所以在重跑构建之前不会跟随 `skills/` 的后续改动。`aris.mcp.json` 调用 `python3`,需要它在 `PATH` 里。
+
 <a id="customization"></a>
 <a id="-customization"></a>
 

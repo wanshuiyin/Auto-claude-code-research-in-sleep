@@ -1757,6 +1757,14 @@ Plug your library / vault / notifications into ARIS — each auto-skips silently
 - **[Obsidian + arXiv](docs/integrations/OBSIDIAN.md)** — search your vault notes; arXiv is built-in, no setup.
 - **[Feishu / Lark](docs/integrations/FEISHU.md)** — mobile push + interactive approve/reject for overnight runs.
 
+<a id="minimax-code-plugin"></a>
+
+### 🧩 MiniMax Code (MCode) Plugin (Optional)
+
+`plugin/` carries a MiniMax Code host port of ARIS: a `.minimax-plugin` manifest, `aris.mcp.json` (codex, minimax-chat, manual_review and aris-env MCP servers) and a snapshot of the skills. What the package contains and what to do after installing it → **[plugin/README.md](plugin/README.md)**; how to regenerate and check it → **[mcode-port/README.md](mcode-port/README.md)**.
+
+It is generated from `skills/` by `mcode-port/build_plugin.py`, so it does not follow later changes under `skills/` until the build is re-run. `aris.mcp.json` launches `python3`, which must be on `PATH`.
+
 <a id="customization"></a>
 <a id="-customization"></a>
 
