@@ -245,19 +245,25 @@ FIG_RE = re.compile(r"\\begin\{figure\*?\}")
 TAB_RE = re.compile(r"\\begin\{table\*?\}")
 CAPTION_RE = re.compile(r"\\caption\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 CITE_RE = re.compile(r"\\cite[a-zA-Z]*\*?\{([^}]+)\}")
-DISPLAY_MATH_RE = re.compile(r"\\begin\{(equation|align|gather|multline)\*?\}")
+DISPLAY_MATH_RE = re.compile(
+    r"\\begin\{(equation|alignat|align|flalign|gather|multline|eqnarray|displaymath)\*?\}"
+)
 INLINE_MATH_RE = re.compile(r"(?<!\\)\$[^$]+?(?<!\\)\$")
 
 
 def _strip_tex(text: str) -> str:
     """Strip TeX commands to leave roughly natural-language prose for sentence stats."""
     text = re.sub(
-        r"\\begin\{((?:figure|table|equation|align|gather|multline|tikzpicture|"
-        r"algorithm|lstlisting|verbatim|thebibliography)\*?)\}.*?\\end\{\1\}",
+        r"\\begin\{((?:figure|table|tabular|equation|alignat|align|flalign|gather|"
+        r"multline|eqnarray|displaymath|math|tikzpicture|algorithm|algorithmic|"
+        r"lstlisting|minted|verbatim|Verbatim|comment|filecontents|"
+        r"thebibliography)\*?)\}.*?\\end\{\1\}",
         " ", text, flags=re.DOTALL,
     )
     text = re.sub(r"\\(?:begin|end)\{[^}]+\}", " ", text)
     text = re.sub(r"%.*", " ", text)
+    text = re.sub(r"\\\[.*?\\\]", " MATHEXPR ", text, flags=re.DOTALL)
+    text = re.sub(r"\\\(.*?\\\)", " MATHEXPR ", text, flags=re.DOTALL)
     text = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})*", " ", text)
     text = re.sub(r"[{}]", " ", text)
     text = re.sub(r"\$[^$]*\$", " MATHEXPR ", text)
