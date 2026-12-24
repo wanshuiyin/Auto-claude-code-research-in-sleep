@@ -28,7 +28,7 @@ dsh plugin --profile web add https://github.com/wanshuiyin/Auto-claude-code-rese
 
 ## Prerequisites
 
-**Codex CLI, installed and authenticated.** It is the independent reviewer. The bundle reaches it through ARIS's own bridge, `mcp-servers/codex-exec/server.py` (shipped in the package), which runs each call as `codex exec`: codex-cli 0.154 removed `codex mcp-server`, verified on codex-cli 0.153.4 and 0.154.0. Nothing here overrides the model or reasoning effort. A call that names neither uses `~/.codex/config.toml`; a skill that names them pins them for the whole thread. **`~/.codex/config.toml` is the reviewer posture contract**. ARIS expects a non-DeepSeek family at `xhigh`:
+**Default reviewer only.** Install and authenticate the Codex CLI. It is the independent reviewer. The bundle reaches it through ARIS's own bridge, `mcp-servers/codex-exec/server.py` (shipped in the package), which runs each call as `codex exec`: codex-cli 0.154 removed `codex mcp-server`, verified on codex-cli 0.153.4 and 0.154.0. Nothing here overrides the model or reasoning effort. A call that names neither uses `~/.codex/config.toml`; a skill that names them pins them for the whole thread. **`~/.codex/config.toml` is the reviewer posture contract**. ARIS expects a non-DeepSeek family at `xhigh`:
 
 ```toml
 model = "gpt-6-astra"
@@ -37,7 +37,7 @@ model_reasoning_effort = "xhigh"
 
 If the bridge cannot start — no `python3` — the Harness fails to boot rather than running a composition with no reviewer. That is deliberate: ARIS without an independent reviewer is not ARIS. A Codex that is missing or logged out surfaces later, on the first reviewer call, as an error result carrying Codex's own message.
 
-**Python 3.9 or newer on `PATH` as `python3`**, for the bridge. macOS's system Python qualifies; no packages are installed.
+**Python 3.9 or newer on `PATH` as `python3`**, for the bridge and reviewer family checks. macOS's system Python qualifies; no packages are installed.
 
 **A DeepSeek API key**, through the Harness Models page or `DEEPSEEK_API_KEY`.
 
@@ -48,13 +48,39 @@ If the bridge cannot start — no `python3` — the Harness fails to boot rather
 - **ARIS's own limits, one flag.** The `aris-scope-limits` row ships disabled; set `disabled: false` in your profile's patch to apply the same block to the executor. It reads the packaged `skills/shared-references/review-scope-limits.md` at load, so the reviewer path and the executor path cannot drift apart. Off by default because it spends tokens on every request.
 - **The full [HERO](https://github.com/wanshuiyin/HERO-Anti-OverDefense) contract.** Paste its canonical block into the project's `AGENTS.md` or `CLAUDE.md`, or into `$DSH_HOME/AGENTS.md` for every dsh project — the Harness loads those files itself. This bundle does not vendor HERO's text; its canonical home is HERO's own `RULES.md`.
 
+## Use a DSH reviewer without Codex
+
+The default installation uses Codex. With a build that exports `dsh-aris/reviewer`, append these entries to `$DSH_HOME/profiles/<profile>/cordis.patch.yml` (default home `~/.dsh`). Use only provider and model pairs configured in DSH and approved to receive review material. Restart the profile.
+
+```yaml
+- id: aris-codex
+  disabled: true
+- insert:
+    - id: aris-reviewer
+      name: 'dsh-aris/reviewer'
+      config:
+        candidates:
+          - provider: my-deepseek-provider
+            model: deepseek-v4-pro
+          - provider: my-qwen-provider
+            model: qwen3
+```
+
+Ask the executor to call `aris_review` with a self-contained `prompt`. Include the evidence to review since this route has no file or shell tools. Continue a debate by sending the returned `threadId` with the next prompt. Omit it for a fresh review. Threads live in memory for the current session and end when you reload the plugin or restart DSH.
+
+Automatic mode uses the bundled `tools/provenance.py` to select the first known candidate from a different family than the active executor. If none qualifies, no material is sent. Start a new review after switching executor models. For a fixed reviewer, replace the entire `candidates` list with `provider` and `model` directly under `config`.
+
+The returned `familyRelation` describes the configured model names. It cannot attest the backend's identity. Apply the usual ARIS provenance checks before recording acceptance. Same-family reviews are provisional and unknown families cannot establish independence.
+
+Reviewer selection is separate from workflow approval. At an idea selection checkpoint, `AUTO_PROCEED=true` reports the top-ranked option and continues in the same turn. Set `AUTO_PROCEED=false` to pause for explicit confirmation. Both modes still require the configured review checks.
+
 ## Verify
 
 ```sh
 dsh --profile web --dump-config | grep -A2 aris-
 ```
 
-Then, in a session, type `/` — the skill menu lists the ARIS skills. To check the part that matters, ask the model to call `mcp__codex__codex` with a trivial prompt, report the `threadId` it can see, then continue that thread once with `mcp__codex__codex-reply`. A visible `threadId` is what makes multi-round review work. The bridge keeps one record per thread under `~/.codex/state/codex-exec/threads/`, so a thread continues after a Harness restart.
+Then, in a session, type `/` — the skill menu lists the ARIS skills. For the default Codex route, ask the model to call `mcp__codex__codex` with a trivial prompt, report the `threadId` it can see, then continue that thread once with `mcp__codex__codex-reply`. A visible `threadId` is what makes multi-round review work. The bridge keeps one record per thread under `~/.codex/state/codex-exec/threads/`, so a thread continues after a Harness restart.
 
 ## The ARIS tab
 

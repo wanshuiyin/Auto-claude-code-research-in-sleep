@@ -266,6 +266,8 @@ def main() -> int:
     s.add_argument("--reviewer", required=True); s.add_argument("--verdict-id", required=True)
     s = sub.add_parser("read"); s.add_argument("target")
     s = sub.add_parser("is-auto"); s.add_argument("target")
+    s = sub.add_parser("families", help="Classify model names in input order")
+    s.add_argument("models", nargs="+")
     s = sub.add_parser("check"); s.add_argument("--author", required=True); s.add_argument("--reviewer", required=True)
     a = ap.parse_args()
     try:
@@ -281,6 +283,8 @@ def main() -> int:
             ok = is_auto_authored(a.target)
             print("aris-auto" if ok else "not aris-auto (canonical/user — off-limits to auto-curation)")
             return 0 if ok else 1
+        elif a.cmd == "families":
+            print(json.dumps([model_family(name) for name in a.models]))
         elif a.cmd == "check":
             assert_cross_family(a.author, a.reviewer)
             print(f"OK: {model_family(a.author)} ≠ {model_family(a.reviewer)} (cross-family)")
