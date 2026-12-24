@@ -120,7 +120,9 @@ def gpu_memory_used():
 def free_gpus(allowed, threshold_mib=DEFAULT_GPU_FREE_THRESHOLD_MIB):
     """Return list of GPU indices with memory.used < threshold."""
     used = gpu_memory_used()
-    return [i for i in allowed if i < len(used) and used[i] < threshold_mib]
+    # Respect manifest order, but offer each physical slot at most once.
+    indices = (i for i in allowed if type(i) is int and 0 <= i < len(used))
+    return [i for i in dict.fromkeys(indices) if used[i] < threshold_mib]
 
 
 def screen_sessions(name):
@@ -271,7 +273,9 @@ def launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook):
         f'CUDA_VISIBLE_DEVICES={gpu} {cmd_with_gpu} 2>&1 | tee {shlex.quote(log_file)}'
     )
     screen_cmd = f'screen -dmS {shlex.quote(screen_name)} bash -c {shlex.quote(full)}'
-    run(screen_cmd)
+    _, rc = run(screen_cmd)
+    if rc:
+        raise ScreenError(f"Could not start screen {screen_name!r} (exit {rc})")
     time.sleep(2)
     # Get pid (find python process for this CUDA_VISIBLE_DEVICES)
     pid_out, _ = run(
@@ -372,14 +376,21 @@ def step(manifest, state, state_file, log_dir):
                 job["status"] = "pending"  # Requeue
 
     # 3. Launch new jobs up to max_parallel
-    running = [j for j in state["jobs"] if j["status"] == "running"]
     pending = pending_jobs_in_active_phases(state, manifest)
     free = free_gpus(allowed_gpus, gpu_free_threshold)
-    # Exclude GPUs already assigned to running jobs
-    taken = {j["gpu"] for j in running if j.get("gpu") is not None}
+    reserved = [j for j in state["jobs"] if j["status"] == "running"]
+    if pending and free:
+        # A cleanup failure is terminal for dependencies, but its surviving
+        # screen still owns a GPU and counts toward max_parallel on restart.
+        reserved.extend(
+            j for j in state["jobs"]
+            if j["status"] == "stuck" and j.get("gpu") is not None
+            and j.get("screen_name") and screen_exists(j["screen_name"])
+        )
+    taken = {j["gpu"] for j in reserved if j.get("gpu") is not None}
     free = [g for g in free if g not in taken]
 
-    slots = min(max_parallel - len(running), len(free), len(pending))
+    slots = min(max_parallel - len(reserved), len(free), len(pending))
     for i in range(slots):
         job = pending[i]
         gpu = free[i]
@@ -395,7 +406,11 @@ def step(manifest, state, state_file, log_dir):
         job["pid"] = pid
         job["attempts"] += 1
         job["started"] = now()
+        job["completed"] = None
         job["error"] = None
+        # If the next launch is interrupted, a restart must poll this screen
+        # instead of treating it as stale and starting the job a second time.
+        save_state(state, state_file)
 
     # 4. Update phase status
     for phase in state["phases"]:
