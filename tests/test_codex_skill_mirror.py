@@ -363,6 +363,22 @@ def test_codex_shared_reference_links_exist(tmp_path: Path) -> None:
     assert not failures, "Codex links must resolve to the pack's shared-references:\n" + "\n".join(failures)
 
 
+def test_overlay_shared_reference_links_exist_when_installed(tmp_path: Path) -> None:
+    # Overlay skills are installed over the base pack in the same flat directory.
+    installed = shutil.copytree(CODEX_SKILLS, tmp_path / ".agents" / "skills")
+    refs = (installed / "shared-references").resolve()
+    pattern = re.compile(r"(?:\.\./)+shared-references/[A-Za-z0-9._-]+\.md")
+    failures: list[str] = []
+    for overlay in (CLAUDE_OVERLAY, GEMINI_OVERLAY):
+        for skill_file in overlay.glob("*/SKILL.md"):
+            for link in pattern.findall(read(skill_file)):
+                target = (installed / skill_file.parent.name / link).resolve()
+                if target != refs / Path(link).name or not target.is_file():
+                    failures.append(f"{skill_file.relative_to(REPO_ROOT)} -> {link}")
+
+    assert not failures, "Overlay links must resolve to the installed shared-references:\n" + "\n".join(failures)
+
+
 def test_codex_high_risk_skills_preserve_claude_semantics() -> None:
     required_terms = {
         "auto-review-loop": [
