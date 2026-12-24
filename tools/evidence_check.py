@@ -56,21 +56,32 @@ _BEFORE_OK = r"\s=(\[{\x22"          # allowed immediately before (or string sta
 _AFTER_OK = r"\s)\]}\x22;,."         # allowed immediately after (or string end)
 # NB: apostrophe (') is deliberately NOT a safe boundary — it is a Swiss/locale
 # thousands separator (1'000), so a number adjacent to it fails closed.
+# A percent sign on the same line is part of the unit, even across a thin
+# space. Do not backtrack to a bare number if the unit has an unsafe suffix.
+_PERCENT = r"[^\S\r\n]*%"
 _NUM_TOKEN_RE = re.compile(
     r"(?<![^" + _BEFORE_OK + r"])"   # at start, or preceded by a safe char
-    r"(" + _NUM_CORE + r")(%?)"
+    r"(" + _NUM_CORE + r")(" + _PERCENT + r")?"
+    r"(?!" + _PERCENT + r")"
     r"(?=[" + _AFTER_OK + r"]|$)"     # at end, or followed by a safe char
     r"(?![.,]\d)"                     # a trailing . or , must be sentence, not a decimal/sep
 )
 # Whitespace-grouping ("1 000", "1  234", "1\n234" — any run of any whitespace) is
 # checked POST-MATCH in _value_in_text, because a fixed-width lookbehind cannot
 # cover one-or-more whitespace.
-_WS_GROUP_TAIL = re.compile(r"\d\s+$")              # <digit><ws+> immediately before a token
 _WS_GROUP_LEAD = re.compile(r"\s+\d{3}(?!\d)")       # <ws+><exactly 3 digits> immediately after
-# A grouping TAIL token is a 3-digit group, optionally carrying the final decimal
-# ("234" in "1 234", or "234.5" in "1 234.5") — but NOT "2345" (4 digits).
-_GROUP_TAIL_TOK = re.compile(r"\d{3}(?:\.\d+)?")
+# A grouping tail has exactly three integer digits. A decimal or exponent
+# can belong to the grouped value as a whole, as in "1 234.5e-2".
+_GROUP_TAIL_TOK = re.compile(r"\d{3}(?:\.\d*)?(?:[eE][+-]?\d+)?")
 _PURE_NUMBER_RE = re.compile(_NUM_CORE)
+
+
+def _after_digit_and_space(text: str, start: int) -> bool:
+    """Check only the adjacent whitespace run, without rescanning a log prefix."""
+    i = start
+    while i and text[i - 1].isspace():
+        i -= 1
+    return 0 < i < start and text[i - 1].isdecimal()
 
 
 def _dec(s: str) -> Decimal:
@@ -112,9 +123,9 @@ def _value_in_text(value: str, text: str) -> bool:
             # Fail closed on whitespace-grouped numbers: an exactly-3-digit token
             # preceded by <digit><ws+> is a grouping tail; any token followed by
             # <ws+><exactly 3 digits> is a grouping head/middle.
-            if _GROUP_TAIL_TOK.fullmatch(tok) and _WS_GROUP_TAIL.search(text[:m.start()]):
+            if _GROUP_TAIL_TOK.fullmatch(tok) and _after_digit_and_space(text, m.start()):
                 continue
-            if _WS_GROUP_LEAD.match(text[m.end():]):
+            if _WS_GROUP_LEAD.match(text, m.end()):
                 continue
             try:
                 tnum = _dec(tok)
@@ -196,9 +207,13 @@ def main() -> int:
     ap.add_argument("--batch", help="JSON file with a list of {value, source, ...} claims")
     a = ap.parse_args()
     if a.batch:
-        claims = json.loads(Path(a.batch).read_text(encoding="utf-8"))
+        # Float conversion can round an absent cited value into a real token
+        # before exact matching (e.g. 1e-400 becomes 0.0).
+        claims = json.loads(Path(a.batch).read_text(encoding="utf-8"), parse_float=Decimal)
         out = check_batch(claims, a.root)
-        print(json.dumps(out, ensure_ascii=False, indent=2))
+        # Matched values are already strings. Preserve numeric JSON types for
+        # unrelated fields carried through from the input.
+        print(json.dumps(out, ensure_ascii=False, indent=2, default=float))
         bad = {"path_missing", "value_not_found"}
         return 1 if any(r["status"] in bad for r in out["results"]) else 0
     if not a.value or not a.source:
