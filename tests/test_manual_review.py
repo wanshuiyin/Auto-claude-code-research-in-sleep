@@ -178,6 +178,87 @@ def test_thread_management():
     assert history[1]["content"] == "world"
 
 
+def test_followup_only_includes_completed_history_in_file_mode(monkeypatch, tmp_path):
+    monkeypatch.setattr(srv, "_threads", {})
+    monkeypatch.setattr(srv, "PENDING_DIR", tmp_path)
+    monkeypatch.setattr(srv, "MODE", "file")
+    tid = srv.create_thread()
+    srv.append_exchange(tid, "user", "First question")
+    srv.append_exchange(tid, "assistant", "First verdict")
+    pdir = tmp_path / tid
+    prompts = []
+
+    def paste_response(_seconds):
+        if not (pdir / "response.md").exists():
+            prompts.append((pdir / "prompt.md").read_text(encoding="utf-8"))
+            (pdir / "response.md").write_text("Next verdict", encoding="utf-8")
+
+    monkeypatch.setattr(srv.time, "sleep", paste_response)
+    args = {"threadId": tid, "prompt": "Follow-up question"}
+    reply = srv.handle_review_reply(args, 1, threading.Event(), "")
+    assert not reply["result"].get("isError")
+    assert len(prompts) == 1
+    previous, current = prompts[0].split("## Current Prompt")
+    assert "First question" in previous and "First verdict" in previous
+    assert "Follow-up question" not in previous
+    assert current.strip() == "Follow-up question"
+    assert len(srv.get_history(tid)) == 4
+
+
+def test_failed_round_is_absent_from_retry_and_saved_context(monkeypatch):
+    monkeypatch.setattr(srv, "_threads", {})
+    contexts = []
+    answers = iter([("Initial verdict", None), (None, "rejected"), ("Revised verdict", None)])
+
+    def submit(prompt, config, thread_id, history, cancel_event, cancel_reason):
+        contexts.append(history)
+        return next(answers)
+
+    monkeypatch.setattr(srv, "do_review", submit)
+    first = srv.handle_review({"prompt": "First question"}, 1, threading.Event(), "")
+    tid = json.loads(first["result"]["content"][0]["text"])["threadId"]
+    args = {"threadId": tid, "prompt": "Rejected attempt"}
+    failed = srv.handle_review_reply(args, 2, threading.Event(), "")
+    assert failed["result"]["isError"]
+    args["prompt"] = "Retry"
+    retry = srv.handle_review_reply(args, 3, threading.Event(), "")
+    assert not retry["result"].get("isError")
+    initial = [{"role": "user", "content": "First question"},
+               {"role": "assistant", "content": "Initial verdict"}]
+    assert contexts == [[], initial, initial]
+    assert srv.get_history(tid) == initial + [
+        {"role": "user", "content": "Retry"},
+        {"role": "assistant", "content": "Revised verdict"},
+    ]
+
+
+def test_initial_timeout_does_not_leave_an_orphan_thread(monkeypatch):
+    monkeypatch.setattr(srv, "_threads", {})
+    monkeypatch.setattr(srv, "do_review", lambda *args: (None, "timed out"))
+    result = srv.handle_review({"prompt": "Initial"}, 1, threading.Event(), "")
+    assert result["result"]["isError"]
+    assert not srv._threads
+
+
+def test_cancelled_reply_does_not_enter_history(monkeypatch):
+    monkeypatch.setattr(srv, "_threads", {})
+    tid = srv.create_thread()
+    srv.append_exchange(tid, "user", "First question")
+    srv.append_exchange(tid, "assistant", "First verdict")
+    before = list(srv.get_history(tid))
+    cancelled = threading.Event()
+
+    def cancel_on_return(*args):
+        cancelled.set()
+        return "Late answer", None
+
+    monkeypatch.setattr(srv, "do_review", cancel_on_return)
+    args = {"threadId": tid, "prompt": "Follow-up"}
+    result = srv.handle_review_reply(args, 2, cancelled, "cancelled")
+    assert result["result"].get("isError")
+    assert srv.get_history(tid) == before
+
+
 import socketserver
 
 
