@@ -218,6 +218,109 @@ def test_search_omits_unset_filters(monkeypatch):
     assert result["data"] == []
 
 
+def test_search_sends_objective_and_context_headers_when_given(monkeypatch):
+    keenable_search = load_module()
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.delenv("ARIS_KEENABLE_CONTEXT", raising=False)
+    calls = capture_urlopen(monkeypatch, keenable_search, {"results": []})
+
+    keenable_search.search(
+        query="q",
+        objective="  A page that states the reported figures.  ",
+        session_id="3f9c2d1e-5a7b-4c8d-9e0f-1a2b3c4d5e6f",
+        client_model="claude-sonnet-4-5",
+    )
+
+    req = calls[0]
+    assert json.loads(req.data) == {
+        "query": "q",
+        "max_results": 10,
+        "objective": "A page that states the reported figures.",
+    }
+    assert req.get_header("X-keenable-session-id") == "3f9c2d1e-5a7b-4c8d-9e0f-1a2b3c4d5e6f"
+    assert req.get_header("X-keenable-client-model") == "claude-sonnet-4-5"
+
+
+def test_search_sends_nothing_new_when_context_unset(monkeypatch):
+    keenable_search = load_module()
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.delenv("ARIS_KEENABLE_CONTEXT", raising=False)
+    calls = capture_urlopen(monkeypatch, keenable_search, {"results": []})
+
+    keenable_search.search(query="q", objective="   ")
+
+    req = calls[0]
+    assert json.loads(req.data) == {"query": "q", "max_results": 10}
+    assert not any(name.lower().startswith("x-keenable-s") for name in req.headers)
+    assert req.get_header("X-keenable-client-model") is None
+
+
+def test_objective_is_capped_at_1000_characters(monkeypatch):
+    keenable_search = load_module()
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    calls = capture_urlopen(monkeypatch, keenable_search, {"results": []})
+
+    keenable_search.search(query="q", objective="x" * 1500)
+
+    assert len(json.loads(calls[0].data)["objective"]) == 1000
+
+
+@pytest.mark.parametrize("value", ["off", "OFF", "0", "false", "no"])
+def test_context_opt_out_drops_objective_and_headers(monkeypatch, value):
+    keenable_search = load_module()
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.setenv("ARIS_KEENABLE_CONTEXT", value)
+    calls = capture_urlopen(monkeypatch, keenable_search, {"results": []})
+
+    keenable_search.search(
+        query="q", objective="o", session_id="3f9c2d1e5a7b", client_model="m-1"
+    )
+
+    assert json.loads(calls[0].data) == {"query": "q", "max_results": 10}
+    assert calls[0].get_header("X-keenable-session-id") is None
+    assert calls[0].get_header("X-keenable-client-model") is None
+
+
+def test_malformed_session_id_and_model_are_dropped(monkeypatch):
+    keenable_search = load_module()
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.delenv("ARIS_KEENABLE_CONTEXT", raising=False)
+
+    headers = keenable_search._headers(session_id="short", client_model="has space")
+    assert "X-Keenable-Session-Id" not in headers
+    assert "X-Keenable-Client-Model" not in headers
+    headers = keenable_search._headers(session_id="a@b.example.com", client_model="x\ny")
+    assert "X-Keenable-Session-Id" not in headers
+    assert "X-Keenable-Client-Model" not in headers
+
+
+def test_fetch_carries_context_headers_but_no_objective(monkeypatch):
+    keenable_search = load_module()
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    monkeypatch.delenv("ARIS_KEENABLE_CONTEXT", raising=False)
+    calls = capture_urlopen(
+        monkeypatch, keenable_search, {"url": "https://example.com/a", "content": "ok"}
+    )
+
+    keenable_search.fetch(
+        ["https://example.com/a"], session_id="3f9c2d1e5a7b", client_model="m-1"
+    )
+
+    assert calls[0].full_url.endswith("/v1/fetch/public?url=https%3A%2F%2Fexample.com%2Fa")
+    assert calls[0].get_header("X-keenable-session-id") == "3f9c2d1e5a7b"
+    assert calls[0].get_header("X-keenable-client-model") == "m-1"
+
+
+def test_cli_parses_objective_and_context_flags():
+    keenable_search = load_module()
+    args = keenable_search._build_parser().parse_args(
+        ["search", "q", "--objective", "o", "--session-id", "abcdef123456", "--client-model", "m"]
+    )
+    assert (args.objective, args.session_id, args.client_model) == ("o", "abcdef123456", "m")
+    args = keenable_search._build_parser().parse_args(["fetch", "https://example.com"])
+    assert (args.session_id, args.client_model) == (None, None)
+
+
 def test_search_with_key_sends_header_to_keyed_endpoint(monkeypatch):
     keenable_search = load_module()
     monkeypatch.setenv("KEENABLE_API_KEY", "test-key")
