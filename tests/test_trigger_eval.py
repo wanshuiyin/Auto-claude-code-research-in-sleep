@@ -79,6 +79,16 @@ class ClassifyTest(unittest.TestCase):
             "research-lit")
         self.assertEqual(out, "trigger")
 
+    def test_reading_windows_skill_path_preserves_detail(self):
+        path = r"C:\Users\tester\.claude\skills\research-lit\SKILL.md"
+        uses = TE.parse_stream_tool_uses(_assistant_event([_read_use(path)]))
+        self.assertEqual(TE.classify(uses, "research-lit"), ("trigger", path))
+
+    def test_reading_skill_backup_is_not_a_trigger(self):
+        path = "/home/u/.claude/skills/research-lit/SKILL.md.bak"
+        uses = TE.parse_stream_tool_uses(_assistant_event([_read_use(path)]))
+        self.assertEqual(TE.classify(uses, "research-lit"), ("miss", ""))
+
     def test_no_skill_engagement_is_miss(self):
         out, _ = TE.classify([("Bash", {"command": "ls"})], "check-gpu")
         self.assertEqual(out, "miss")
