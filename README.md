@@ -72,6 +72,8 @@ Automatic mode uses the bundled `tools/provenance.py` to select the first known 
 
 The returned `familyRelation` describes the configured model names. It cannot attest the backend's identity. Apply the usual ARIS provenance checks before recording acceptance. Same-family reviews are provisional and unknown families cannot establish independence.
 
+Reviewer selection is separate from workflow approval. At an idea selection checkpoint, `AUTO_PROCEED=true` reports the top-ranked option and continues in the same turn. Set `AUTO_PROCEED=false` to pause for explicit confirmation. Both modes still require the configured review checks.
+
 ## Verify
 
 ```sh
