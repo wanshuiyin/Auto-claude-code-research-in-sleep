@@ -30,7 +30,7 @@
 
 **🧩 ARIS 家族** —— 同一套方法,干别的活。每个一行,细节在各自仓库。
 
-[![AutoResearch-Arena](https://img.shields.io/github/stars/agentos-openlab/autoresearch-arena?style=flat&logo=github&logoColor=white&label=AutoResearch-Arena&color=E53935)](https://github.com/agentos-openlab/autoresearch-arena) —— 🆕 **AutoResearch Arena**（[论文](https://arxiv.org/abs/2612.10395) · [排行榜](https://agentos-openlab.github.io/autoresearch-arena/leaderboard/)），我们参与共建的自动科研 Agent 证据链评测基准：8 个框架（含 ARIS）以各自原生流程跑 5 个从零开始的科研任务 × 4 个基座模型，既看最终结果，也按源证据评六个过程维度——计划质量、执行稳健性、证据与结论闭环等。
+[![AutoResearch-Arena](https://img.shields.io/github/stars/agentos-openlab/autoresearch-arena?style=flat&logo=github&logoColor=white&label=AutoResearch-Arena&color=E53935)](https://github.com/agentos-openlab/autoresearch-arena) —— 🆕 **AutoResearch Arena：一条命令同台跑 8 个自动科研框架** —— ARIS、AI-Scientist-v2、AI-Researcher、AutoResearchClaw、DeepScientist、Dr. Claw、EvoScientist、VeriLoop，各自在 Docker 里走原生流程：`python3 scripts/arena.py run --topic all --framework all`。5 个以从零开始为主的科研任务；[排行榜](https://agentos-openlab.github.io/autoresearch-arena/leaderboard/)既看最终结果，也按源证据评六个过程维度（计划质量、执行稳健性、证据与结论闭环……）。写一个 adapter 就能接入你自己的框架。[论文](https://arxiv.org/abs/2612.10395) · 我们参与共建。
 
 [![ARIS-in-AI-Offer](https://img.shields.io/github/stars/wanshuiyin/ARIS-in-AI-Offer?style=flat&logo=github&logoColor=white&label=ARIS-in-AI-Offer&color=1E88E5)](https://github.com/wanshuiyin/ARIS-in-AI-Offer) —— **EasyAIOffer**:34 篇双语 ML / LLM 面试 cheat sheet [一页收齐](https://wanshuiyin.github.io/ARIS-in-AI-Offer/)——公式推导、从零 PyTorch、每篇 25 题。希望大家秋招轻松一点 🌱
 
