@@ -153,6 +153,19 @@ tagged `✅` with the verification method (`arxiv` / `crossref` / `s2` /
 or upstream source is producing fabricated entries — re-run with narrower
 terms before continuing.
 
+**Optional identifier–title consistency check (`--check-title-consistency`).**
+Pass `--check-title-consistency` to compare each candidate's input `title`
+against the registered title(s) returned in the arXiv Atom feed or CrossRef
+JSON response (no extra API calls for fresh or updated cache entries; legacy
+cache entries created without title metadata trigger a one-time refresh). Each
+paper receives a `title_check` record (`match` / `differs` with `token_overlap`,
+or `unknown` with `reason`, plus `registered_titles`). Per-paper `status` and
+`hallucination_rate` remain unchanged, while any `differs` entry adds
+`title_mismatch_present` to top-level `warnings` (elevating `verdict` to
+`WARN`) so swapped-ID / wrong-title hallucinations are caught at search time.
+Registered titles are cached alongside the identifier, and consistency is
+evaluated independently for each input entry.
+
 **Caching.** Default cache scope is per-project at
 `<project>/.aris/cache/verify_papers.json` with 30-day TTL. Cache keys use
 canonical identifier priority: `arxiv:{id_without_version}` →
