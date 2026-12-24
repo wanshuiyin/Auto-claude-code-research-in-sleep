@@ -1,6 +1,6 @@
 # ARIS Skills Catalog
 
-Every skill that ships with ARIS, grouped by role. **88 skills** as of the
+Every skill that ships with ARIS, grouped by role. **89 skills** as of the
 latest update; new skills land via PR and get added to the table below.
 
 - Each `Skill` link goes to the canonical `SKILL.md` (the LLM-readable spec).
@@ -54,6 +54,7 @@ Paper retrieval, summarization, novelty verification.
 | [`/exa-search`](../skills/exa-search/SKILL.md) | AI-powered broad web search with content extraction — blogs, docs, news, papers | `pip install exa-py` + `EXA_API_KEY` |
 | [`/webrouter-search`](../skills/webrouter-search/SKILL.md) | Keyless web search with backend fallback, plus Markdown reading for a public page or paper PDF | Python 3.11+ and `webrouter` in a dedicated environment |
 | [`/keenable-search`](../skills/keenable-search/SKILL.md) | Keyless broad web search with page-text snippets, plus fetching a known URL as markdown (blogs, docs, project pages, news) | None (optional `KEENABLE_API_KEY` raises rate limits) |
+| [`/searchapi-search`](../skills/searchapi-search/SKILL.md) | Google web search with title, URL, domain and snippet per result, optional time window and single-domain filter, Google redirect links resolved to publisher URLs | `SEARCHAPI_API_KEY` |
 | [`/firecrawl-search`](../skills/firecrawl-search/SKILL.md) | Broad web search with full-page markdown, plus scraping a known URL (HTML or PDF) to markdown — blogs, docs, project pages, technical reports | `FIRECRAWL_API_KEY` |
 | [`/web-debug-search`](../skills/web-debug-search/SKILL.md) | Multi-source debugging search across GitHub, Stack Exchange, Chinese technical communities, and general web — routing, compatibility, and discovery-only results | None |
 | [`/openalex`](../skills/openalex/SKILL.md) | OpenAlex API search — 250M+ open citation graph, institutional affiliations, funding data | `pip install requests` |
