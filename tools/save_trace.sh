@@ -246,56 +246,69 @@ TODAY=$(date +%Y-%m-%d)
 TRACES_DIR=".aris/traces/${SKILL}"
 mkdir -p "$TRACES_DIR"
 
-# Find next run number for today
-RUN_NUM=1
-while [[ -d "${TRACES_DIR}/${TODAY}_run$(printf '%02d' $RUN_NUM)" ]]; do
-  # Check if this run dir was created in the last 2 hours (same session)
-  RUN_DIR="${TRACES_DIR}/${TODAY}_run$(printf '%02d' $RUN_NUM)"
-  if [[ -f "${RUN_DIR}/run.meta.json" ]]; then
-    # Reuse existing run if it exists (same skill session)
-    break
-  fi
-  RUN_NUM=$((RUN_NUM + 1))
-done
-
-RUN_ID="${TODAY}_run$(printf '%02d' $RUN_NUM)"
-RUN_DIR="${TRACES_DIR}/${RUN_ID}"
-mkdir -p "$RUN_DIR"
-
-# --- Create run.meta.json if it doesn't exist ---
-if [[ ! -f "${RUN_DIR}/run.meta.json" ]]; then
-  ST_SKILL="$SKILL" ST_RUN_ID="$RUN_ID" ST_STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  ST_PROJ="$(pwd)" ST_OUT="${RUN_DIR}/run.meta.json" \
+# Allocate the run and a unique call number together. Keep the lock only
+# for allocation, never while writing a potentially large prompt or response.
+ALLOCATION=$(
+  ST_SKILL="$SKILL" ST_TODAY="$TODAY" ST_STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  ST_PROJ="$(pwd)" ST_TRACES_DIR="$TRACES_DIR" \
   ST_EXECUTOR="${EXECUTOR:-claude-code}" ST_EXECUTOR_MODEL="$EXECUTOR_MODEL" ST_EXECUTOR_FAMILY="$EXECUTOR_FAMILY" \
   ST_EXECUTOR_MODEL_SOURCE="$EXECUTOR_MODEL_SOURCE" ST_REVIEWER_MODEL_SOURCE="$REVIEWER_MODEL_SOURCE" \
   ST_REVIEWER_FAMILY="$REVIEWER_FAMILY" ST_REVIEWER_BACKEND="$BACKEND" \
   ST_FAMILY_RELATION="$FAMILY_RELATION" ST_INDEPENDENCE_VERIFIED="$INDEPENDENCE_VERIFIED" \
   ST_NATIVE_EVIDENCE_ID="$NATIVE_EVIDENCE_ID" ST_NATIVE_EVIDENCE_PATH="$NATIVE_EVIDENCE_PATH" python3 -c '
-import json, os
+import json, os, re
+from pathlib import Path
 e = os.environ
-raw_iv = (e.get("ST_INDEPENDENCE_VERIFIED") or "unverified").lower()
-iv = True if raw_iv == "true" else False if raw_iv == "false" else "unverified"
-json.dump({"skill": e["ST_SKILL"], "run_id": e["ST_RUN_ID"],
-           "started_at": e["ST_STARTED"],
-           "executor": e.get("ST_EXECUTOR") or "claude-code",
-           "executor_model": e.get("ST_EXECUTOR_MODEL") or None,
-           "executor_model_source": e.get("ST_EXECUTOR_MODEL_SOURCE") or "unavailable",
-           "executor_family": e.get("ST_EXECUTOR_FAMILY") or None,
-           "reviewer_model_source": e.get("ST_REVIEWER_MODEL_SOURCE") or "unavailable",
-           "reviewer_family": e.get("ST_REVIEWER_FAMILY") or None,
-           "reviewer_backend": e.get("ST_REVIEWER_BACKEND") or None,
-           "native_evidence_id": e.get("ST_NATIVE_EVIDENCE_ID") or None,
-           "native_evidence_path": e.get("ST_NATIVE_EVIDENCE_PATH") or None,
-           "family_relation": e.get("ST_FAMILY_RELATION") or "unknown",
-           "independence_verified": iv,
-           "project_dir": e["ST_PROJ"]},
-          open(e["ST_OUT"], "w"), indent=2)
-'
-fi
+with open(".aris/.save-trace.lock", "a+b") as lock:
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(lock, fcntl.LOCK_EX)
 
-# --- Determine call number ---
-CALL_NUM=$(find "$RUN_DIR" -maxdepth 1 -name '*.request.json' 2>/dev/null | wc -l | tr -d ' ')
-CALL_NUM=$((CALL_NUM + 1))
+    run_num = 1
+    while True:
+        run_dir = Path(e["ST_TRACES_DIR"]) / ("{}_run{:02d}".format(e["ST_TODAY"], run_num))
+        meta = run_dir / "run.meta.json"
+        if not run_dir.is_dir() or meta.is_file():
+            break
+        run_num += 1
+    if not meta.is_file():
+        run_dir.mkdir(exist_ok=True)
+        raw_iv = (e.get("ST_INDEPENDENCE_VERIFIED") or "unverified").lower()
+        iv = True if raw_iv == "true" else False if raw_iv == "false" else "unverified"
+        run_meta = {"skill": e["ST_SKILL"], "run_id": run_dir.name,
+                   "started_at": e["ST_STARTED"],
+                   "executor": e.get("ST_EXECUTOR") or "claude-code",
+                   "executor_model": e.get("ST_EXECUTOR_MODEL") or None,
+                   "executor_model_source": e.get("ST_EXECUTOR_MODEL_SOURCE") or "unavailable",
+                   "executor_family": e.get("ST_EXECUTOR_FAMILY") or None,
+                   "reviewer_model_source": e.get("ST_REVIEWER_MODEL_SOURCE") or "unavailable",
+                   "reviewer_family": e.get("ST_REVIEWER_FAMILY") or None,
+                   "reviewer_backend": e.get("ST_REVIEWER_BACKEND") or None,
+                   "native_evidence_id": e.get("ST_NATIVE_EVIDENCE_ID") or None,
+                   "native_evidence_path": e.get("ST_NATIVE_EVIDENCE_PATH") or None,
+                   "family_relation": e.get("ST_FAMILY_RELATION") or "unknown",
+                   "independence_verified": iv,
+                   "project_dir": e["ST_PROJ"]}
+        meta.write_text(json.dumps(run_meta, indent=2), encoding="utf-8")
+
+    # Old runs have no counter and may have gaps or orphaned responses.
+    counter = run_dir / ".last-call"
+    last = int(counter.read_text()) if counter.exists() else 0
+    for entry in run_dir.iterdir():
+        match = re.match(r"^([0-9]+)-.*\.(?:request\.json|response\.md|meta\.json)$", entry.name)
+        if match:
+            last = max(last, int(match.group(1)))
+    pending = run_dir / ".last-call.tmp"
+    pending.write_text(str(last + 1), encoding="ascii")
+    pending.replace(counter)
+    print(run_dir.name, last + 1)
+'
+)
+read -r RUN_ID CALL_NUM <<< "$ALLOCATION"
+RUN_DIR="${TRACES_DIR}/${RUN_ID}"
 CALL_PREFIX=$(printf '%03d' $CALL_NUM)
 TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
