@@ -134,14 +134,26 @@ def _build_chat_payload(model, messages):
     return {"model": model, "messages": messages, token_field: _MAX_COMPLETION_TOKENS}
 
 
-def _extract_message_content(data):
+def _extract_message_content(data, *, strict_review=False):
     """Return (content, finish_reason, error) from a Chat Completions body."""
     try:
         choice = data["choices"][0]
-        content = choice["message"]["content"]
+        message = choice["message"]
+        content = message["content"]
         finish_reason = choice.get("finish_reason")
     except (KeyError, IndexError, TypeError, AttributeError) as exc:
         return None, None, f"Unexpected API response structure: {exc}"
+    if strict_review:
+        # Some compatible providers omit finish_reason entirely. When present,
+        # require a terminal response. The budget check below diagnoses length.
+        if "finish_reason" in choice and finish_reason not in ("stop", "length"):
+            return None, finish_reason, (
+                f"Strict review did not complete (finish_reason={finish_reason})"
+            )
+        if message.get("refusal"):
+            return None, finish_reason, "Strict review returned a refusal"
+        if message.get("tool_calls") or message.get("function_call"):
+            return None, finish_reason, "Strict review requires a tool call"
     return content, finish_reason, None
 
 
@@ -286,7 +298,9 @@ def _call_llm_review_once(messages, model=None):
                 debug_log(f"Review API parse error (no retry): {error_msg}")
                 return None, error_msg, None
 
-            content, finish_reason, content_error = _extract_message_content(data)
+            content, finish_reason, content_error = _extract_message_content(
+                data, strict_review=True
+            )
             if content_error:
                 debug_log(f"Review API structure error (no retry): {content_error}")
                 return None, content_error, None
@@ -444,6 +458,7 @@ def _handle_review(arguments, request_id):
             {"role": "assistant", "content": content},
         ],
         "model": model,
+        "reviewer_model": actual_model,
         "system": system,
         "executor_model": executor_model,
     }
@@ -493,6 +508,15 @@ def _handle_review_reply(arguments, request_id):
     independence_error = _cross_family_error(executor_model, actual_model)
     if independence_error:
         return _tool_error(request_id, independence_error)
+
+    # A stable request alias may resolve to a different model on a later
+    # turn. Check the reported identity before appending either message.
+    if actual_model != thread["reviewer_model"]:
+        return _tool_error(
+            request_id,
+            "Provider-reported reviewer model changed within the review thread. "
+            "Start a new review."
+        )
 
     thread["messages"].extend([
         {"role": "user", "content": user_content},
