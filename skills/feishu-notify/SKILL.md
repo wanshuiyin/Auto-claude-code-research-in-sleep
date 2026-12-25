@@ -98,6 +98,8 @@ Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-c
      -d '{"type": "EVENT_TYPE", "title": "TITLE", "body": "BODY", "options": ["approve", "reject", "custom"]}'
    ```
 
+   If the bridge is unreachable, skip polling and go directly to Step 4.
+
 2. **Wait for reply** (with timeout):
    ```bash
    curl -s "$BRIDGE_URL/poll?timeout=$TIMEOUT_SECONDS"
@@ -111,7 +113,7 @@ Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-c
 ### Step 4: Verify Delivery
 
 - **Push mode**: Check curl exit code. If non-zero, log warning but do NOT block the workflow.
-- **Interactive mode**: If bridge is unreachable, fall back to push mode (if webhook configured) or skip silently.
+- **Interactive mode**: If the bridge is unreachable, fall back to push mode (Step 2) when a webhook is configured. Without a fallback webhook, immediately return `{"status":"skipped","reason":"bridge_unreachable"}` to the calling skill so the workflow can continue.
 
 ## Helper Function (for other skills)
 
@@ -122,7 +124,7 @@ Other skills should use this pattern to send notifications:
 
 Check if `~/.claude/feishu.json` exists and mode is not "off":
 - If **push** mode: send webhook notification with event summary
-- If **interactive** mode: send notification and wait for user reply
+- If **interactive** mode: send notification and wait for a reply only if the send succeeds. Follow Step 4 if the bridge is unreachable.
 - If **off** or file absent: skip entirely (no-op)
 ```
 
