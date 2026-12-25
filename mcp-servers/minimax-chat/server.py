@@ -118,7 +118,10 @@ def call_minimax(messages, model=None, temperature=0.7):
         "Content-Type": "application/json",
         "Authorization": f"Bearer {MINIMAX_API_KEY}"
     }
-    clamped_temp = clamp_temperature(temperature)
+    try:
+        clamped_temp = clamp_temperature(temperature)
+    except ValueError as e:
+        return None, str(e)
     payload = {
         "model": model or DEFAULT_MODEL,
         "messages": messages,

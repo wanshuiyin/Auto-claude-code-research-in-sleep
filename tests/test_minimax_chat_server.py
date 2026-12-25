@@ -363,6 +363,39 @@ class TestCallMinimax(unittest.TestCase):
         self.assertNotIn("api.minimax.chat", url)
 
 
+class TestInvalidTemperatureIsAnswered(unittest.TestCase):
+    """A bad temperature must come back as a tool error on the same request id.
+
+    Exercises the real mcp-servers/minimax-chat/server.py (loaded from file under
+    a unique module name, so no bare `import server` collision), not the helper.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        from pathlib import Path
+        path = (Path(__file__).resolve().parent.parent
+                / "mcp-servers" / "minimax-chat" / "server.py")
+        spec = importlib.util.spec_from_file_location("minimax_chat_server", path)
+        cls.server = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.server)
+
+    @patch('httpx.Client')
+    def test_non_numeric_temperature_returns_tool_error(self, mock_client_cls):
+        with patch.object(self.server, "MINIMAX_API_KEY", "test-key"):
+            for bad in ("hot", [], {"t": 1}):
+                response = self.server.handle_request({
+                    "jsonrpc": "2.0", "id": 42, "method": "tools/call",
+                    "params": {"name": "minimax_chat",
+                               "arguments": {"prompt": "hi", "temperature": bad}},
+                })
+                self.assertEqual(response["id"], 42)
+                self.assertTrue(response["result"]["isError"])
+                self.assertIn("Invalid temperature",
+                              response["result"]["content"][0]["text"])
+        mock_client_cls.assert_not_called()
+
+
 class TestModelSupport(unittest.TestCase):
     """Test model selection support."""
 
