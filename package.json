@@ -1,7 +1,6 @@
 {
   "name": "aris-research-skills",
   "private": true,
-  "keywords": ["pi-package"],
   "pi": {
     "skills": ["skills/*/SKILL.md"]
   }

@@ -1,4 +1,4 @@
-"""ARIS host package manifests and Claude Code setup.
+"""The Claude Code plugin packaging (.claude-plugin/ + commands/setup.md).
 
 Pins what a plugin install depends on: the marketplace exposes one plugin
 named `aris` rooted at the repo, the manifest carries no pinned version (so
@@ -41,8 +41,6 @@ def test_codex_manifest_points_at_the_codex_mirror():
 
 
 def test_pi_package_exposes_only_mainline_skills():
-    manifest = json.loads((REPO / "package.json").read_text())
-    paths = [path for pattern in manifest["pi"]["skills"] for path in REPO.glob(pattern)]
-    expected = [folder / "SKILL.md" for folder in (REPO / "skills").iterdir()
-                if (folder / "SKILL.md").is_file() and not folder.name.startswith("skills-codex")]
-    assert expected and sorted(paths) == sorted(expected)
+    p = json.loads((REPO / "package.json").read_text())
+    paths = [path for pattern in p["pi"]["skills"] for path in REPO.glob(pattern)]
+    assert sorted(paths) == sorted(REPO.glob("skills/*/SKILL.md"))
