@@ -38,3 +38,9 @@ def test_codex_manifest_points_at_the_codex_mirror():
     assert p["name"] == "aris"
     assert p["skills"] == "./skills/skills-codex/"
     assert "version" not in p
+
+
+def test_pi_package_exposes_only_mainline_skills():
+    p = json.loads((REPO / "package.json").read_text())
+    paths = [path for pattern in p["pi"]["skills"] for path in REPO.glob(pattern)]
+    assert sorted(paths) == sorted(REPO.glob("skills/*/SKILL.md"))

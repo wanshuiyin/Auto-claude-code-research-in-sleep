@@ -1,0 +1,7 @@
+{
+  "name": "aris-research-skills",
+  "private": true,
+  "pi": {
+    "skills": ["skills/*/SKILL.md"]
+  }
+}
