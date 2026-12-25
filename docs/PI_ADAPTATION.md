@@ -12,13 +12,13 @@ checkout. Review the package and project settings before using `--approve`,
 which trusts project-local files for that command.
 
 ```sh
-pi install --local git:github.com/wanshuiyin/Auto-claude-code-research-in-sleep
+pi install --local --approve git:github.com/wanshuiyin/Auto-claude-code-research-in-sleep
 pi list --approve
 pi
 ```
 
 `--local` records the package in
-`.pi/settings.json`; omit the flag for a user-wide install. Restart Pi or
+`.pi/settings.json`; omit both flags for a user-wide install. Restart Pi or
 use `/reload` after changes. Try a skill that needs only local files:
 
 ```text
@@ -39,14 +39,14 @@ can find `tools/`. For example, in Bash:
 
 ```bash
 export ARIS_REPO="$HOME/aris_repo"  # absolute path to the ARIS clone
-pi install --local "$ARIS_REPO"
+pi install --local --approve "$ARIS_REPO"
 pi
 ```
 
 Update a local checkout with `git -C "$ARIS_REPO" pull --ff-only`.
 For a project Git install use `pi update --approve --extension git:github.com/wanshuiyin/Auto-claude-code-research-in-sleep`.
 Remove the package with
-`pi remove --local` followed by the original source (omit `--local` for
+`pi remove --local --approve` followed by the original source (omit both flags for
 a user-wide install). See [Pi packages](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/packages.md).
 
 ## Tool boundaries
