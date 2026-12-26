@@ -49,6 +49,19 @@ def test_all_auto_proceed_variants_define_same_turn_checkpoint_semantics() -> No
         assert "intentional blocking exception" in text, path
 
 
+def test_idea_discovery_announces_the_resolved_mode_before_starting() -> None:
+    for path in IDEA_SKILLS:
+        before_pipeline = read(path).partition("## Pipeline")[0]
+        rule = before_pipeline.partition("## Checkpoint execution rule")[2]
+        notice = rule.partition("- **`AUTO_PROCEED=true`")[0]
+        automatic, _, manual = notice.partition("- `AUTO_PROCEED=false`")
+        assert "announce the resolved selection mode" in automatic, path
+        assert "same turn" in automatic and "`AUTO_PROCEED=true`" in automatic, path
+        assert '/idea-discovery "<topic>" — AUTO_PROCEED: false' in automatic, path
+        assert "wait for your reply" in manual, path
+        assert "interactive Feishu gate" in manual, path
+
+
 def test_auto_proceed_branches_report_a_choice_without_asking() -> None:
     expected_branches = {**{path: 1 for path in PIPELINE_SKILLS}, **{path: 3 for path in IDEA_SKILLS}}
     for path, expected in expected_branches.items():
