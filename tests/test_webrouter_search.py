@@ -89,10 +89,14 @@ def test_backend_error_is_reported(helper, sdk, capsys):
 
 @pytest.mark.parametrize("mirror", [False, True])
 @pytest.mark.parametrize("layout", ["manifest", "pointer", "project_link", "repository"])
-def test_skill_resolves_helper(tmp_path, mirror, layout):
+@pytest.mark.parametrize("name,filename,variable,heading", [
+    ("webrouter-search", "webrouter_search.py", "WEBROUTER_FETCHER", "### Step 2: Locate Script"),
+    ("contextdev-scholar", "contextdev_scholar.py", "SCHOLAR_FETCHER", "## Locate the helper"),
+])
+def test_skill_resolves_helper(tmp_path, mirror, layout, name, filename, variable, heading):
     skills_root = SKILLS / "skills-codex" if mirror else SKILLS
-    skill = (skills_root / "webrouter-search/SKILL.md").read_text()
-    resolver = re.search(r"```bash\n(.*?)```", skill.split("### Step 2: Locate Script", 1)[1], re.S)[1]
+    skill = (skills_root / name / "SKILL.md").read_text()
+    resolver = re.search(r"```bash\n(.*?)```", skill.split(heading, 1)[1], re.S)[1]
 
     project = tmp_path / "project"
     settings = project / ".aris"
@@ -101,7 +105,7 @@ def test_skill_resolves_helper(tmp_path, mirror, layout):
     (fixture_home / ".aris").mkdir(parents=True)
     repository = project if layout == "repository" else tmp_path / "rep o"
     (repository / "tools").mkdir(parents=True)
-    helper_path = repository / "tools/webrouter_search.py"
+    helper_path = repository / "tools" / filename
     helper_path.touch()
 
     if layout == "manifest":
@@ -113,7 +117,7 @@ def test_skill_resolves_helper(tmp_path, mirror, layout):
         (settings / "tools").symlink_to(repository / "tools")
 
     result = subprocess.run(
-        ["bash", "-eu", "-c", resolver + '\ntest "$WEBROUTER_FETCHER" -ef "$1"', "bash", str(helper_path)],
+        ["bash", "-eu", "-c", resolver + f'\ntest "${variable}" -ef "$1"', "bash", str(helper_path)],
         cwd=project,
         env={"HOME": str(fixture_home), "PATH": "/usr/bin:/bin"},
         capture_output=True, text=True,
