@@ -170,14 +170,7 @@ def add_edge(wiki_root: str, from_id: str, to_id: str, edge_type: str, evidence:
     edges_path = Path(wiki_root) / "graph" / "edges.jsonl"
 
     # Dedup check
-    existing_edges = []
-    if edges_path.exists():
-        for line in _read_wiki_text(edges_path).strip().split("\n"):
-            if line.strip():
-                try:
-                    existing_edges.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+    existing_edges = _read_edges(edges_path)
 
     # Check if edge already exists
     for e in existing_edges:
@@ -356,13 +349,7 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
     # 5. Active relationship chains (900 chars)
     edges_path = root / "graph" / "edges.jsonl"
     if edges_path.exists():
-        edges = []
-        for line in _read_wiki_text(edges_path).strip().split("\n"):
-            if line.strip():
-                try:
-                    edges.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+        edges = _read_edges(edges_path)
         if edges:
             chains = []
             for e in edges[-20:]:  # recent edges
@@ -434,9 +421,7 @@ def get_stats(wiki_root: str):
     claims = count_files("claims")
 
     edges_path = root / "graph" / "edges.jsonl"
-    edge_count = 0
-    if edges_path.exists():
-        edge_count = sum(1 for line in _read_wiki_text(edges_path).strip().split("\n") if line.strip())
+    edge_count = len(_read_edges(edges_path))
 
     print(f"📚 Research Wiki Stats")
     print(f"Papers:      {papers}")
@@ -655,6 +640,32 @@ def _read_wiki_text(path: Path) -> str:
             "  This wiki was likely written by an older ARIS on a non-UTF-8 locale.\n"
             "  Convert the file to UTF-8 (back it up first), then re-run."
         )
+
+
+def _read_edges(edges_path: Path) -> list[dict]:
+    """Read graph/edges.jsonl, skipping lines that are not usable edge records.
+
+    The file is append-only and may be hand-edited or left with a partial
+    write, so a garbled line must not take down add_edge's dedup check or
+    rebuild_query_pack. That covers lines that are valid JSON but not an
+    edge object (a list, string, null, ...) and objects missing the
+    from/to/type fields every reader dereferences.
+    """
+    edges = []
+    if not edges_path.exists():
+        return edges
+    for line in _read_wiki_text(edges_path).splitlines():
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(record, dict) and all(
+            isinstance(record.get(field), str) for field in ("from", "to", "type")
+        ):
+            edges.append(record)
+    return edges
 
 
 def _load_paper_frontmatter(path: Path) -> dict:
