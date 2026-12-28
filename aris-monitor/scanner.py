@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """ARIS-Monitor: STRICTLY READ-ONLY session scanner / triage classifier.
 
-This module READS files under ~/.claude only. It NEVER writes, kills, signals,
-spawns, runs subprocess/tmux/ps, polls processes, or touches the network.
+This module reads Claude files and opens Codex stores read-only. SQLite may
+maintain WAL coordination files. The scanner never changes session data,
+signals or polls processes, runs subprocesses, or touches the network.
 
 Authoritative needs-approval signal
 ------------------------------------
@@ -31,11 +32,9 @@ registry file untouched within LIVE_WINDOW is treated as stale and hidden.
 
 Codex
 -----
-Codex is OUT OF SCOPE for needs_approval: there is no on-disk live-status file
-equivalent to ~/.claude/sessions/*.json, and Codex approval prompts are never
-written to the rollout JSONL. This scanner does NOT scan Codex at all. (If a
-future version shows Codex it must be display-only history and must NEVER claim
-needs_approval.)
+Codex's state/history SQLite stores provide thread names and turn outcomes.
+An inProgress turn with recent activity is working; a quiet one is UNKNOWN,
+never an inferred permission prompt. Codex approval detection is unavailable.
 
 Public API
 ----------
@@ -51,8 +50,11 @@ from __future__ import annotations
 import glob
 import json
 import os
+import sqlite3
 import time
+from contextlib import closing
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -64,6 +66,7 @@ LIVE_WINDOW = 1800            # seconds (30 min); updatedAt older than this => s
                               # folded into the dim "+N stale" line (click to expand)
 TRANSCRIPT_TAIL_BYTES = 262144  # 256 KiB read-only tail of the transcript
 TAIL_LINES = 40               # how many trailing JSONL lines we inspect
+CODEX_WINDOW = 86400          # completed threads retained for the last 24 hours
 
 # ---------------------------------------------------------------------------
 # Paths. CLAUDE_FLOAT_HOME lets tests/demos point at a fixture tree; defaults
@@ -90,13 +93,15 @@ NEEDS_ATTENTION = "needs_attention"  # amber -- stalled mid-tool, may need a nud
 WORKING = "working"                  # amber -- actively running
 IDLE_DONE = "idle_done"              # green -- finished / awaiting your review
 STALE_HIDDEN = "stale_hidden"        # folded into a dim "+N stale" count
+UNKNOWN = "unknown"                 # no reliable current status
 
 # Sort priority (lower = more urgent / higher in the list).
 SORT_PRIORITY = {
     NEEDS_APPROVAL: 0,
     NEEDS_ATTENTION: 1,
-    IDLE_DONE: 2,
-    WORKING: 3,
+    UNKNOWN: 1,
+    WORKING: 2,
+    IDLE_DONE: 3,
     STALE_HIDDEN: 9,
 }
 
@@ -113,11 +118,97 @@ class Session:
     pid: int
     name: str
     cwd: str
-    status: str            # raw status from the live JSON (busy|idle|waiting|...)
+    status: str            # raw status from the source registry or turn store
     triage: str            # one of the bucket constants above
     reason: str            # human-readable detail
     idle_seconds: int
-    updated_at: int        # ms epoch from the live JSON
+    updated_at: int        # last observed activity, ms epoch
+    source: str = "Claude"
+    thread_id: str = ""
+
+
+def display_label(session: Session) -> str:
+    if session.source == "Codex":
+        return {"failed": "failed", "interrupted": "stopped"}.get(
+            session.status, {WORKING: "working", IDLE_DONE: "done",
+                             UNKNOWN: "unknown", STALE_HIDDEN: "stale"}.get(session.triage, "unknown"))
+    return {NEEDS_APPROVAL: "NEEDS YOU", NEEDS_ATTENTION: "stalled",
+            WORKING: "working", IDLE_DONE: "done", STALE_HIDDEN: "stale"}.get(session.triage, "unknown")
+
+
+def _codex_store(home: Path, prefix: str) -> Path:
+    stores = [p for p in home.glob(prefix + "_*.sqlite")
+              if p.stem[len(prefix) + 1:].isdigit()]
+    if not stores:
+        raise FileNotFoundError(prefix)
+    return max(stores, key=lambda p: int(p.stem[len(prefix) + 1:]))
+
+
+def _stamp(path: Path):
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+@lru_cache(maxsize=1)
+def _codex_rows(state: Path, history: Path, stamps, refresh):
+    """Cache raw activity, never the age/triage. A missed file change expires in 30s."""
+    with closing(sqlite3.connect(state.as_uri() + "?mode=ro", uri=True, timeout=0.2)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("ATTACH DATABASE ? AS hist", (history.as_uri() + "?mode=ro",))
+        # Limit metadata lookups to recent or possibly unfinished threads.
+        # Recheck the newest turn: an older one may still say inProgress.
+        rows = db.execute("""
+            SELECT s.id, s.name, s.title, s.cwd, s.updated_at, s.source,
+                   t.status, t.started_at, t.completed_at,
+                   CASE WHEN t.status='inProgress' THEN (
+                       SELECT MAX(COALESCE(completed_at_ms, started_at_ms, created_at_ms))
+                       FROM hist.thread_items WHERE thread_id=s.id AND turn_id=t.turn_id
+                   ) END
+            FROM threads s LEFT JOIN hist.thread_turns t ON t.rowid=(
+                SELECT v.rowid FROM hist.thread_turns v WHERE v.thread_id=s.id
+                ORDER BY v.rollout_ordinal DESC LIMIT 1)
+            WHERE NOT s.archived AND (s.updated_at >= ? OR s.id IN (
+                SELECT thread_id FROM hist.thread_turns WHERE status='inProgress'))
+        """, (time.time() - CODEX_WINDOW,))
+        return [row for row in rows if row[5] in ("cli", "vscode", "exec")]
+
+
+def _scan_codex() -> List[Session]:
+    now = time.time()
+    out = []
+    try:
+        home = Path(os.environ.get("CODEX_HOME") or HOME_BASE / ".codex").expanduser().resolve()
+        if not home.exists():
+            return []
+        state = _codex_store(home, "state")
+        history = _codex_store(home, "thread_history")
+        # A commit can change only the WAL. Never open with immutable=1.
+        stamps = tuple((_stamp(p), _stamp(Path(str(p) + "-wal"))) for p in (state, history))
+        for tid, name, title, cwd, updated, _, status, started, completed, item in _codex_rows(
+                state, history, stamps, int(time.monotonic() // 30)):
+            if updated < now - CODEX_WINDOW and status != "inProgress":
+                continue
+            activity = max(completed or started or updated, (item or 0) / 1000)
+            age = max(0, int(now - activity))
+            if status == "inProgress":
+                triage = (WORKING if age < IDLE_THRESHOLD else
+                          UNKNOWN if age <= LIVE_WINDOW else STALE_HIDDEN)
+                reason = "turn in progress" if triage == WORKING else "in-progress turn; no recent activity"
+            elif status == "completed":
+                triage, reason = (IDLE_DONE if age <= LIVE_WINDOW else STALE_HIDDEN), "turn completed"
+            elif status in ("failed", "interrupted"):
+                triage, reason = (NEEDS_ATTENTION if age <= LIVE_WINDOW else STALE_HIDDEN), status
+            else:
+                triage, reason = UNKNOWN, "no recognized turn status"
+            out.append(Session(0, str(name or title or tid), str(cwd), status or "unknown", triage,
+                               reason, age, int(activity * 1000), "Codex", str(tid)))
+    except (sqlite3.Error, OSError, TypeError, ValueError, OverflowError, RuntimeError):
+        out.append(Session(0, "Codex status unavailable", "", "unknown", UNKNOWN,
+                           "local status store unavailable or incompatible", 0, int(now * 1000), "Codex"))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -167,19 +258,13 @@ def _load_session_file(path: Path) -> Optional[dict]:
 def _transcript_path(session_id: str, cwd: str) -> Optional[Path]:
     """Derive the transcript path from the sessionId + cwd slug.
 
-    The slug derivation can collide for two distinct cwds, so we guard with
-    exists() before returning a usable path.
+    Defer filesystem access until a transcript is actually needed.
     """
     if not session_id or not cwd:
         return None
-    slug = _cwd_to_project_slug(cwd)
-    p = PROJECTS_DIR / slug / f"{session_id}.jsonl"
-    try:
-        if p.exists():
-            return p
-    except Exception:
+    if "/" in session_id or "\x00" in session_id:
         return None
-    return None
+    return PROJECTS_DIR / _cwd_to_project_slug(cwd) / f"{session_id}.jsonl"
 
 
 def _last_assistant_info(path: Optional[Path]) -> Optional[Info]:
@@ -192,16 +277,21 @@ def _last_assistant_info(path: Optional[Path]) -> Optional[Info]:
     if path is None:
         return None
     try:
-        if not path.exists():
-            return None
-        size = path.stat().st_size
-        seeked = size > TRANSCRIPT_TAIL_BYTES
-        with path.open("rb") as fh:
-            if seeked:
-                fh.seek(size - TRANSCRIPT_TAIL_BYTES)
-            tail = fh.read().decode("utf-8", "replace")
-    except Exception:
+        stamp = _stamp(path)
+        return _read_tail(path, stamp) if stamp else None
+    except (OSError, ValueError):
         return None
+
+
+@lru_cache(maxsize=64)
+def _read_tail(path: Path, stamp) -> Optional[Info]:
+    # Only the parsed status is retained. A rewrite or rotation changes the key.
+    size = stamp[2]
+    seeked = size > TRANSCRIPT_TAIL_BYTES
+    with path.open("rb") as fh:
+        if seeked:
+            fh.seek(size - TRANSCRIPT_TAIL_BYTES)
+        tail = fh.read(TRANSCRIPT_TAIL_BYTES).decode("utf-8", "replace")
 
     lines = [ln for ln in tail.splitlines() if ln.strip()]
     if not lines:
@@ -218,31 +308,22 @@ def _last_assistant_info(path: Optional[Path]) -> Optional[Info]:
     # Background-task heuristic: a queue-operation line AFTER the most recent
     # assistant end_turn means there is still unresolved background work.
     has_pending_bg = False
-    last_end_turn_idx = -1
-    for i, raw in enumerate(window):
+    last_asst = None
+    for raw in window:
         try:
             d = json.loads(raw)
-        except Exception:
+        except (ValueError, RecursionError):
             continue
         if not isinstance(d, dict):
             continue
-        t = d.get("type", "")
-        if t == "assistant" and (d.get("message") or {}).get("stop_reason") == "end_turn":
-            last_end_turn_idx = i
-            has_pending_bg = False
-        elif t == "queue-operation" and i > last_end_turn_idx:
+        if d.get("type") == "assistant":
+            last_asst = d
+            msg = d.get("message")
+            if isinstance(msg, dict) and msg.get("stop_reason") == "end_turn":
+                has_pending_bg = False
+        elif d.get("type") == "queue-operation":
             has_pending_bg = True
 
-    # Find the last assistant message for stop_reason / last tool name.
-    last_asst = None
-    for raw in reversed(window):
-        try:
-            d = json.loads(raw)
-        except Exception:
-            continue
-        if isinstance(d, dict) and d.get("type") == "assistant":
-            last_asst = d
-            break
     if last_asst is None:
         return None
 
@@ -320,8 +401,8 @@ def _status_for(data: dict, transcript: Optional[Path], now: float) -> Tuple[str
 # ---------------------------------------------------------------------------
 # Public API.
 # ---------------------------------------------------------------------------
-def scan() -> List[Session]:
-    """Read ~/.claude/sessions/*.json, classify each, sort.
+def _scan_claude() -> List[Session]:
+    """Read ~/.claude/sessions/*.json and classify each.
 
     Returns [] on ANY failure (also the natural value when there are zero
     sessions) -- the two are indistinguishable and both safe. Never raises.
@@ -379,11 +460,16 @@ def scan() -> List[Session]:
                 # Skip just this file; keep scanning siblings.
                 continue
 
-        out.sort(key=lambda x: (SORT_PRIORITY.get(x.triage, 5), -x.updated_at, x.pid))
         return out
     except Exception:
         # A read-only scan must never raise; degrade to empty.
         return []
+
+
+def scan() -> List[Session]:
+    sessions = _scan_claude() + _scan_codex()
+    sessions.sort(key=lambda s: (SORT_PRIORITY.get(s.triage, 5), -s.updated_at, s.thread_id, s.pid))
+    return sessions
 
 
 def summary(sessions: Optional[List[Session]] = None) -> dict:
@@ -399,6 +485,7 @@ def summary(sessions: Optional[List[Session]] = None) -> dict:
         "idle_done": sum(1 for s in visible if s.triage == IDLE_DONE),
         "visible": len(visible),
         "stale": len(stale),
+        "unknown": sum(1 for s in visible if s.triage == UNKNOWN),
     }
 
 
@@ -424,11 +511,11 @@ def _main() -> None:
         "ARIS-Monitor scanner -- "
         f"needs_approval={s['needs_approval']} "
         f"working={s['working']} idle_done={s['idle_done']} "
-        f"attention={s['needs_attention']} stale={s['stale']}"
+        f"attention={s['needs_attention']} unknown={s['unknown']} stale={s['stale']}"
     )
     visible = [x for x in sessions if x.triage != STALE_HIDDEN]
     if not visible:
-        print("  (all clear -- no active Claude sessions)")
+        print("  (no recent Claude/Codex sessions)")
     for x in visible:
         dot = {
             NEEDS_APPROVAL: "[!]",
@@ -436,9 +523,10 @@ def _main() -> None:
             WORKING: "[*]",
             IDLE_DONE: "[ ]",
         }.get(x.triage, "[?]")
-        print(f"  {dot} {x.name:<28} {x.triage:<15} {x.reason}  ({fmt_age(x.idle_seconds)})")
+        print(f"  {dot} [{x.source}] {x.name:<28} {display_label(x):<15} {x.reason}  ({fmt_age(x.idle_seconds)})")
     if s["stale"]:
         print(f"  +{s['stale']} stale (hidden)")
+    print("  Codex approval status is not monitored.")
 
 
 if __name__ == "__main__":
