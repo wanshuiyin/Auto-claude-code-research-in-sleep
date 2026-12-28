@@ -104,3 +104,11 @@ def test_bracket_and_paren_math_become_mathexpr():
     assert "x + y" not in prose
     assert prose.count("MATHEXPR") == 2
     assert eps._sentence_stats(prose)["count"] == 3
+
+
+def test_linebreak_spacing_before_display_math_preserves_prose():
+    prose = eps._strip_tex(
+        r"First sentence.\\[1ex] This paragraph must survive. \[ x = y \] Final sentence."
+    )
+    assert "This paragraph must survive." in prose
+    assert "x = y" not in prose
