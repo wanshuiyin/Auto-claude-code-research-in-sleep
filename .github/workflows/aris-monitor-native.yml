@@ -1,0 +1,34 @@
+name: ARIS Monitor for macOS
+
+on:
+  pull_request:
+    paths:
+      - 'aris-monitor/native/**'
+      - 'aris-monitor/focus-tty.sh'
+      - '.github/workflows/aris-monitor-native.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'aris-monitor/native/**'
+      - 'aris-monitor/focus-tty.sh'
+      - '.github/workflows/aris-monitor-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: aris-monitor/native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the scanner and widget snapshots with isolated data
+        run: ./test.sh
+      - name: Build and verify the app and widget signatures
+        run: ./build.sh

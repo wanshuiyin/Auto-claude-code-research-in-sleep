@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.aris.monitor</string>
+    <key>CFBundleIconFile</key><string>ARIS.icns</string>
+    <key>CFBundleName</key><string>ARIS Monitor</string>
+    <key>CFBundleDisplayName</key><string>ARIS Monitor</string>
+    <key>CFBundleExecutable</key><string>ARISMonitor</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
+    <key>CFBundleShortVersionString</key><string>1.2</string>
+    <key>CFBundleVersion</key><string>5</string>
+    <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>LSMultipleInstancesProhibited</key><true/>
+    <key>CFBundleURLTypes</key>
+    <array><dict>
+        <key>CFBundleURLName</key><string>local.aris.monitor.panel</string>
+        <key>CFBundleURLSchemes</key><array><string>arismonitor</string></array>
+    </dict></array>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>点击 Claude 会话时，定位到对应的终端窗口。</string>
+</dict>
+</plist>
