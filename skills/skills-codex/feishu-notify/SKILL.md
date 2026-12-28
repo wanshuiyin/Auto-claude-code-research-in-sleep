@@ -36,7 +36,7 @@ The skill reads `~/.codex/feishu.json`. If this file does not exist, **all Feish
 |------|----------------|--------------|----------|
 | **Off** | `"off"` or file absent | Nothing. Pure CLI as-is | Nothing |
 | **Push only** | `"push"` | Send webhook notifications at key events. Mobile push, no reply | Feishu bot webhook URL |
-| **Interactive** | `"interactive"` | Full bidirectional. Approve/reject from Feishu, reply to checkpoints | [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) running |
+| **Interactive** | `"interactive"` | Full bidirectional. Approve/reject from Feishu, reply to checkpoints | This repository's `mcp-servers/feishu-bridge` or a compatible external bridge running |
 
 ## Workflow
 
@@ -87,7 +87,7 @@ curl -s -X POST "$WEBHOOK_URL" \
 
 ### Step 3: Interactive Notification (bidirectional)
 
-Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) as a bridge:
+Interactive mode sends to the configured `bridge_url`. The example below uses this repository's `mcp-servers/feishu-bridge`. For an external bridge such as [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code), follow that bridge's documented send/poll contract. Use polling without a message ID only if that contract explicitly supports it.
 
 1. **Send message** to the bridge:
    ```bash
@@ -98,10 +98,11 @@ Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-c
 
    If the bridge is unreachable, skip polling and go directly to Step 4.
 
-2. **Wait for reply** (with timeout):
+2. **Wait for reply** (with timeout), only after a successful send. The bundled bridge returns `{"ok": true, "message_id": "..."}`. Read that JSON response and set `MESSAGE_ID` to its returned `message_id`. Poll with that ID.
    ```bash
-   curl -s "$BRIDGE_URL/poll?timeout=$TIMEOUT_SECONDS"
+   curl -s "$BRIDGE_URL/poll?message_id=$MESSAGE_ID&timeout=$TIMEOUT_SECONDS"
    ```
+   The bundled bridge rejects a poll without `message_id` with HTTP 400. If `/send` returns an HTTP error, an `error` field, or no nonempty `message_id`, skip polling. Fall back to Step 2 when a webhook is configured. Otherwise return `{"status":"skipped","reason":"bridge_send_failed"}`. Do not interpret a failed send as a user reply or approval.
    Returns: `{"reply": "approve"}` or `{"reply": "reject"}` or `{"reply": "user typed message"}` or `{"timeout": true}`
 
 3. **On timeout**: Fall back to `AUTO_PROCEED` behavior (proceed with default option).
