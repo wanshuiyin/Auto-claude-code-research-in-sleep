@@ -138,6 +138,18 @@ The minimum standard for “this is the same paper” is:
 
 If you only found the paper in one place, the citation is still not very stable.
 
+**Optional title check.** When using `tools/verify_papers.py`, add
+`--check-title-consistency` to compare each supplied title with the titles
+registered for its arXiv ID or DOI at arXiv or Crossref. Two entries sharing
+an identifier get separate title checks, even on a cache hit. Older cache
+entries without titles may need a refresh.
+
+Read each paper’s `title_check` alongside its identifier status. A result of
+`differs` adds `title_mismatch_present` and raises the batch verdict to
+`WARN`. Check the source before citing it. If the result is `unknown`, read
+the reason and verify the title manually. Neither outcome changes the
+identifier status or the hallucination rate.
+
 ### Step 3: Retrieve BibTeX Programmatically
 
 Preferred order:
