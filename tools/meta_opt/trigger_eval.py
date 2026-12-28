@@ -108,7 +108,8 @@ def classify(tool_uses, target_skill: str):
             return "confusion", invoked
         if name == "Read":
             path = str(inp.get("file_path") or "")
-            if f"/skills/{target_skill}/SKILL.md" in path:
+            parts = path.replace("\\", "/").split("/")
+            if parts[-3:] == ["skills", target_skill, "SKILL.md"]:
                 return "trigger", path
     return "miss", ""
 
