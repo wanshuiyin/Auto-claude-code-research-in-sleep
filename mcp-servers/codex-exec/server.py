@@ -276,7 +276,9 @@ def run_codex(argv: List[str], prompt: str, request_id: Any, progress_token: Any
                 continue
             etype = event.get("type", "")
             if etype == "thread.started":
-                outcome.thread_id = event.get("thread_id") or outcome.thread_id
+                thread_id = event.get("thread_id")
+                if isinstance(thread_id, str) and thread_id.strip():
+                    outcome.thread_id = thread_id
             elif etype == "item.completed":
                 item = event.get("item") or {}
                 if item.get("type") == "agent_message":
@@ -297,21 +299,31 @@ def run_codex(argv: List[str], prompt: str, request_id: Any, progress_token: Any
             progress(etype)
             service_inbox()
     finally:
-        stop_ticker.set()
-        proc.wait()
-        ticker_thread.join()   # nothing may touch the inbox after we hand control back
+        # stdout can close while the CLI is still finalizing the turn.
+        # Keep servicing pings and cancellation until the process exits.
+        try:
+            proc.wait()
+        finally:
+            stop_ticker.set()
+            ticker_thread.join()
         stderr_thread.join()
 
     if outcome.cancelled:
         outcome.error = "cancelled by client"
     elif outcome.failed:
         pass  # terminal failure: the codex error text stands
-    elif outcome.completed:
-        outcome.error = None  # an intermediate error the turn recovered from is not a failure
-    elif not outcome.error:
+    elif outcome.completed and proc.returncode == 0:
+        if not outcome.thread_id:
+            outcome.error = "codex exec did not return a thread id"
+        elif not isinstance(outcome.last_message, str) or not outcome.last_message.strip():
+            outcome.error = "codex exec completed without a usable agent message"
+        else:
+            outcome.error = None  # an intermediate error the turn recovered from is not a failure
+    elif outcome.completed or not outcome.error:
         stderr_text = b"".join(stderr_chunks).decode("utf-8", errors="replace").strip()
         tail = stderr_text[-2000:] if stderr_text else ""
-        outcome.error = f"codex exec exited with status {proc.returncode} before completing the turn" + (
+        phase = "after turn.completed" if outcome.completed else "before completing the turn"
+        outcome.error = f"codex exec exited with status {proc.returncode} {phase}" + (
             f"\n{tail}" if tail else ""
         )
     return outcome
@@ -410,7 +422,9 @@ def handle_call(request: Dict[str, Any], inbox: "queue.Queue[Dict[str, Any]]",
         argv = build_argv(remembered, resume_thread=thread_id)
         outcome = run_codex(argv, prompt, request_id, progress_token, inbox, deferred,
                             cwd=remembered.get("cwd"))
-        outcome.thread_id = outcome.thread_id or thread_id
+        if not outcome.error and outcome.thread_id != thread_id:
+            outcome.error = "codex exec resumed a different thread"
+        outcome.thread_id = thread_id
         return tool_result(request_id, outcome)
 
     return error_response(request_id, -32601, f"unknown tool: {name}")
