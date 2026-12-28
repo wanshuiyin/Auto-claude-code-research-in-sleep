@@ -54,7 +54,7 @@ for the entire workflow.
 Before the first phase, announce the resolved selection mode once in the user's
 language. Show only the matching line and start the phase in the same turn.
 
-- `AUTO_PROCEED=true` — I’ll report each choice and continue automatically. To pause before each choice, run `/idea-discovery "<topic>" — AUTO_PROCEED: false`.
+- `AUTO_PROCEED=true` — I’ll report each choice and continue automatically. To pause before each choice, run `$idea-discovery "<topic>" — AUTO_PROCEED: false`.
 - `AUTO_PROCEED=false` — I’ll show the options and wait for your reply before each choice.
 
 If an interactive Feishu gate is enabled, mention that it still requires a reply.

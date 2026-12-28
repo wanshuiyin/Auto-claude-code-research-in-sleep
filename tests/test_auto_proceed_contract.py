@@ -57,7 +57,8 @@ def test_idea_discovery_announces_the_resolved_mode_before_starting() -> None:
         automatic, _, manual = notice.partition("- `AUTO_PROCEED=false`")
         assert "announce the resolved selection mode" in automatic, path
         assert "same turn" in automatic and "`AUTO_PROCEED=true`" in automatic, path
-        assert '/idea-discovery "<topic>" — AUTO_PROCEED: false' in automatic, path
+        entry = "/idea-discovery" if path.parent.parent.name == "skills" else "$idea-discovery"
+        assert f'{entry} "<topic>" — AUTO_PROCEED: false' in automatic, path
         assert "wait for your reply" in manual, path
         assert "interactive Feishu gate" in manual, path
 
