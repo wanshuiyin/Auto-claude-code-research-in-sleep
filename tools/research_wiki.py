@@ -773,6 +773,44 @@ def _render_paper_page(meta: dict, slug: str, thesis: str, tags: list[str]) -> s
     return "\n".join(lines) + "\n"
 
 
+def _paper_path_for_slug(papers: Path, slug: str, meta: dict) -> Path:
+    """Resolve collisions without renaming existing nodes or their graph edges."""
+    base = papers / f"{slug}.md"
+    # Look through all numbered siblings before reusing a vacant slot. A
+    # previous page can be removed without changing the identity of the rest.
+    siblings = sorted(p for p in papers.glob(f"{slug}__*.md")
+                      if p.stem[len(slug) + 2:].isdigit())
+    title = _yaml_quote(meta["title"]).strip('"').strip("'").casefold()
+    title_matches = []
+    for path in [base, *siblings]:
+        if not path.exists():
+            continue
+        old = _load_paper_frontmatter(path)
+        # The caller already searched all pages by normalized arXiv ID.
+        # Two different IDs must never match on a title or slug.
+        if meta.get("arxiv_id") and old.get("arxiv") not in (None, "", "null"):
+            continue
+        if meta.get("doi") and old.get("doi") not in (None, "", "null"):
+            if old["doi"].casefold() == meta["doi"].casefold():
+                return path
+            continue
+        if old.get("title", "").casefold() == title:
+            title_matches.append(path)
+    if len(title_matches) > 1:
+        raise RuntimeError(
+            f"Multiple papers match {meta['title']!r}. Specify an arXiv ID or DOI to select a page."
+        )
+    if title_matches:
+        return title_matches[0]
+
+    path = base
+    index = 2
+    while path.exists():
+        path = papers / f"{slug}__{index}.md"
+        index += 1
+    return path
+
+
 def ingest_paper(wiki_root: str, *, arxiv_id: str = "", title: str = "",
                  authors: list[str] | None = None, year: int = 0,
                  venue: str = "", doi: str = "", thesis: str = "",
@@ -787,7 +825,7 @@ def ingest_paper(wiki_root: str, *, arxiv_id: str = "", title: str = "",
 
     Always:
       - slugs the title (author + year + keyword)
-      - dedups by arxiv_id first, then by slug — `update_on_exist=False`
+      - dedups by arxiv_id first, then by DOI or title within a slug — `update_on_exist=False`
         skips rewriting an existing page
       - creates papers/<slug>.md with the schema from research-wiki SKILL.md
       - rebuilds index.md and query_pack.md
@@ -861,7 +899,8 @@ def ingest_paper(wiki_root: str, *, arxiv_id: str = "", title: str = "",
         slug = existing.stem
         was_update = True
     else:
-        page_path = root / "papers" / f"{slug}.md"
+        page_path = _paper_path_for_slug(root / "papers", slug, meta)
+        slug = page_path.stem
         if page_path.exists():
             if not update_on_exist:
                 append_log(str(root), f"ingest_paper: skipped existing paper "
