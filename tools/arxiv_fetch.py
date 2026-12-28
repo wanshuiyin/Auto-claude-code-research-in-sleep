@@ -67,14 +67,12 @@ _OLD_STYLE_ID_RE = re.compile(r"^[A-Za-z.-]+/\d{7}(v\d+)?$")
 
 
 def _normalize_id(arxiv_id: str) -> str:
-    """Strip URL/version noise and return a clean arXiv ID."""
+    """Keep requested revisions in both the request and the cache key."""
     value = arxiv_id.strip()
     if "/abs/" in value:
         value = value.split("/abs/", 1)[1]
     if value.startswith("id:"):
         value = value[3:]
-    if "v" in value.split(".")[-1]:
-        value = value.rsplit("v", 1)[0]
     return value
 
 
@@ -87,10 +85,9 @@ def _looks_like_arxiv_id(value: str) -> bool:
 def _api_url(query: str, max_results: int, start: int) -> str:
     """Build the arXiv API URL for a search query or specific ID lookup."""
     query = query.strip()
-    if query.startswith("id:"):
-        params = {"id_list": _normalize_id(query)}
-    elif _looks_like_arxiv_id(query):
-        params = {"id_list": _normalize_id(query)}
+    identifier = _normalize_id(query)
+    if query.startswith("id:") or _looks_like_arxiv_id(identifier):
+        params = {"id_list": identifier}
     else:
         params = {
             "search_query": query,
@@ -157,10 +154,16 @@ def _fetch_atom(url: str) -> ET.Element:
     raise RuntimeError("arXiv API fetch failed: exhausted retries")
 
 
-def _parse_entry(entry: ET.Element) -> dict:
+def _parse_entry(entry: ET.Element, *, pinned_id: str = "") -> dict:
     """Extract structured fields from a single Atom <entry> element."""
     raw_id = entry.findtext(f"{{{_ATOM_NS}}}id", "")
     arxiv_id = _normalize_id(raw_id)
+    if pinned_id:
+        if arxiv_id != pinned_id:
+            raise RuntimeError(f"Requested arXiv {pinned_id}, received {arxiv_id}")
+    else:
+        # Ordinary catalog searches still return canonical, unversioned IDs.
+        arxiv_id = re.sub(r"v\d+$", "", arxiv_id)
     title = (entry.findtext(f"{{{_ATOM_NS}}}title", "") or "").strip().replace("\n", " ")
     abstract = (entry.findtext(f"{{{_ATOM_NS}}}summary", "") or "").strip().replace("\n", " ")
     published = (entry.findtext(f"{{{_ATOM_NS}}}published", "") or "")[:10]
@@ -191,7 +194,14 @@ def search(query: str, max_results: int = 10, start: int = 0) -> list[dict]:
     """Search arXiv and return a list of paper dictionaries."""
     url = _api_url(query, max_results=max_results, start=start)
     root = _fetch_atom(url)
-    return [_parse_entry(entry) for entry in root.findall(f"{{{_ATOM_NS}}}entry")]
+    identifier = _normalize_id(query)
+    pinned_id = ""
+    if _looks_like_arxiv_id(identifier) and re.search(r"v\d+$", identifier):
+        pinned_id = identifier
+    return [
+        _parse_entry(entry, pinned_id=pinned_id)
+        for entry in root.findall(f"{{{_ATOM_NS}}}entry")
+    ]
 
 
 def download(arxiv_id: str, output_dir: str = "papers") -> dict:
@@ -293,7 +303,7 @@ def _build_parser() -> argparse.ArgumentParser:
     download_parser = subparsers.add_parser("download", help="Download a paper PDF by arXiv ID")
     download_parser.add_argument(
         "id",
-        help="arXiv paper ID, e.g. 2301.07041 or cs/0601001",
+        help="arXiv paper ID, e.g. 2301.07041 or cs/0601001. Append vN to pin a revision.",
     )
     download_parser.add_argument(
         "--dir",
