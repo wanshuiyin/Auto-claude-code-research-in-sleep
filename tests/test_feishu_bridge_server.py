@@ -5,7 +5,7 @@ Tests cover the pure-Python logic in the bridge server:
 - Reply store management (receive_reply, poll_reply)
 - Card payload construction
 - Query-string parsing used by the HTTP handler
-- HTTP handler routing (via a lightweight fake handler)
+- HTTP handler routing and concurrent poll/reply over loopback
 
 No real Feishu credentials or lark-oapi installation is required.
 """
@@ -16,6 +16,8 @@ import os
 import sys
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
 from unittest.mock import MagicMock, patch
 
 from tests._feishu_bridge_helpers import (
@@ -170,21 +172,10 @@ class TestParseQueryString(unittest.TestCase):
 
 
 class TestHttpHandlerRouting(unittest.TestCase):
-    """
-    Smoke-test the BridgeHandler routing logic via a mock server.
+    """Exercise the bridge HTTP API with the Feishu SDK mocked."""
 
-    Rather than spinning up a real HTTPServer (which would require lark-oapi
-    and real credentials), we instantiate BridgeHandler with a mock request
-    and verify that it returns the expected JSON for each route.
-    """
-
-    def _make_handler(self, method, path, body=None):
-        """
-        Create a BridgeHandler-like object that routes without real I/O.
-
-        We import the handler class directly but stub out any Feishu client
-        calls and the binary write calls.
-        """
+    @staticmethod
+    def _load_server():
         # We must mock lark_oapi before the server module is imported
         lark_mock = MagicMock()
         lark_mock.Client.builder.return_value.app_id.return_value\
@@ -214,7 +205,10 @@ class TestHttpHandlerRouting(unittest.TestCase):
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)
 
-        handler_cls = mod.BridgeHandler
+        return mod
+
+    def _make_handler(self, method, path, body=None):
+        handler_cls = self._load_server().BridgeHandler
         responses = []
 
         # Create a handler with mocked request infrastructure
@@ -238,6 +232,47 @@ class TestHttpHandlerRouting(unittest.TestCase):
             handler.do_POST()
 
         return responses
+
+    def test_reply_reaches_an_outstanding_poll(self):
+        mod = self._load_server()
+        response = mod.client.im.v1.message.create.return_value
+        response.success.return_value = True
+        response.data.message_id = "msg-1"
+        # Signal when the server has entered the poll, so a fast reply
+        # cannot accidentally arrive first and hide a serial server.
+        polling = threading.Event()
+        poll_reply = mod.poll_reply
+
+        def poll(message_id, timeout):
+            polling.set()
+            return poll_reply(message_id, timeout)
+
+        mod.poll_reply = poll
+        with mod.make_server("127.0.0.1", 0) as server:
+            def request(method, path, data=None):
+                conn = HTTPConnection(*server.server_address, timeout=6)
+                try:
+                    conn.request(method, path, json.dumps(data) if data else None)
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 200)
+                    return json.load(response)
+                finally:
+                    conn.close()
+
+            thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+            thread.start()
+            try:
+                sent = request("POST", "/send", {"body": "Approve?"})
+                self.assertEqual(sent, {"ok": True, "message_id": "msg-1"})
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    result = pool.submit(request, "GET", "/poll?message_id=msg-1&timeout=3")
+                    self.assertTrue(polling.wait(2))
+                    reply = request("POST", "/reply", {"message_id": "msg-1", "text": "yes"})
+                    self.assertEqual(reply, {"ok": True})
+                    self.assertEqual(result.result(timeout=6), {"reply": "yes"})
+            finally:
+                server.shutdown()
+                thread.join(timeout=2)
 
     def test_health_endpoint_returns_ok(self):
         responses = self._make_handler("GET", "/health")
