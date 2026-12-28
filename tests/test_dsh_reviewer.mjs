@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { LlmAdapter, CallId } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, * as llm from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as reviewer from '../dsh/reviewer.mjs'
 
+const { LlmAdapter } = llm
+const CallId = llm.CallId ?? llm.ToolCallId
 const { apply } = reviewer
 
 const route = { provider: 'local-review', model: 'qwen-review' }
@@ -89,8 +91,20 @@ test('no route, cancelled requests and truncated replies cannot produce a verdic
 
 test('the Harness routes and renders a complete two-turn review without Codex', async () => {
   const ctx = new Context()
+  // DSH 0.4 added projection dependencies and a separate native tool root.
+  const batchedTools = llm.CallId === undefined
+  if (batchedTools) {
+    const { SessionDataService } = await import('@deepseek-ai/dsh-session-data')
+    const { default: SessionProjections } = await import('@deepseek-ai/dsh-session-projection')
+    await ctx.plugin(SessionDataService)
+    await ctx.plugin(SessionProjections)
+  }
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  if (batchedTools) {
+    const { NativeToolRegistry } = await import('@deepseek-ai/dsh-tools/pipeline')
+    ctx.tools.setRoot(new NativeToolRegistry())
+  }
   await ctx.plugin(LlmRuntime)
   const calls = []
   class Reviewer extends LlmAdapter {
@@ -104,10 +118,12 @@ test('the Harness routes and renders a complete two-turn review without Codex', 
   await ctx.plugin(reviewer, route)
   const agent = { options: { model: 'deepseek-v4-pro' }, session: { header: { id: 'test-session' } } }
   async function ask(id, args) {
-    const result = await ctx.tools.execute({
-      agent, signal: new AbortController().signal, callId: CallId(id),
-      name: 'aris_review', arguments: args,
-    })
+    const input = { agent, signal: new AbortController().signal }
+    const result = batchedTools
+      ? (await ctx.tools.execute({ ...input, calls: [{
+        type: 'tool-call', id: CallId(id), name: 'aris_review', arguments: JSON.stringify(args),
+      }] })).results[0].result
+      : await ctx.tools.execute({ ...input, callId: CallId(id), name: 'aris_review', arguments: args })
     assert.equal(result.isError, false, JSON.stringify(result.content))
     return JSON.parse(result.content[0].text)
   }
