@@ -398,3 +398,54 @@ def test_idea_discovery_mirrors_require_the_evidence_gate():
     assert "--executor <actual-Codex-model>" in codex
     assert "mark-provisional . <run_id> novelty-check" in codex
     assert "mark-provisional . <run_id> research-review" in codex
+
+
+def test_gate_output_cannot_fill_the_last_section_on_rerun(tmp_path):
+    _complete_run(tmp_path)
+    path = tmp_path / "idea-stage/IDEA_REPORT.md"
+    header = "## External Critical Review\n"
+    prefix = path.read_text(encoding="utf-8").partition(header)[0] + header
+    path.write_text(prefix, encoding="utf-8")
+
+    first = gate.run(tmp_path, "idea-run", path)
+    second = gate.run(tmp_path, "idea-run", path)
+
+    assert first.verdict == second.verdict == "BLOCKED"
+    assert first.reasons == second.reasons
+    assert path.read_text(encoding="utf-8").count(gate.START_MARKER) == 1
+    assert run_state.load_run(tmp_path, "idea-run")["gates"][gate.GATE_NAME]["verdict"] == "BLOCKED"
+
+    # Real evidence added before the generated block should clear the failure.
+    path.write_text(path.read_text(encoding="utf-8").replace(
+        header, header + "The reviewer requested an ablation.\n"), encoding="utf-8")
+    assert gate.run(tmp_path, "idea-run", path).verdict == "PASS"
+
+
+@pytest.mark.parametrize("fence", ["```", "~~~"])
+def test_example_heading_in_fenced_code_is_not_a_stage(tmp_path, fence):
+    _complete_run(tmp_path)
+    path = tmp_path / "idea-stage/IDEA_REPORT.md"
+    original = path.read_text(encoding="utf-8")
+    example = "## Ranked Ideas\n1. Test the strongest candidate."
+    assert example in original
+    path.write_text(original.replace(example, f"{fence}md\n{example}\n{fence}"), encoding="utf-8")
+    result = gate.run(tmp_path, "idea-run", path)
+    assert "idea-creator evidence missing (section absent: #ranked-ideas)" in result.reasons
+
+
+@pytest.mark.parametrize("data", [b"", b"  \n\t\r\n"])
+def test_empty_standalone_artifact_is_not_evidence(tmp_path, data):
+    _complete_run(tmp_path)
+    (tmp_path / "refine-logs/FINAL_PROPOSAL.md").write_bytes(data)
+    result = gate.run(tmp_path, "idea-run", "idea-stage/IDEA_REPORT.md")
+    assert result.verdict == "BLOCKED"
+    assert any("research-refine-pipeline evidence missing" in reason for reason in result.reasons)
+
+
+def test_real_code_in_a_report_section_counts_as_evidence(tmp_path):
+    _complete_run(tmp_path)
+    path = tmp_path / "idea-stage/IDEA_REPORT.md"
+    first, heading, _ = path.read_text(encoding="utf-8").partition("## External Critical Review\n")
+    assert heading
+    path.write_text(first + heading + "````py\nassert baseline == control\n````\n", encoding="utf-8")
+    assert gate.run(tmp_path, "idea-run", path).verdict == "PASS"

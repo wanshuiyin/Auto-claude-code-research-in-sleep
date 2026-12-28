@@ -61,10 +61,38 @@ def _heading_slug(line: str) -> str | None:
     return re.sub(r"[\s-]+", "-", slug).strip("-")
 
 
+def _has_content(path: Path) -> bool:
+    """Check standalone artifacts without decoding or loading a large file."""
+    with path.open("rb") as stream:
+        return any(chunk.strip() for chunk in iter(lambda: stream.read(8192), b""))
+
+
 def _section_has_content(path: Path, anchor: str) -> tuple[bool, bool]:
     """Return whether the first matching section exists and has a non-empty body."""
     found = False
+    fence = None
+    in_gate = False
     for line in path.read_text(encoding="utf-8").splitlines():
+        # A previous invocation appends its verdict after the final section.
+        # Neither the marker nor the generated verdict is stage evidence.
+        if in_gate:
+            if line.strip() == END_MARKER:
+                in_gate = False
+            continue
+        if fence is not None:
+            if fence.fullmatch(line):
+                fence = None
+            elif found and line.strip():
+                return True, True
+            continue
+        if line.strip() == START_MARKER:
+            in_gate = True
+            continue
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if opening:
+            marker = opening.group(1)
+            fence = re.compile(rf" {{0,3}}{marker[0]}{{{len(marker)},}}[ \t]*")
+            continue
         heading = _heading_slug(line)
         if not found:
             if heading == anchor:
@@ -162,6 +190,9 @@ def evaluate(root: str | Path, state: dict) -> GateResult:
             continue
         if not artifact_path.is_file():
             reasons.append(f"{name} evidence missing (artifact absent: {artifact})")
+            continue
+        if not anchor and not _has_content(artifact_path):
+            reasons.append(f"{name} evidence missing (artifact empty: {artifact})")
             continue
         if anchor:
             section_exists, section_has_content = _section_has_content(
