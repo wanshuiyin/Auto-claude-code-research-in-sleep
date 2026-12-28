@@ -45,7 +45,7 @@
 - 🔒 **不改 framework** —— theorem 环境、claim 形态、贡献范围全部冻结。
 - 🔒 **永不覆盖先前 submission** —— 新 venue 单独目录。
 
-**主 ledger：** `RESUBMIT_REPORT.json` 含 7 态失败模式表（含 `USER_DECISION` runtime 状态），符合 `shared-references/assurance-contract.md`。完整 feature 见 [2026-05-05 News 条目](#whats-new)。
+**主 ledger：** `RESUBMIT_REPORT.json` 含 7 态失败模式表（含 `USER_DECISION` runtime 状态），符合 `shared-references/assurance-contract.md`。完整 feature 见 [2026-05-05 更新记录](../CHANGELOG_CN.md#2026-05)。
 
 ## 工作流 6：Conference Talk Pipeline 🎤（论文 → slides → polish → audits）
 
@@ -85,7 +85,7 @@
 
 **Assurance 阶梯**（与 `effort` 轴正交）：`draft / polished（默认）/ conference-ready`。合法组合：`— effort: lite, assurance: conference-ready` 意为「快流水线 + 每个 audit 必须出 verdict 才能 final」。
 
-**单独使用 slide / poster 工具：** 只要 artifact 不要完整 orchestration，可直接 `/paper-slides "paper/"` 或 `/paper-poster-html "paper/"`，不经 `/paper-talk`。完整 feature 见 [2026-05-06 News 条目](#whats-new)。
+**单独使用 slide / poster 工具：** 只要 artifact 不要完整 orchestration，可直接 `/paper-slides "paper/"` 或 `/paper-poster-html "paper/"`，不经 `/paper-talk`。完整 feature 见 [2026-05-06 更新记录](../CHANGELOG_CN.md#2026-05)。
 
 <a id="-research-wiki--persistent-research-memory"></a>
 

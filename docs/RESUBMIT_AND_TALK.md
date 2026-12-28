@@ -45,7 +45,7 @@
 - 🔒 **No framework changes** — theorem environment, claim shape, contribution scope are frozen.
 - 🔒 **Never overwrites prior submissions** — the new venue gets its own directory.
 
-**Master ledger:** `RESUBMIT_REPORT.json` with the 7-verdict failure-mode table (including `USER_DECISION` runtime state) per `shared-references/assurance-contract.md`. See the [2026-05-05 News entry](#whats-new) for the full feature breakdown.
+**Master ledger:** `RESUBMIT_REPORT.json` with the 7-verdict failure-mode table (including `USER_DECISION` runtime state) per `shared-references/assurance-contract.md`. See the [2026-05-05 changelog entry](../CHANGELOG.md#2026-05) for the full feature breakdown.
 
 ## Workflow 6: Conference Talk Pipeline 🎤 (paper → slides → polish → audits)
 
@@ -85,7 +85,7 @@
 
 **Assurance ladder** (independent from the `effort` axis): `draft / polished (default) / conference-ready`. Legal combination: `— effort: lite, assurance: conference-ready` means "fast pipeline, every audit must emit a verdict before final report."
 
-**Standalone slide / poster tools:** if you only want the artifact and not the full orchestration, `/paper-slides "paper/"` and `/paper-poster-html "paper/"` work directly without `/paper-talk`. See the [2026-05-06 News entry](#whats-new) for the full feature breakdown.
+**Standalone slide / poster tools:** if you only want the artifact and not the full orchestration, `/paper-slides "paper/"` and `/paper-poster-html "paper/"` work directly without `/paper-talk`. See the [2026-05-06 changelog entry](../CHANGELOG.md#2026-05) for the full feature breakdown.
 
 <a id="-research-wiki--persistent-research-memory"></a>
 
