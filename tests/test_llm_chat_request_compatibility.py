@@ -407,3 +407,85 @@ def test_strict_review_structure_error_is_single_attempt_no_thread():
     assert "Unexpected API response structure" in review_error_text(review)
     assert client.post.call_count == 1
     assert server._review_threads == {}
+
+
+@pytest.mark.parametrize(
+    ("reason", "extra", "error"),
+    [
+        ("content_filter", {}, "content_filter"),
+        ("tool_calls", {}, "tool_calls"),
+        ("function_call", {}, "function_call"),
+        (None, {}, "finish_reason"),
+        ("stop", {"refusal": "Cannot complete this request."}, "refusal"),
+        ("stop", {"tool_calls": [{"id": "call-1"}]}, "tool"),
+        ("stop", {"function_call": {"name": "run"}}, "tool"),
+    ],
+)
+def test_nonfinal_review_text_is_not_a_verdict(reason, extra, error):
+    server = load_server()
+    server.REVIEW_FALLBACK_ENABLED = True
+    response = mock_http_response("Tentative verdict", finish_reason=reason)
+    response.json.return_value["choices"][0]["message"].update(extra)
+    client = mock_client(response)
+
+    with patch.object(server.httpx, "Client", return_value=client):
+        result = call_review(server)
+
+    assert error in review_error_text(result)
+    assert client.post.call_count == 1
+    assert not server._review_threads
+
+
+@pytest.mark.parametrize(
+    ("model", "reason", "error"),
+    [
+        ("gemini-2.5-pro", "content_filter", "content_filter"),
+        ("gemini-2.5-flash", "stop", "reviewer model"),
+        ("gpt-5.5", "stop", "reviewer model"),
+    ],
+)
+def test_failed_continuation_keeps_original_reviewer_and_history(model, reason, error):
+    server = load_server()
+    server.REVIEW_FALLBACK_ENABLED = True
+    client = mock_client(
+        mock_http_response("First verdict", model="gemini-2.5-pro"),
+        mock_http_response("Unusable", model=model, finish_reason=reason),
+        mock_http_response("Revised verdict", model="gemini-2.5-pro"),
+    )
+
+    def followup(prompt):
+        return server.handle_request({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "review_reply",
+                "arguments": {"threadId": tid, "prompt": prompt},
+            },
+        })
+
+    with patch.object(server.httpx, "Client", return_value=client):
+        first = call_review(server, model="reviewer-alias")
+        tid = json.loads(first["result"]["content"][0]["text"])["threadId"]
+        original = list(server._review_threads[tid]["messages"])
+        assert error in review_error_text(followup("Reconsider."))
+        assert client.post.call_count == 2
+        assert server._review_threads[tid]["messages"] == original
+
+        # Only the caller can initiate a fresh attempt after a failed turn.
+        retry = followup("Check again.")
+
+    assert not retry["result"].get("isError")
+    assert client.post.call_count == 3
+    sent = client.post.call_args.kwargs["json"]
+    assert sent["model"] == "reviewer-alias"
+    assert sent["messages"] == original + [{"role": "user", "content": "Check again."}]
+
+
+def test_legacy_chat_can_return_intermediate_text():
+    server = load_server()
+    client = mock_client(mock_http_response("Interim", finish_reason="tool_calls"))
+    with patch.object(server.httpx, "Client", return_value=client):
+        result = call_chat(server)
+    assert result["result"]["content"][0]["text"] == "Interim"
+    assert client.post.call_count == 1
