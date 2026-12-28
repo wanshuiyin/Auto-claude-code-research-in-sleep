@@ -272,6 +272,66 @@ class TestSessionAliveTimeout(unittest.TestCase):
         self.assertIn("exp01: ERROR", paths["alerts"].read_text())
 
 
+class TestInFlightChecks(unittest.TestCase):
+    """Change the registry between a daemon's snapshot and its result."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = tmp.name
+        self.paths = watchdog.get_paths(self.base)
+        self.status = self.paths["status"] / "job.json"
+        self.task = {"name": "job", "type": "download", "session": "old"}
+        watchdog.register_task(self.base, json.dumps(self.task))
+
+    def _tick(self, probe):
+        class StopLoop(Exception):
+            pass
+
+        with patch("watchdog.session_alive", side_effect=probe) as session, \
+             patch("watchdog.time.sleep", side_effect=StopLoop), \
+             patch("watchdog.signal.signal"):
+            self.assertRaises(StopLoop, watchdog.run_watchdog, self.base, 60)
+        session.assert_called_once_with("old", "screen")
+
+    def test_unregister_during_check_does_not_resurrect_task(self):
+        def unregister(*args):
+            watchdog.unregister_task(self.base, "job")
+            return False
+
+        self._tick(unregister)
+        self.assertFalse(self.status.exists())
+        self.assertFalse(self.paths["alerts"].exists())
+        self.assertEqual(watchdog.write_summary(self.paths["status"]), "no tasks")
+
+    def test_failed_probe_cannot_overwrite_new_registration(self):
+        def replace(*args):
+            watchdog.register_task(self.base, json.dumps(dict(self.task, session="new")))
+            watchdog.write_status(self.status, {"task": "job", "status": "OK", "type": "download"})
+            raise TimeoutError("old session timed out")
+
+        self._tick(replace)
+        self.assertEqual(json.loads(self.status.read_text())["status"], "OK")
+        self.assertFalse(self.paths["alerts"].exists())
+        self.assertEqual((self.paths["status"] / "summary.txt").read_text(), "job(download): OK")
+
+    def test_replacement_does_not_inherit_previous_download_size(self):
+        watchdog.write_status(self.status, {"task": "job", "status": "OK", "type": "download", "size": 12})
+        watchdog.write_summary(self.paths["status"])
+        watchdog.register_task(self.base, json.dumps(dict(self.task, session="new", target_path="new.bin")))
+        self.assertFalse(self.status.exists())
+        self.assertEqual((self.paths["status"] / "summary.txt").read_text(), "no tasks")
+
+    def test_unrelated_registration_does_not_drop_current_result(self):
+        def unrelated(*args):
+            watchdog.register_task(self.base, json.dumps(dict(self.task, name="other")))
+            return False
+
+        self._tick(unrelated)
+        self.assertEqual(json.loads(self.status.read_text())["status"], "DEAD")
+        self.assertIn("job: DEAD", self.paths["alerts"].read_text())
+
+
 class TestGetGpuUtil(unittest.TestCase):
     """Test get_gpu_util() parsing."""
 
