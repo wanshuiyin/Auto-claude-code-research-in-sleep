@@ -304,7 +304,7 @@ with open(".aris/.save-trace.lock", "a+b") as lock:
     pending = run_dir / ".last-call.tmp"
     pending.write_text(str(last + 1), encoding="ascii")
     pending.replace(counter)
-    print(run_dir.name, last + 1)
+    print(run_dir.name, last + 1, end="")
 '
 )
 read -r RUN_ID CALL_NUM <<< "$ALLOCATION"

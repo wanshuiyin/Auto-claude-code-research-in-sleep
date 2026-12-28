@@ -66,3 +66,15 @@ def test_parallel_traces_keep_complete_call_pairs(tmp_path):
         assert (run / f"{prefix}.response.md").read_text() == f"answer {label}"
         seen.add(label)
     assert seen == {"initial", *labels}
+
+
+def test_allocation_survives_crlf_stdout(tmp_path, monkeypatch):
+    # Simulate native Windows Python writing to a Bash command substitution.
+    (tmp_path / "sitecustomize.py").write_text(
+        'import sys\nsys.stdout.reconfigure(newline="\\r\\n")\n', encoding="utf-8"
+    )
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    save(tmp_path, "crlf")
+    run = next((tmp_path / ".aris/traces/citation-audit").iterdir())
+    assert json.loads((run / "001-audit.meta.json").read_text())["thread_id"] == "crlf"
+    assert (run / "001-audit.response.md").read_text() == "answer crlf"
