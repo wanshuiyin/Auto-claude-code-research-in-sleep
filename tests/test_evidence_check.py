@@ -177,6 +177,53 @@ def test_value_zero_checkable_in_batch():
         assert st["e"] == "unparseable"   # empty string is unparseable
 
 
+def test_batch_cli_preserves_decimal_literals_before_matching():
+    import json
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "rounded.txt", "1.0  0  9007199254740992")
+        _write(d, "precise.txt", "1.0000000000000001  1e-400  9007199254740993")
+        # Build the JSON text directly so Python floats cannot round the fixture.
+        rows = [
+            '{"value": %s, "source": "%s.txt", "weight": 0.5}' % (literal, source)
+            for source in ("rounded", "precise")
+            for literal in ("1.0000000000000001", "1e-400", "9007199254740993.0")
+        ]
+        _write(d, "claims.json", "[" + ",".join(rows) + "]")
+        run = subprocess.run(
+            [sys.executable, ec.__file__, d, "--batch", str(Path(d) / "claims.json")],
+            capture_output=True, text=True,
+        )
+        results = json.loads(run.stdout)["results"]
+        assert [r["status"] for r in results] == ["value_not_found"] * 3 + ["verified"] * 3
+        assert all(r["weight"] == 0.5 for r in results)
+        assert run.returncode == 1
+
+
+def test_percent_units_survive_horizontal_spacing():
+    with tempfile.TemporaryDirectory() as d:
+        for sep in ("", " ", "\t", "\u2009", "\u00a0", "\u202f"):
+            _write(d, "r.txt", f"accuracy = 73.20{sep}%")
+            assert ec.check_claim("73.2", "r.txt", d)["status"] == "value_not_found"
+            assert ec.check_claim("73.2%", "r.txt", d)["status"] == "verified"
+        _write(d, "r.txt", "accuracy = 73.2 %ile")
+        assert ec.check_claim("73.2", "r.txt", d)["status"] == "value_not_found"
+        assert ec.check_claim("73.2%", "r.txt", d)["status"] == "value_not_found"
+        _write(d, "r.txt", "accuracy = 73.2\n% change in next metric")
+        assert ec.check_claim("73.2", "r.txt", d)["status"] == "verified"
+        assert ec.check_claim("73.2%", "r.txt", d)["status"] == "value_not_found"
+
+
+def test_grouped_numbers_do_not_expose_exponents_or_trailing_decimal_tails():
+    with tempfile.TemporaryDirectory() as d:
+        for text, tail in (("1 234.", "234"), ("1 234e-3", ".234"), ("1\u2009234.5E+2", "23450")):
+            _write(d, "r.txt", text)
+            assert ec.check_claim(tail, "r.txt", d)["status"] == "value_not_found"
+            _write(d, "r.txt", text[2:])
+            assert ec.check_claim(tail, "r.txt", d)["status"] == "verified"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = failed = 0
