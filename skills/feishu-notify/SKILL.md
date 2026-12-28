@@ -38,7 +38,7 @@ The skill reads `~/.claude/feishu.json`. If this file does not exist, **all Feis
 |------|----------------|--------------|----------|
 | **Off** | `"off"` or file absent | Nothing. Pure CLI as-is | Nothing |
 | **Push only** | `"push"` | Send webhook notifications at key events. Mobile push, no reply | Feishu bot webhook URL |
-| **Interactive** | `"interactive"` | Full bidirectional. Approve/reject from Feishu, reply to checkpoints | [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) running |
+| **Interactive** | `"interactive"` | Full bidirectional. Approve/reject from Feishu, reply to checkpoints | This repository's `mcp-servers/feishu-bridge` or a compatible external bridge running |
 
 ## Workflow
 
@@ -89,7 +89,7 @@ curl -s -X POST "$WEBHOOK_URL" \
 
 ### Step 3: Interactive Notification (bidirectional)
 
-Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) as a bridge:
+Interactive mode sends to the configured `bridge_url`. The example below uses this repository's `mcp-servers/feishu-bridge`. For an external bridge such as [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code), follow that bridge's documented send/poll contract. Use polling without a message ID only if that contract explicitly supports it.
 
 1. **Send message** to the bridge:
    ```bash
@@ -98,10 +98,13 @@ Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-c
      -d '{"type": "EVENT_TYPE", "title": "TITLE", "body": "BODY", "options": ["approve", "reject", "custom"]}'
    ```
 
-2. **Wait for reply** (with timeout):
+   If the bridge is unreachable, skip polling and go directly to Step 4.
+
+2. **Wait for reply** (with timeout), only after a successful send. The bundled bridge returns `{"ok": true, "message_id": "..."}`. Read that JSON response and set `MESSAGE_ID` to its returned `message_id`. Poll with that ID.
    ```bash
-   curl -s "$BRIDGE_URL/poll?timeout=$TIMEOUT_SECONDS"
+   curl -s "$BRIDGE_URL/poll?message_id=$MESSAGE_ID&timeout=$TIMEOUT_SECONDS"
    ```
+   The bundled bridge rejects a poll without `message_id` with HTTP 400. If `/send` returns an HTTP error, an `error` field, or no nonempty `message_id`, skip polling. Fall back to Step 2 when a webhook is configured. Otherwise return `{"status":"skipped","reason":"bridge_send_failed"}`. Do not interpret a failed send as a user reply or approval.
    Returns: `{"reply": "approve"}` or `{"reply": "reject"}` or `{"reply": "user typed message"}` or `{"timeout": true}`
 
 3. **On timeout**: Fall back to `AUTO_PROCEED` behavior (proceed with default option).
@@ -111,7 +114,7 @@ Interactive mode uses [feishu-claude-code](https://github.com/joewongjc/feishu-c
 ### Step 4: Verify Delivery
 
 - **Push mode**: Check curl exit code. If non-zero, log warning but do NOT block the workflow.
-- **Interactive mode**: If bridge is unreachable, fall back to push mode (if webhook configured) or skip silently.
+- **Interactive mode**: If the bridge is unreachable, fall back to push mode (Step 2) when a webhook is configured. Without a fallback webhook, immediately return `{"status":"skipped","reason":"bridge_unreachable"}` to the calling skill so the workflow can continue.
 
 ## Helper Function (for other skills)
 
@@ -122,7 +125,7 @@ Other skills should use this pattern to send notifications:
 
 Check if `~/.claude/feishu.json` exists and mode is not "off":
 - If **push** mode: send webhook notification with event summary
-- If **interactive** mode: send notification and wait for user reply
+- If **interactive** mode: send notification and wait for a reply only if the send succeeds. Follow Step 4 if the bridge is unreachable.
 - If **off** or file absent: skip entirely (no-op)
 ```
 
