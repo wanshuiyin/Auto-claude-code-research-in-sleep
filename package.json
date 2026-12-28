@@ -24,6 +24,7 @@
     "./client": "./dsh/client.js",
     "./scope-limits": "./dsh/scope-limits.mjs",
     "./codex": "./dsh/codex.mjs",
+    "./reviewer": "./dsh/reviewer.mjs",
     "./cordis.patch.yml": "./dsh/cordis.patch.yml",
     "./checkout.patch.yml": "./dsh/checkout.patch.yml",
     "./package.json": "./package.json"
