@@ -299,7 +299,7 @@ then end the turn.
 
 ### Phase 3: Deep Novelty Verification
 
-For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check:
+For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check. **Reuse a valid pre-pilot novelty receipt** when the core mechanism, primary claim, closest prior work, and method identity are unchanged (re-run only when one of those changed or the receipt is missing):
 
 ```
 /novelty-check "[top idea 1 description]"

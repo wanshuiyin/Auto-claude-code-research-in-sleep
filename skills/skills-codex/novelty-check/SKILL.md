@@ -25,7 +25,7 @@ Check whether a proposed method/idea has already been done in the literature: **
 
 ## Instructions
 
-Given a method description, systematically verify its novelty:
+Given a method description, systematically verify its novelty (when invoked inside `/idea-discovery` after a pre-pilot check on the same idea, **reuse the valid receipt** unless core mechanism, primary claim, closest prior work, or method identity changed):
 
 ### Phase A: Extract Key Claims
 1. Read the user's method description
