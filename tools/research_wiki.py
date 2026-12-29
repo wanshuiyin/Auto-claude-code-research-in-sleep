@@ -231,6 +231,7 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
     # Parses the template-defined ## sections to preserve key fields
     # (problem, constraints, direction) that flat truncation would miss.
     # Deterministic, no LLM.
+    brief_section = ""
     brief_path = root.parent / "RESEARCH_BRIEF.md"
     if brief_path.exists():
         raw = _read_wiki_text(brief_path)
@@ -271,18 +272,21 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             ("Problem", "Problem Statement"),
             ("Constraints", "Constraints"),
             ("Direction", "What I'm Looking For"),
+            ("Research Taste", "Research Taste"),
             ("Background", "Background"),
             ("Non-goals", "Non-Goals"),
             ("Domain Knowledge", "Domain Knowledge"),
             ("Existing Results", "Existing Results (if any)"),
         ]:
             text = _section(heading)
+            if not text and label == "Research Taste":
+                text = _section("研究品味")
             if text:
                 parts.append(f"**{label}**\n\n{text}")
 
         if parts:
             brief = "\n\n".join(parts)
-            sections.append(f"## Project Direction\n{brief}\n")
+            brief_section = f"## Project Direction\n{brief}\n"
         else:
             # Fallback: the brief uses none of the template's known headings
             # (custom template, or a free-form brief). Don't silently drop the
@@ -290,7 +294,7 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             # /idea-creator still gets *some* project context.
             flat = raw.strip()[:600]
             if flat:
-                sections.append(f"## Project Direction\n{flat}\n")
+                brief_section = f"## Project Direction\n{flat}\n"
 
     # 2. Gap map (1200 chars)
     gap_path = root / "gap_map.md"
@@ -386,8 +390,25 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             chains_text = "\n".join(chains)[:900]
             sections.append(f"## Recent Relationships ({len(edges)} total)\n{chains_text}\n")
 
-    # Assemble
-    pack = "# Research Wiki Query Pack\n\n_Auto-generated. Do not edit._\n\n"
+    # Assemble — reserve budget for downstream wiki sections (gaps, failed ideas,
+    # papers, relationships) so a long RESEARCH_BRIEF.md never crowds them out.
+    header = "# Research Wiki Query Pack\n\n_Auto-generated. Do not edit._\n\n"
+    downstream_len = sum(len(s) for s in sections)
+    if brief_section:
+        reserve = min(3800, downstream_len)
+        brief_cap = max(0, max_chars - len(header) - reserve - 20)
+        if len(brief_section) > brief_cap and brief_cap > 100:
+            chunk = brief_section[:brief_cap]
+            last_nl = chunk.rfind("\n")
+            if last_nl > brief_cap // 2:
+                chunk = chunk[:last_nl]
+            brief_section = chunk + "\n...(brief truncated to preserve wiki context)\n"
+        elif brief_cap <= 100 and downstream_len > 0:
+            brief_section = ""
+        if brief_section:
+            sections.insert(0, brief_section)
+
+    pack = header
     for s in sections:
         if len(pack) + len(s) <= max_chars:
             pack += s
