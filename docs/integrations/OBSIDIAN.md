@@ -30,6 +30,18 @@ cp -r obsidian-skills/.claude /path/to/your/vault/
 - 📝 Read your processed summaries and insights (more valuable than raw papers)
 - 🔗 Follow wikilinks to discover related notes
 
+## Browse the Research Wiki
+
+Use [Open folder as vault](https://obsidian.md/help/vault) to open the project's `research-wiki/` folder in Obsidian. In `index.md`, click a paper, idea, experiment, or claim ID to open its note. These ordinary [Markdown links](https://obsidian.md/help/links) work without an MCP server. When naming notes yourself, avoid characters such as `#` that can interfere with Obsidian links.
+
+Keep your own observations in a separate note such as `reading-notes.md` at the vault root. Copy a paper's link from the index into that note. Rebuilding `index.md` replaces edits to the index itself and leaves your separate note intact.
+
+To add links to an older index, run this from the ARIS repository with your wiki's path.
+
+```bash
+python3 tools/research_wiki.py rebuild_index "/path/to/project/research-wiki"
+```
+
 ## Fallback: no Obsidian
 
 Without Obsidian configured, `/research-lit` automatically skips it and works as before. No errors, no warnings.

@@ -30,6 +30,18 @@ cp -r obsidian-skills/.claude /path/to/your/vault/
 - 📝 读取你的加工后总结和洞察（比原始论文更有价值）
 - 🔗 沿 wikilinks 发现相关笔记
 
+## 在 Obsidian 中浏览 Research Wiki
+
+在 Obsidian 中选择[打开本地仓库](https://obsidian.md/help/vault)，选中项目的 `research-wiki/` 目录。打开 `index.md`，点击论文、想法、实验或主张的 ID 即可进入对应笔记。这些都是普通的 [Markdown 链接](https://obsidian.md/help/links)，无需配置 MCP 服务。自行命名笔记时，请避开 `#` 等可能影响 Obsidian 链接的字符。
+
+把自己的阅读心得写在仓库根目录的独立笔记里，例如 `reading-notes.md`，再把索引中对应论文的链接复制进去。重建 `index.md` 时会覆盖直接写在索引里的内容，独立笔记会保留。
+
+要给旧索引补上链接，请在 ARIS 仓库目录下运行以下命令，把路径换成实际的 Wiki 目录。
+
+```bash
+python3 tools/research_wiki.py rebuild_index "/path/to/project/research-wiki"
+```
+
 ## 不用 Obsidian？
 
 没配置时 `/research-lit` 自动跳过，照常工作。无报错无警告。
