@@ -224,6 +224,9 @@ def validate_spec(spec: dict) -> list:
         if not nid:
             issues.append(f"CRITICAL: node[{i}] missing 'id'")
             continue
+        if isinstance(nid, bool) or not isinstance(nid, (str, int, float)):
+            issues.append(f"CRITICAL: node[{i}] 'id' must be a scalar string or number, got {type(nid).__name__}")
+            continue
         if nid in node_ids:
             issues.append(f"CRITICAL: duplicate node id '{nid}'")
         node_ids.add(nid)
@@ -251,13 +254,16 @@ def validate_spec(spec: dict) -> list:
         src, dst = edge.get("from"), edge.get("to")
         if not src or not dst:
             issues.append(f"CRITICAL: edge[{i}] missing 'from' or 'to'")
+        elif (isinstance(src, bool) or not isinstance(src, (str, int, float))
+              or isinstance(dst, bool) or not isinstance(dst, (str, int, float))):
+            issues.append(f"CRITICAL: edge[{i}] 'from'/'to' must be scalar ids")
         else:
             if src not in node_ids:
                 issues.append(f"CRITICAL: edge[{i}] 'from' references unknown node '{src}'")
             if dst not in node_ids:
                 issues.append(f"CRITICAL: edge[{i}] 'to' references unknown node '{dst}'")
         style = edge.get("style", "solid")
-        if style not in ALLOWED_STYLES:
+        if not isinstance(style, str) or style not in ALLOWED_STYLES:
             issues.append(f"WARN: edge[{i}] unknown style '{style}', will use 'solid'")
 
     for i, group in enumerate(spec.get("groups", [])):
@@ -269,11 +275,15 @@ def validate_spec(spec: dict) -> list:
             issues.append(f"WARN: group[{i}] node_ids must be a list")
             continue
         for nid in node_ids_list:
-            if nid not in node_ids:
+            if isinstance(nid, bool) or not isinstance(nid, (str, int, float)):
+                issues.append(f"CRITICAL: group[{i}] node_ids entry must be a scalar id")
+            elif nid not in node_ids:
                 issues.append(f"WARN: group[{i}] references unknown node '{nid}'")
 
     # Edge numeric validation
     for i, edge in enumerate(spec.get("edges", [])):
+        if not isinstance(edge, dict):
+            continue
         for field in ("thickness",):
             val = edge.get(field)
             if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
@@ -281,6 +291,8 @@ def validate_spec(spec: dict) -> list:
 
     # Group numeric validation
     for i, group in enumerate(spec.get("groups", [])):
+        if not isinstance(group, dict):
+            continue
         val = group.get("padding")
         if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
             issues.append(f"WARN: group[{i}] padding must be a number")
@@ -291,7 +303,7 @@ def validate_spec(spec: dict) -> list:
             issues.append(f"CRITICAL: labels[{i}] must be a dict")
             continue
         anchor = label.get("anchor")
-        if anchor and anchor not in ALLOWED_ANCHORS:
+        if anchor and (not isinstance(anchor, str) or anchor not in ALLOWED_ANCHORS):
             issues.append(f"WARN: label[{i}] unknown anchor '{anchor}', will use 'middle'")
         for field in ("x", "y", "font_size"):
             val = label.get(field)
