@@ -1836,6 +1836,27 @@ def test_only_a_read_only_recheck_can_be_upload_ready_and_status_tracks_the_byte
     assert st["state"] == "stale" and st["changed"] == ["main.tex"] and not st["upload_ready"]
 
 
+def test_a_clean_same_family_recheck_is_provisional_and_status_refuses_upload(tmp_path, monkeypatch, capsys):
+    paper, sj, _ = _scan_for_finalize(tmp_path, monkeypatch, ["A plain sentence."])
+    rc, art = _finalize(tmp_path, paper, sj, _review(), reviewer="claude-opus-5-5", executor="claude-opus-5-5",
+                        extra=["--run-mode", "recheck"])
+    assert (rc, art["verdict"], art["review_independence"], art["acceptance_status"]) == (
+        0, "PASS", "same-family", "provisional")
+    assert art["details"]["upload_ready"] is False
+    # status re-reads the acceptance itself: an artifact that still says
+    # upload_ready (an older writer) cannot clear a provisional review
+    art_path = paper / "PAPER_HYGIENE_AUDIT.json"
+    forged = json.loads(art_path.read_text(encoding="utf-8"))
+    forged["details"]["upload_ready"] = True
+    art_path.write_text(json.dumps(forged), encoding="utf-8")
+    capsys.readouterr()
+    assert t.main(["status", "--paper-dir", str(paper), "--pdf", str(paper / "main.pdf")]) == 1
+    st = json.loads(capsys.readouterr().out)
+    assert (st["state"], st["review_independence"], st["acceptance_status"], st["upload_ready"]) == (
+        "current", "same-family", "provisional", False)
+    assert "provisional" in st["advice"] and "cross-family" in st["advice"]
+
+
 # ─── detector precision (generic false-positive classes) ─────────────────────
 
 @pytest.mark.parametrize("text", [

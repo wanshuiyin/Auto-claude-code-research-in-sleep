@@ -46,7 +46,7 @@ Exit codes (scan and finalize):
   1  FAIL — at least one blocking finding
   2  BLOCKED, ERROR, or a usage error — no trustworthy verdict
 The JSON is written on every path, including BLOCKED and ERROR.
-`status` exits 0 when the artifact is current and upload_ready, else 1.
+`status` exits 0 when the artifact is current, accepted, and upload_ready, else 1.
 
 PDF backends (graceful degradation; the `backends` field records what ran):
   page text + block geometry   PyMuPDF  >  poppler (pdftotext -bbox-layout)
@@ -7573,10 +7573,16 @@ def render_md(doc: Dict[str, Any], final: bool = False) -> str:
     if doc.get("summary"):
         lines.append("**Summary**: %s" % doc["summary"])
     if final:
-        lines.append("**Upload-ready**: %s" % (
-            "yes — a read-only recheck of these exact bytes" if det.get("upload_ready") else
-            "no — %s" % ("run `— recheck` on the final PDF and archive before upload" if det.get("recheck_required")
-                         else "resolve the findings below, then run `— recheck` again")))
+        if det.get("upload_ready"):
+            upload = "yes — a read-only recheck of these exact bytes"
+        elif doc.get("acceptance_status") != "accepted":
+            upload = ("no — the review is provisional (%s); run `— recheck` with a cross-family reviewer"
+                      % (doc.get("review_independence") or "unknown independence"))
+        elif det.get("recheck_required"):
+            upload = "no — run `— recheck` on the final PDF and archive before upload"
+        else:
+            upload = "no — resolve the findings below, then run `— recheck` again"
+        lines.append("**Upload-ready**: %s" % upload)
     rs = det.get("reasons") or doc.get("reasons") or []
     if len(rs) > 1:
         lines.append("**All reasons**: %s" % ", ".join("`%s`" % r for r in rs))
@@ -9179,9 +9185,11 @@ def run_finalize(a: Any) -> Tuple[Dict[str, Any], int]:
     else:
         artifact["agent_id"] = a.agent_id or DETERMINISTIC_REVIEWER
     # Only a read-only recheck of the final bytes can say "upload these": an
-    # audit or fix-round PASS describes a build that may still change. A
+    # audit or fix-round PASS describes a build that may still change, and a
+    # provisional (same-family or unrecognized) review never clears upload. A
     # confirmed leak is never "advisory only" (reason confirmed_leaks).
-    upload_ready = run_mode == "recheck" and (verdict == "PASS" or (verdict, reason) == ("WARN", "advisory_only"))
+    upload_ready = (acceptance == "accepted" and run_mode == "recheck"
+                    and (verdict == "PASS" or (verdict, reason) == ("WARN", "advisory_only")))
     undo: List[Dict[str, Any]] = []
     if run_mode == "fix" and work_dir and a.fix_round:
         undo = undo_suspects(findings, applied, a.fix_round, page_texts)
@@ -15149,8 +15157,9 @@ def run_restore(a: Any) -> Tuple[Dict[str, Any], int]:
 
 def run_status(a: Any) -> Tuple[Dict[str, Any], int]:
     """Does an existing PAPER_HYGIENE_AUDIT.json still describe the current
-    bytes, and was it a read-only recheck that cleared them for upload? Exit 0
-    only when it is current and upload_ready; 1 otherwise."""
+    bytes, and was it a read-only recheck with an accepted review that cleared
+    them for upload? Exit 0 only when it is current, accepted, and
+    upload_ready; 1 otherwise."""
     paper_dir = os.path.abspath(a.paper_dir)
     art_path = a.artifact or os.path.join(paper_dir, "PAPER_HYGIENE_AUDIT.json")
     try:
@@ -15171,9 +15180,12 @@ def run_status(a: Any) -> Tuple[Dict[str, Any], int]:
     for p in list(a.pdf or []) + list(a.supp or []):
         if not os.path.isfile(p) or _sha256_file(p) not in audited:
             not_audited.append(_display_path(p, paper_dir))
+    acceptance = art.get("acceptance_status")
     current = not (changed or missing or not_audited)
-    ready = bool(current and det.get("upload_ready"))
-    reasons = det.get("reasons") or [art.get("reason_code")]
+    ready = bool(current and det.get("upload_ready") and acceptance == "accepted")
+    reasons = list(det.get("reasons") or [art.get("reason_code")])
+    if acceptance != "accepted" and "provisional_review" not in reasons:
+        reasons.append("provisional_review")
     audited_supp = [s.get("path") for s in det.get("supplements") or [] if s.get("path")]
     if ready:
         advice = "upload the audited bytes"
@@ -15181,6 +15193,9 @@ def run_status(a: Any) -> Tuple[Dict[str, Any], int]:
         advice = "inputs changed since the audit: re-run /paper-hygiene-audit — recheck on the final files"
         if not_audited and audited_supp and a.supp:
             advice += "; the audited archive is %s — upload that one, not an earlier pack" % ", ".join(audited_supp)
+    elif acceptance != "accepted":
+        advice = ("the review is provisional (%s): re-run the recheck with a cross-family reviewer before upload"
+                  % (art.get("review_independence") or "unknown independence"))
     elif det.get("recheck_required"):
         advice = "this was a %s run: re-run with — recheck on the final PDF and archive" % det.get("run_mode")
     else:
@@ -15190,6 +15205,7 @@ def run_status(a: Any) -> Tuple[Dict[str, Any], int]:
     doc = {"tool": TOOL, "command": "status", "artifact": _display_path(art_path, paper_dir),
            "verdict": art.get("verdict"), "reason_code": art.get("reason_code"), "reasons": reasons,
            "run_mode": det.get("run_mode"),
+           "review_independence": art.get("review_independence"), "acceptance_status": acceptance,
            "generated_at": art.get("generated_at"), "state": "current" if current else "stale",
            "changed": changed, "missing": missing, "not_audited": not_audited, "audited_supplements": audited_supp,
            "upload_ready": ready, "advice": advice}
@@ -15198,6 +15214,7 @@ def run_status(a: Any) -> Tuple[Dict[str, Any], int]:
 
 # What the person does next, per reason (status advice names every reason).
 _STATUS_ADVICE = {
+    "provisional_review": "re-run the recheck with a cross-family reviewer; a provisional review never clears upload",
     "identity_list_missing": "create .aris/paper-hygiene/anon-names.txt yourself (the executor never writes it)",
     "confirmed_leaks": "fix the reviewer-confirmed leaks that are still WARN (see FIX_PLAN.md)",
     "fix_regression": "undo the fix-loop edits the report lists (regressions, edits outside the whitelist), or "
