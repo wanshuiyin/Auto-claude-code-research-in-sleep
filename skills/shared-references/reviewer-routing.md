@@ -788,7 +788,7 @@ The profile name is the router-selected opposite-family profile (`aris-reviewer-
 
 1. **Each round is a fresh `copilot --agent` call** with the same profile.
 2. **Reviewer memory is carried via one canonical written artifact** (`review-stage/REVIEWER_MEMORY.md`), passed as context in each round's prompt. The reviewer writes to this artifact at the end of each round.
-3. The executor appends the reviewer's raw response to `review-stage/REVIEWER_MEMORY.md`, then includes that same artifact in the next round's prompt. There is no project-root fallback.
+3. The executor appends the round's unresolved-concerns memory update and trace pointer to `review-stage/REVIEWER_MEMORY.md` — keeping verbatim raw responses in `.aris/traces/` when `trace: full`, or inline in `REVIEWER_MEMORY.md` when `trace: meta|off` — then includes `REVIEWER_MEMORY.md` in the next round's prompt. There is no project-root fallback.
 
 **Pattern for round 2+:**
 

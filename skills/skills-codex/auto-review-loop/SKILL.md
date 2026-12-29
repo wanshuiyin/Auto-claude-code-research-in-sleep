@@ -40,7 +40,7 @@ Check completion and primary-file coverage on every call. Missing tools or
 unreadable required evidence gives `REVIEW_UNAVAILABLE`, never self-review.
 Forward invocation reviewer/model/effort directives to child review skills.
 
-Maintain `review-stage/REVIEWER_MEMORY.md` as a compact reviewer-owned unresolved-concerns index + trace pointers in all difficulty modes (raw verbatim responses are archived in `.aris/traces/`). When `trace: off`, keep verbatim responses in `REVIEWER_MEMORY.md` so nothing is lost.
+Maintain `review-stage/REVIEWER_MEMORY.md` as a compact reviewer-owned unresolved-concerns index + trace pointers in all difficulty modes (raw verbatim responses are archived in `.aris/traces/` when `trace: full`). When `trace: meta` or `trace: off` (no `.response.md` written), keep verbatim responses inline in `REVIEWER_MEMORY.md` so nothing is lost.
 
 - Before each reviewer call, prepend `REVIEWER_MEMORY.md` under `## Your Reviewer Memory (compact index — raw responses in .aris/traces/)`.
 - Tell the reviewer to check whether prior suspicions were genuinely addressed or merely sidestepped.
@@ -241,9 +241,9 @@ Rules:
 - Append each round; never delete prior rounds.
 - If the reviewer response includes a `Memory update` section, copy it verbatim.
 - If the score REGRESSES round-to-round, don't just write a new memory line:
-  diff the two rounds' raw `.response.md` files in `.aris/traces/` first and
+  diff the two rounds' raw `.response.md` files in `.aris/traces/` first when `trace: full` (or the inline verbatim sections in `REVIEWER_MEMORY.md` when `trace: meta|off`) and
   find the exact criterion that flipped (see `shared-references/review-tracing.md`
-  § *Debugging With Traces*). The memory file is a summary; the trace is evidence.
+  § *Debugging With Traces*). The memory index is a summary; the verbatim response is evidence.
 - This file is passed back to the reviewer in the next round's Phase A.
 
 #### Phase B.5.1: Stop-Evaluation Gate

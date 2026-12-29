@@ -286,10 +286,12 @@ quality/novelty narrowing.
 
 Run the steps in this order so the cheap reviewer triage gates the expensive per-idea novelty search (matching the Claude mainline):
 
-1. **Triage & ranking (devil's advocate) — ranks ALL candidates first.** Use GPT-6-Astra via `send_input` (same agent):
+1. **Triage & ranking (devil's advocate) — ranks ALL candidates first.** Spawn a **fresh** reviewer agent via `spawn_agent` (do NOT reuse a Phase-2 generator thread; save its returned ID for any Phase-4 follow-up):
    ```text
-   send_input:
-     target: [saved reviewer id from the earlier idea review]
+   spawn_agent:
+     model: REVIEWER_MODEL
+     reasoning_effort: xhigh
+     fork_turns: "none"
      message: |
        Here is the full annotated candidate set (deduped, budget-feasible):
        [paste surviving candidates with prior_work / so_what notes]

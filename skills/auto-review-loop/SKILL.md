@@ -566,16 +566,16 @@ After parsing the assessment, append to the canonical memory artifact at `review
 ```
 
 **Rules**:
-- **Raw verbatim responses live in `.aris/traces/`** (never summarized or deleted). `REVIEWER_MEMORY.md` holds the append-only reviewer-owned `Memory Update` and unresolved-concern index with trace pointers, so repeated rounds don't re-paste full multi-round transcripts every turn.
-- If tracing is disabled (`trace: off`), keep the verbatim response inside `REVIEWER_MEMORY.md` so no reviewer feedback is lost.
+- **Raw verbatim responses live in `.aris/traces/`** when `trace: full` (never summarized or deleted). `REVIEWER_MEMORY.md` holds the append-only reviewer-owned `Memory Update` and unresolved-concern index with trace pointers, so repeated rounds don't re-paste full multi-round transcripts every turn.
+- When `trace: meta` or `trace: off` (no `.response.md` file is written), keep the **verbatim raw reviewer response** inline inside `REVIEWER_MEMORY.md` alongside the index so no reviewer feedback is lost.
 - The executor must never summarize away, filter, or drop an unresolved objection from the index.
-- Each round's append must be the reviewer's own words — if the reviewer's response includes a "Memory update" section, copy it verbatim as a `## Round N — Memory Update` subsection after the raw response.
+- Each round's append must be the reviewer's own words — if the reviewer's response includes a "Memory update" section, copy it verbatim as a `## Round N — Memory Update` subsection.
 - This file is passed back to the reviewer in the next round's Phase A — it is the reviewer's persistent memory.
 - **Record the file's SHA-256 hash before each reviewer call** and pass it to `save_trace.sh` via `--memory-hash`. Hash the memory as supplied to the call (pre-call artifact), not the post-append version, so the trace proves which memory was in play for that invocation.
 - **If the score REGRESSES round-to-round**, don't just write a new memory line:
-  diff the two rounds' raw `.response.md` files in `.aris/traces/` first and find
+  diff the two rounds' raw `.response.md` files in `.aris/traces/` first when `trace: full` (or the verbatim sections inline in `REVIEWER_MEMORY.md` when `trace: meta|off`) and find
   the exact criterion that flipped (see `shared-references/review-tracing.md`
-  § *Debugging With Traces*). The memory file is a summary; the trace is evidence.
+  § *Debugging With Traces*). The memory index is a summary; the verbatim response is evidence.
 
 #### Phase B.5.1: Stop-Evaluation Gate
 
