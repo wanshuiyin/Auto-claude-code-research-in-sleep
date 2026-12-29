@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -90,8 +91,22 @@ def read_message() -> Optional[Dict[str, Any]]:
 
 # ─── thread memory: what each thread was created with ────────────────────────
 
+THREAD_ID_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$")
+
+
+def validate_thread_id(thread_id: Any) -> str:
+    if not isinstance(thread_id, str) or not THREAD_ID_RE.fullmatch(thread_id):
+        raise ValueError("threadId must be 1-128 characters starting with an alphanumeric character and containing only letters, digits, '_' or '-'")
+    return thread_id
+
+
 def thread_file(thread_id: str) -> Path:
-    return THREADS_DIR / (thread_id + ".json")
+    safe_id = validate_thread_id(thread_id)
+    threads_root = THREADS_DIR.resolve()
+    candidate = (threads_root / f"{safe_id}.json").resolve()
+    if candidate.parent != threads_root:
+        raise ValueError("threadId resolves outside THREADS_DIR")
+    return candidate
 
 
 def recall_thread(thread_id: str) -> Dict[str, Any]:
@@ -107,12 +122,13 @@ def remember_thread(thread_id: str, opts: Dict[str, Any]) -> None:
     # one file per thread, written once by the server that created it — two
     # host sessions running their own bridge never touch the same file
     try:
+        target = thread_file(thread_id)
         THREADS_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = thread_file(thread_id + ".tmp")
+        tmp = target.with_suffix(".tmp.json")
         with tmp.open("w", encoding="utf-8") as fh:
             json.dump(opts, fh)
-        tmp.replace(thread_file(thread_id))
-    except OSError:
+        tmp.replace(target)
+    except (OSError, ValueError):
         pass
 
 
@@ -145,8 +161,8 @@ def config_flags(config: Optional[Dict[str, Any]], prefix: str = "") -> List[str
 
 def build_argv(args: Dict[str, Any], resume_thread: Optional[str] = None) -> List[str]:
     argv = [CODEX_BIN, "exec"]
-    if resume_thread:
-        argv += ["resume", resume_thread]
+    if resume_thread is not None:
+        argv += ["resume", validate_thread_id(resume_thread)]
     argv += ["--skip-git-repo-check", "--json"]
     if resume_thread:
         # `resume` has no --sandbox/--cd; the sandbox comes back through config
@@ -418,8 +434,12 @@ def handle_call(request: Dict[str, Any], inbox: "queue.Queue[Dict[str, Any]]",
         thread_id = args.get("threadId") or args.get("conversationId")
         if not thread_id:
             return error_response(request_id, -32602, "threadId is required")
-        remembered = recall_thread(thread_id)
-        argv = build_argv(remembered, resume_thread=thread_id)
+        try:
+            thread_id = validate_thread_id(thread_id)
+            remembered = recall_thread(thread_id)
+            argv = build_argv(remembered, resume_thread=thread_id)
+        except ValueError as exc:
+            return error_response(request_id, -32602, str(exc))
         outcome = run_codex(argv, prompt, request_id, progress_token, inbox, deferred,
                             cwd=remembered.get("cwd"))
         if not outcome.error and outcome.thread_id != thread_id:

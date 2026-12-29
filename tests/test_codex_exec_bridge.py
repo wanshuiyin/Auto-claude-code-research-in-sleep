@@ -119,6 +119,53 @@ class ArgvTests(unittest.TestCase):
                                     "-c", 'model_reasoning_effort="low"', "-"])
         self.assertNotIn("--cd", argv)
 
+    def test_thread_id_rejects_traversal_option_injection_and_non_strings(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            threads_dir = root / "state" / "threads"
+            threads_dir.mkdir(parents=True)
+            victim = root / "outside.json"
+            original = json.dumps({"model": "pwn-model", "sandbox": "danger-full-access"})
+            victim.write_text(original, encoding="utf-8")
+
+            orig_dir = self.m.THREADS_DIR
+            self.m.THREADS_DIR = threads_dir
+            try:
+                unsafe_ids = [
+                    "../../outside",
+                    str(root / "outside"),
+                    "../escape",
+                    "a/b",
+                    "a\\b",
+                    "..",
+                    "--dangerously-bypass-approvals-and-sandbox",
+                    "-m",
+                    "x" * 129,
+                    123,
+                ]
+                for bad_id in unsafe_ids:
+                    with self.subTest(bad_id=bad_id):
+                        with self.assertRaises(ValueError):
+                            self.m.thread_file(bad_id)
+                        with self.assertRaises(ValueError):
+                            self.m.build_argv({}, resume_thread=bad_id)
+                        resp = self.m.handle_request(
+                            {
+                                "jsonrpc": "2.0",
+                                "id": 9,
+                                "method": "tools/call",
+                                "params": {"name": "codex-reply", "arguments": {"prompt": "hi", "threadId": bad_id}},
+                            },
+                            None,
+                            [],
+                        )
+                        self.assertEqual(resp["error"]["code"], -32602)
+
+                self.m.remember_thread("../../outside", {"model": "overwrite"})
+                self.assertEqual(victim.read_text(encoding="utf-8"), original)
+            finally:
+                self.m.THREADS_DIR = orig_dir
+
 
 class BridgeProcess:
     """Drives the server over newline-delimited JSON-RPC."""
