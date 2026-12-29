@@ -144,6 +144,7 @@ Before searching online, check if the user already has relevant papers locally:
 > Then continue to Step 1.
 
 ### Step 1: Search (external)
+- Note any official or reproducible baseline code repositories alongside key papers (prefer official implementation, task match, eval protocol, and reproducibility — never GitHub stars alone). Do not invent file paths for remote-only URLs.
 - Use WebSearch to find recent papers on the topic
 - Check arXiv, Semantic Scholar, Google Scholar
 - Focus on papers from last 2 years unless studying foundational work
