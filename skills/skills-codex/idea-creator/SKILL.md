@@ -182,6 +182,8 @@ the Phase 2 generator IDs and never use a leaf for Phase 4 ranking.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
+When `BASE_REPO` is available, read the task-relevant execution chain before brainstorming and prefer interventions in order: **config/eval fix → reuse existing module → minimal patch → new implementation only for verified gaps**. Use `query_pack.md` failure notes conditionally (same-condition vs. changed-condition retry), and treat `Research Taste` strictly as ranking/simplicity guidance — never weakening evidence checks, baseline fairness, or novelty facts.
+
 Use a secondary Codex generation agent for divergent thinking (this is not the reviewer slot):
 
 ```
@@ -360,6 +362,8 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 - **Minimum experiment**: [concrete description]
 - **Expected outcome**: [what success/failure looks like]
 - **Novelty**: X/10 — closest work: [paper]
+- **Necessity & Insight**: [why simpler baseline/config fails; what we learn regardless of win/loss]
+- **Existing implementation → change** *(when `BASE_REPO` exists)*: [verified module/path | research gap | proposed change | discriminating experiment]
 - **Feasibility**: [compute, data, implementation estimates]
 - **Risk**: LOW/MEDIUM/HIGH
 - **Contribution type**: empirical / method / theory / diagnostic
