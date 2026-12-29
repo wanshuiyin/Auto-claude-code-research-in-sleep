@@ -40,9 +40,9 @@ Check completion and primary-file coverage on every call. Missing tools or
 unreadable required evidence gives `REVIEW_UNAVAILABLE`, never self-review.
 Forward invocation reviewer/model/effort directives to child review skills.
 
-Maintain `review-stage/REVIEWER_MEMORY.md` in all difficulty modes. Phase B.5 appends the reviewer's raw response and memory update regardless of `REVIEWER_DIFFICULTY`.
+Maintain `review-stage/REVIEWER_MEMORY.md` as a compact reviewer-owned unresolved-concerns index + trace pointers in all difficulty modes (raw verbatim responses are archived in `.aris/traces/`). When `trace: off`, keep verbatim responses in `REVIEWER_MEMORY.md` so nothing is lost.
 
-- Before each reviewer call, prepend the full `REVIEWER_MEMORY.md` contents under `## Your Reviewer Memory (persistent across rounds)`.
+- Before each reviewer call, prepend `REVIEWER_MEMORY.md` under `## Your Reviewer Memory (compact index — raw responses in .aris/traces/)`.
 - Tell the reviewer to check whether prior suspicions were genuinely addressed or merely sidestepped.
 - Require a `Memory update` section in the reviewer response.
 - After Phase B, copy the `Memory update` into `REVIEWER_MEMORY.md` before writing `REVIEW_STATE.json`.
@@ -221,7 +221,7 @@ If this is round 2+, use the saved route's continuation tool (`send_input` for n
 
 ##### Hard — Codex Review + Reviewer Memory
 
-Use the same selected reviewer route as medium, but prepend the full `review-stage/REVIEWER_MEMORY.md` contents under `## Your Reviewer Memory (persistent across rounds)` and require a `Memory update` section in the reviewer response.
+Use the same selected reviewer route as medium, but prepend the compact `review-stage/REVIEWER_MEMORY.md` unresolved-concerns index (with `.aris/traces/` pointers) under `## Your Reviewer Memory` and require a `Memory update` section in the reviewer response.
 
 ##### Nightmare — Independent Repository Review
 

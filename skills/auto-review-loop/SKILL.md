@@ -479,8 +479,9 @@ mcp__codex__codex:
   prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
-    ## Your Reviewer Memory (persistent across rounds)
-    [Paste full contents of review-stage/REVIEWER_MEMORY.md here]
+    ## Your Reviewer Memory (compact index — raw responses live in `.aris/traces/`)
+    [Paste review-stage/REVIEWER_MEMORY.md unresolved-concerns index + trace pointers here;
+     read the linked raw `.response.md` trace files for full verbatim history.]
 
     IMPORTANT: You have memory from prior rounds. Check whether your
     previous suspicions were genuinely addressed or merely sidestepped.
@@ -539,7 +540,7 @@ You are an adversarial senior ML reviewer (NeurIPS/ICML level).
 This is Round N/MAX_ROUNDS of an autonomous review loop.
 
 ## Your Reviewer Memory (persistent across rounds)
-[Paste full contents of review-stage/REVIEWER_MEMORY.md]
+[Paste review-stage/REVIEWER_MEMORY.md unresolved-concerns index + trace pointers; read raw `.response.md` traces for full verbatim history]
 
 ## Instructions
 You have FULL READ ACCESS to this repository. The author (the executor model) does NOT
@@ -606,27 +607,20 @@ Then extract structured fields:
 After parsing the assessment, append to the canonical memory artifact at `review-stage/REVIEWER_MEMORY.md`. Both Copilot backends depend on this file for round-to-round continuity (each native subagent or compatibility subprocess is fresh), so the update runs regardless of `REVIEWER_DIFFICULTY`. No project-root fallback is permitted; create `review-stage/` before the first append:
 
 ```markdown
-# Reviewer Memory
+# Reviewer Memory (Unresolved Concerns & Trace Index)
 
-## Round 1 — Score: X/10
+> Verbatim raw reviewer responses are archived in `.aris/traces/<skill>/<run>/NNN-*.response.md`.
+> This index tracks reviewer-owned unresolved concerns and pointers — the executor never
+> filters or drops a reviewer objection. Cold audits read raw trace files first.
 
-### Raw Reviewer Response (verbatim)
-[Paste the COMPLETE raw reviewer response here — never summarized or curated by the executor.]
-
-### Memory Update
-[Reviewer's own memory update section, if provided — verbatim.]
-- **Suspicion**: [what the reviewer flagged]
+## Round 1 — Score: X/10 · Trace: `.aris/traces/.../001-round-1.response.md`
+- **Suspicion**: [reviewer's own words]
 - **Unresolved**: [concerns not yet addressed]
-- **Patterns**: [recurring issues the reviewer noticed]
+- **Patterns**: [recurring issues]
 
 ---
 
-## Round 2 — Score: X/10
-
-### Raw Reviewer Response (verbatim)
-[Paste the COMPLETE raw reviewer response here.]
-
-### Memory Update
+## Round 2 — Score: X/10 · Trace: `.aris/traces/.../002-round-2.response.md`
 - **Previous suspicions addressed?**: [yes/no for each, with reviewer's judgment]
 - **New suspicions**: [...]
 - **Unresolved**: [carried forward + new]
@@ -635,7 +629,9 @@ After parsing the assessment, append to the canonical memory artifact at `review
 ```
 
 **Rules**:
-- **Append-only — never delete, never truncate.** The file is a reviewer-owned audit trail. The executor must never summarize, curate, or edit prior rounds' content. Append the reviewer's full raw response for this round verbatim, then append a memory update section if the reviewer provided one.
+- **Raw verbatim responses live in `.aris/traces/`** (never summarized or deleted). `REVIEWER_MEMORY.md` holds the append-only reviewer-owned `Memory Update` and unresolved-concern index with trace pointers, so repeated rounds don't re-paste full multi-round transcripts every turn.
+- If tracing is disabled (`trace: off`), keep the verbatim response inside `REVIEWER_MEMORY.md` so no reviewer feedback is lost.
+- The executor must never summarize away, filter, or drop an unresolved objection from the index.
 - Each round's append must be the reviewer's own words — if the reviewer's response includes a "Memory update" section, copy it verbatim as a `## Round N — Memory Update` subsection after the raw response.
 - This file is passed back to the reviewer in the next round's Phase A — it is the reviewer's persistent memory.
 - **Record the file's SHA-256 hash before each reviewer call** and pass it to `save_trace.sh` via `--memory-hash`. Hash the memory as supplied to the call (pre-call artifact), not the post-append version, so the trace proves which memory was in play for that invocation.

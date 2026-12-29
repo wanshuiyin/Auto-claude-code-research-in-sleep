@@ -436,7 +436,7 @@ Per-call fields:
   native may record `rubber-duck`; `null` for other backends.
 - `native_evidence_id` / `native_evidence_path`: present only on validated
   `copilot-native` traces.
-- `memory_hash`: SHA-256 of `review-stage/REVIEWER_MEMORY.md` at trace time; `null` when no memory file exists.
+- `memory_hash`: SHA-256 of `review-stage/REVIEWER_MEMORY.md` at trace time; `null` when no memory file exists. Keep verbatim raw responses in `.aris/traces/` and use `REVIEWER_MEMORY.md` as the compact reviewer-owned unresolved-concerns index with trace pointers (cold audits read raw trace files first).
 
 ## Configuration
 

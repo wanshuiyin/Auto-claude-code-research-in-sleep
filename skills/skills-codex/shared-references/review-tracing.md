@@ -95,6 +95,8 @@ experiment or submission gate. A deterministic verifier can accept only the
 properties it actually checks; it cannot impersonate a semantic model review.
 Existing partial overlays do not automatically confer acceptance.
 
+Keep verbatim raw reviewer responses in `.aris/traces/` and use `review-stage/REVIEWER_MEMORY.md` as the compact reviewer-owned unresolved-concerns index with trace pointers (the author never filters objections; cold audits read raw trace files first). When `trace: off`, keep verbatim responses in `REVIEWER_MEMORY.md`.
+
 ## Trace Directory
 
 ```text
