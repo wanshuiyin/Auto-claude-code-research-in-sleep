@@ -244,7 +244,7 @@ def validate_spec(spec: dict) -> list:
             elif val is not None and val <= 0:
                 issues.append(f"CRITICAL: node '{nid}' {dim} must be positive ({val})")
         shape = node.get("shape", "rounded")
-        if shape not in ALLOWED_SHAPES:
+        if not isinstance(shape, str) or shape not in ALLOWED_SHAPES:
             issues.append(f"WARN: node '{nid}' unknown shape '{shape}', will use 'rounded'")
 
     for i, edge in enumerate(spec.get("edges", [])):
@@ -338,6 +338,8 @@ def validate_spec(spec: dict) -> list:
             bx, by = b.get("x", 0), b.get("y", 0)
             aw, ah = _effective_bounds(a)
             bw, bh = _effective_bounds(b)
+            if not all(not isinstance(v, bool) and isinstance(v, (int, float)) for v in (ax, ay, bx, by, aw, ah, bw, bh)):
+                continue
             if (abs(ax - bx) < (aw + bw) / 2 - 5 and
                     abs(ay - by) < (ah + bh) / 2 - 5):
                 issues.append(f"WARN: nodes '{a.get('id')}' and '{b.get('id')}' may overlap")
@@ -403,13 +405,18 @@ def render_svg(spec: dict) -> str:
         n["label"] = sanitize_text(n.get("label", ""))
         if n.get("sublabel"):
             n["sublabel"] = sanitize_text(n["sublabel"])
-        if n.get("shape") not in ALLOWED_SHAPES:
+        if not isinstance(n.get("shape"), str) or n.get("shape") not in ALLOWED_SHAPES:
             n["shape"] = "rounded"
         node_map[n["id"]] = n
 
     # --- Render groups (background layer) ---
     for group in spec.get("groups", []):
-        gnodes = [node_map[nid] for nid in group.get("node_ids", []) if nid in node_map]
+        if not isinstance(group, dict) or not isinstance(group.get("node_ids", []), list):
+            continue
+        gnodes = [
+            node_map[nid] for nid in group.get("node_ids", [])
+            if isinstance(nid, (str, int, float)) and not isinstance(nid, bool) and nid in node_map
+        ]
         if not gnodes:
             continue
         pad = group.get("padding", 20)
@@ -449,7 +456,7 @@ def render_svg(spec: dict) -> str:
             continue
 
         color = sanitize_color(e["color"])
-        e_style = e["style"] if e["style"] in ALLOWED_STYLES else "solid"
+        e_style = e["style"] if isinstance(e.get("style"), str) and e["style"] in ALLOWED_STYLES else "solid"
 
         # Find matching arrow marker
         marker_id = "arrow-default"
@@ -621,8 +628,10 @@ def render_svg(spec: dict) -> str:
 
     # --- Free labels ---
     for label in spec.get("labels", []):
+        if not isinstance(label, dict):
+            continue
         anchor = label.get("anchor", "middle")
-        if anchor not in ALLOWED_ANCHORS:
+        if not isinstance(anchor, str) or anchor not in ALLOWED_ANCHORS:
             anchor = "middle"
         lbl = SubElement(svg, "text", {
             "x": f"{label.get('x', 0):.1f}",
@@ -793,9 +802,11 @@ def render_html_figure(html_path: str, pdf_path: str = None, png_path: str = Non
                         "error": f"Chromium/Chrome unavailable ({bundled_err}); HTML preserved, PDF not generated or verified.",
                     }
             try:
-                ctx = browser.new_context(viewport={"width": width_px, "height": height_px})
-                page = ctx.new_page()
-                page.emulate_media(media="print")
+                ctx = browser.new_context(
+                    viewport={"width": width_px, "height": height_px},
+                    offline=True,
+                    service_workers="block",
+                )
 
                 def _block_remote(route):
                     url = route.request.url
@@ -805,7 +816,11 @@ def render_html_figure(html_path: str, pdf_path: str = None, png_path: str = Non
                     else:
                         route.continue_()
 
-                page.route("**/*", _block_remote)
+                ctx.route("**/*", _block_remote)
+                if hasattr(ctx, "route_web_socket"):
+                    ctx.route_web_socket("**/*", lambda ws: (blocked_urls.append(ws.url), ws.close()))
+                page = ctx.new_page()
+                page.emulate_media(media="print")
                 page.goto(src.as_uri(), wait_until="load")
                 page.evaluate(
                     """async () => {

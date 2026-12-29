@@ -193,13 +193,17 @@ done
 
 # Inline font-fallback & PDF embedding checks (zero extra helper scripts)
 python -c "import matplotlib.font_manager as fm; print(fm.findfont('Times New Roman', fallback_to_default=False))"  # catches silent DejaVu fallback
+rc=0
 for pdf in "$FIG_DIR"/*.pdf; do
-    pdffonts "$pdf" | awk -v f="$pdf" 'NR>2 && (tolower($0) ~ /type 3/ || $(NF-4) == "no") {print f ": " $0; bad=1} END {exit bad}'
+    if ! out="$(pdffonts "$pdf")"; then
+        echo "ERROR: pdffonts failed for $pdf" >&2; rc=1; continue
+    fi
+    printf '%s\n' "$out" | awk -v f="$pdf" 'NR>2 && (tolower($0) ~ /type 3/ || $(NF-4) == "no") {print f ": " $0; bad=1} END {exit bad}' || rc=1
 done
+[ "$rc" -eq 0 ] || exit 1
 ```
 
 For multi-panel figures (main + residual + CI, shared-axis comparisons, scatter + marginals), use native `plt.subplot_mosaic(...)` (patterns in [`references/open-source-plotting.md`](references/open-source-plotting.md)). When running a visual review, pass the **real rendered PDF/PNG** — never review only the plotting script or caption.
-```
 
 Verify all output files exist and are non-empty. Then **render-then-verify**:
 re-open each RENDERED PDF/PNG (not the script) and self-check — no clipped
@@ -225,7 +229,7 @@ Save all snippets to `figures/latex_includes.tex` for easy copy-paste into the p
 
 ### Step 7: Figure Quality Review with REVIEWER_MODEL
 
-Send figure descriptions and captions to GPT-6-Astra for review:
+Pass the **real rendered PDF/PNG files** together with descriptions and captions to GPT-6-Astra for review (never review only the plotting script or caption):
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
@@ -234,16 +238,16 @@ mcp__codex__codex:
   model: gpt-6-astra
   config: {"model_reasoning_effort": "xhigh"}
   prompt: |
-    Review these figure/table plans for a [VENUE] submission.
+    Review these rendered figures/tables for a [VENUE] submission. Inspect each attached PDF/PNG directly.
 
     For each figure:
     1. Is the caption informative and self-contained?
     2. Does the figure type match the data being shown?
     3. Is the comparison fair and clear?
-    4. Any missing baselines or ablations?
+    4. Any clipping, overlap, readability issues, missing baselines, or ablations?
     5. Would a different visualization be more effective?
 
-    [list all figures with captions and descriptions]
+    [list all figures with rendered PDF/PNG paths, captions, and descriptions]
 ```
 
 ### Step 8: Quality Checklist

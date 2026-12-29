@@ -205,9 +205,10 @@ For conference submission, additional checks:
 
 - [ ] **Anonymous**: no author names, affiliations, or self-citations that reveal identity
 - [ ] **Page limit**: main body within MAX_PAGES (to end of Conclusion)
-- [ ] **Font embedding**: all fonts embedded in PDF (inspect the `emb` column explicitly — `sub=yes`/`uni=yes` hides `emb=no` under naive `grep -v yes` — and flag any `Type 3` bitmap fonts)
+- [ ] **Font embedding**: all fonts embedded in PDF (inspect the `emb` column explicitly — `sub=yes`/`uni=yes` hides `emb=no` under naive `grep -v yes` — and flag any `Type 3` bitmap fonts; propagate `pdffonts` failure)
   ```bash
-  pdffonts main.pdf | awk 'NR>2 && (tolower($0) ~ /type 3/ || $(NF-4) == "no") {print; bad=1} END {exit bad}'
+  out="$(pdffonts main.pdf)" || exit 1
+  printf '%s\n' "$out" | awk 'NR>2 && (tolower($0) ~ /type 3/ || $(NF-4) == "no") {print; bad=1} END {exit bad}'
   ```
 - [ ] **No supplementary mixed in**: appendix clearly after `\newpage\appendix`
 - [ ] **File size**: reasonable (< 50MB for most venues, < 10MB preferred)
