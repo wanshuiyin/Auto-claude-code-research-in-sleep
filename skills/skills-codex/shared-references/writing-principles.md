@@ -514,11 +514,23 @@ Do:
 
 ### Structure
 
-- [ ] The abstract follows the five-sentence formula.
+- [ ] The abstract (~120–180 words by default) leads with the decisive contribution, evidence, and scope rather than forcing a rigid five-sentence template.
 - [ ] The Introduction stays within about 1-1.5 pages.
 - [ ] The method starts by page 2-3.
 - [ ] There are 2-4 concrete contribution bullets.
-- [ ] Limitations are clearly stated.
+- [ ] Discussion & Limitations are sized flexibly to the claim (consolidating broader scope limits, supported tradeoffs, and open questions without defensive filler).
+
+### Compact Before / After Worked Examples (Launch Mindset)
+
+1. **Abstract opening (generic → decisive contribution)**:
+   - *Before:* "In recent years, LLMs have achieved remarkable progress on many tasks. However, reasoning remains challenging. In this paper, we propose a novel framework with five modules."
+   - *After:* "Longer reasoning traces reduce accuracy by 3.1–4.8 points on [Task] under fixed compute. Replacing [Module A] with a single parameter-free gate recovers 4.2 points at 0.6× training cost across 3 seeds."
+2. **Unfavorable result in Discussion (defensive excuse → concrete tradeoff)**:
+   - *Before:* "Although our method slightly trails Baseline B on Dataset C due to potential hyperparameter sensitivity, it clearly demonstrates strong overall superiority."
+   - *After:* "On Dataset C, our method trails Baseline B by 0.7 points (Table 3) because the sparse gate clips short-horizon signals; increasing the horizon restores parity at +12% latency."
+3. **Interdisciplinary / systems framing *(optional)* (module list → causal question)**:
+   - *Before:* "We combine a retrieval cache, a dynamic scheduler, and a verifier into a unified agentic pipeline."
+   - *After:* "Because unverified cache hits compound downstream error, gating admission on one deterministic check eliminates 91% of wasted rollouts with no change to final accuracy."
 
 ### Writing
 
