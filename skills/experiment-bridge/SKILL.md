@@ -184,9 +184,9 @@ mcp__codex__codex:
 - **CRITICAL issues found** → fix them, then re-submit for review (max 2 rounds)
 - **Reviewer unavailable** → emit `REVIEW_UNAVAILABLE` (matching the header contract above) and stop autonomous deployment instead of silently skipping code review.
 
-### Phase 3: Sanity Check (if SANITY_FIRST = true)
+**Pre-deployment gate (unconditional, before Phase 3 or Phase 4 — regardless of `SANITY_FIRST`):** Check `AUTO_DEPLOY = false` BEFORE launching the first remote experiment (including sanity or multi-seed jobs) — pause at the deployment checkpoint below for manual approval unless the user explicitly asked to run this command now.
 
-**Check `AUTO_DEPLOY = false` BEFORE launching the first remote experiment (including sanity or multi-seed jobs)** — pause at the deployment checkpoint below for manual approval unless the user explicitly asked to run this command now.
+### Phase 3: Sanity Check (if SANITY_FIRST = true)
 
 Before deploying the full experiment suite, run the sanity-stage experiment:
 

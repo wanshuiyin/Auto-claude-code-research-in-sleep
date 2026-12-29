@@ -181,9 +181,9 @@ spawn_agent:
 
 If BLOCKING issues are found, fix them and re-run this review once before Phase 3. Save the reviewer response and any fixes in `refine-logs/EXPERIMENT_CODE_REVIEW.md`. If reviewer delegation is unavailable, emit `REVIEW_UNAVAILABLE` (or only if the user explicitly waives review, run the same checklist locally and mark `[local-only]`).
 
-### Phase 3: Sanity Check (if SANITY_FIRST = true)
+**Pre-deployment gate (unconditional, before Phase 3 or Phase 4 — regardless of `SANITY_FIRST`):** Check `AUTO_DEPLOY = false` BEFORE launching the first remote experiment (including sanity or multi-seed jobs) — pause at the deployment checkpoint below for manual approval unless the user explicitly asked to run this command now.
 
-**Check `AUTO_DEPLOY = false` BEFORE launching the first remote experiment (including sanity or multi-seed jobs)** — pause at the deployment checkpoint below for manual approval unless the user explicitly asked to run this command now.
+### Phase 3: Sanity Check (if SANITY_FIRST = true)
 
 Before deploying the full experiment suite, run the sanity-stage experiment:
 

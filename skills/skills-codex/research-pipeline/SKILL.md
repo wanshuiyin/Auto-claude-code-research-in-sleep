@@ -127,7 +127,7 @@ was persisted. Phases are `idea-discovery,experiment-bridge,auto-review-loop,sum
 | experiment-bridge | deterministic job/result completion → accepted |
 | auto-review-loop | base Codex positive STOP → provisional; completed positive known-cross-family review → accepted |
 | summary | deterministic file/render result → accepted |
-| paper-writing | verifier report (`overall_assurance=provisional` stays provisional via `accept --assurance provisional --reviewer deterministic:verify_paper_audits.sh`) |
+| paper-writing | verifier report (`overall_assurance=provisional` stays provisional via `accept --assurance provisional --reviewer deterministic:verify_paper_audits.sh`; NEVER call `accept` when `blocked`) |
 
 For an unattended loop, touch the run state at the start of every tick, register
 it once with `watchdog.py --register` as type `loop`, and unregister on
