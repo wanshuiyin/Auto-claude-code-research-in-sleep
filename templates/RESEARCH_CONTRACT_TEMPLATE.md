@@ -54,6 +54,8 @@
 - [ ] Idea selected
 - [ ] Baseline reproduced
 - [ ] Main method implemented
+- [ ] M0 sanity check passed
+- [ ] M1 directional smoke passed (or comparable pilot reused)
 - [ ] Representative dataset results
 - [ ] Full dataset results
 - [ ] Ablation studies

@@ -127,11 +127,11 @@ was persisted. Phases are `idea-discovery,experiment-bridge,auto-review-loop,sum
 | experiment-bridge | deterministic job/result completion → accepted |
 | auto-review-loop | base Codex positive STOP → provisional; completed positive known-cross-family review → accepted |
 | summary | deterministic file/render result → accepted |
-| paper-writing | verifier report; `overall_assurance=provisional` stays provisional |
+| paper-writing | verifier report (`overall_assurance=provisional` stays provisional via `accept --assurance provisional --reviewer deterministic:verify_paper_audits.sh`) |
 
 For an unattended loop, touch the run state at the start of every tick, register
 it once with `watchdog.py --register` as type `loop`, and unregister on
-completion. After each tick run `iteration_log.py note <root> <run_id> <phase>
+completion. After each tick (**at most once per heartbeat tick**) run `iteration_log.py note <root> <run_id> <phase>
 <new-finding-count>`: `pivot=structural` requires a genuinely different approach;
 `pivot=human` surfaces the stall. Neither result is a quality verdict. See
 [`resumable-runs.md`](../shared-references/resumable-runs.md).
@@ -142,7 +142,7 @@ completion. After each tick run `iteration_log.py note <root> <run_id> <phase>
 
 If `RESEARCH_BRIEF.md` exists in the project root, it will be automatically loaded as detailed context (replaces one-line prompt). See `templates/RESEARCH_BRIEF_TEMPLATE.md`.
 
-Invoke the idea discovery pipeline:
+Invoke the idea discovery pipeline (use a distinct child run ID such as `<slug>-<date>-w1` when `RESUMABLE=true` so it never collides with this parent run's phases):
 
 ```
 /idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED

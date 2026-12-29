@@ -246,22 +246,9 @@ Also write `EXPERIMENT_AUDIT.json` for machine consumption:
 
 ## Integration with Other Skills
 
-### Automatic in /research-pipeline (advisory, never blocks)
+### Authority Split with `/research-pipeline` (report-only here; orchestrator enforces stop)
 
-When integrated into the pipeline, this skill runs automatically after `/experiment-bridge` and before `/auto-review-loop`:
-
-```
-/experiment-bridge → results ready
-    ↓
-/experiment-audit (automatic, advisory)
-    ├── PASS  → continue normally
-    ├── WARN  → print ⚠️ warning, continue, tag claims as [INTEGRITY: WARN]
-    └── FAIL  → print 🔴 alert, continue, tag claims as [INTEGRITY CONCERN]
-    ↓
-/auto-review-loop → proceeds with integrity tags visible to reviewer
-```
-
-**Never blocks the pipeline.** Even on FAIL, the pipeline continues — but claims carry visible integrity tags.
+This skill is **report-only**: it inspects code/outputs and writes `EXPERIMENT_AUDIT.{md,json}` (`PASS` / `WARN` / `FAIL`) without terminating standalone callers. `/research-pipeline` does **not** currently auto-run it unconditionally — it reads `EXPERIMENT_AUDIT.json` if present, and when an unresolved integrity `FAIL` is recorded, `/research-pipeline` enforces the stop before Stage 3 review or writing.
 
 ### Read by /result-to-claim (if exists)
 
@@ -286,7 +273,7 @@ if EXPERIMENT_AUDIT.json exists AND integrity_status == "fail":
 ## Key Rules
 
 - **Reviewer independence**: executor collects paths, reviewer judges. Period.
-- **Never block**: warn loudly, never halt the pipeline.
+- **Report-only authority**: emit honest `PASS`/`WARN`/`FAIL` findings without halting standalone runs; `/research-pipeline` enforces stop policy on unresolved integrity `FAIL`.
 - **File-as-switch**: no EXPERIMENT_AUDIT.md = skill was never run = zero impact on existing behavior.
 - **Review class**: base Codex is same-family provisional; a completed positive selected review may claim cross-family accepted only with known different model families.
 - **Honest about limits**: the audit catches common patterns, not all possible fraud. It is a safety net, not a guarantee.

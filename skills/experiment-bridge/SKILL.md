@@ -182,7 +182,7 @@ mcp__codex__codex:
 **On review results:**
 - **No CRITICAL issues** → proceed to Phase 3
 - **CRITICAL issues found** → fix them, then re-submit for review (max 2 rounds)
-- **Codex MCP unavailable** → skip silently, proceed to Phase 3 (graceful degradation)
+- **Reviewer unavailable** → emit `REVIEW_UNAVAILABLE` (matching the header contract above) and stop autonomous deployment instead of silently skipping code review.
 
 ### Phase 3: Sanity Check (if SANITY_FIRST = true)
 
@@ -237,6 +237,10 @@ attempts** on the same failure, then up to **2 clean reimplements** (4 total):
 > Never give up on the first failure. Most experiment crashes are fixable without human intervention.
 
 ### Phase 4: Deploy Full Experiments
+
+**Check `AUTO_DEPLOY = false` BEFORE launching any remote or multi-seed job** (pause at the checkpoint below for manual approval).
+
+**Autonomous compute admission (M0 → M1 → M2):** Before autonomously expanding to M2 multi-seed sweeps, verify M0 sanity passed AND **M1 Directional Smoke** ran (1 fair baseline vs. candidate, or reuse a comparable Pilot). For high-variance regimes (RL, Diffusion, low-data), a single-seed drop marks `UNCERTAIN` (never refutation). Use a separate manifest and `--state` per batch (never cross-batch `depends_on`). *Explicit user requests to run a specific grid or sweep always proceed directly.*
 
 Deploy experiments following the plan's milestone order. **Route by job count**:
 
@@ -334,9 +338,9 @@ Append each completed experiment to `EXPERIMENT_LOG.md`:
 
 This structured log survives session recovery — downstream skills read it instead of parsing screen output.
 
-### Phase 5.6: Auto Ablation Planning
+### Phase 5.6: Auto Ablation Planning (Plan-Only Default)
 
-After main experiments (M2) complete with positive results, invoke `/ablation-planner` to design ablation studies:
+After main experiments (M2) complete with positive results, invoke `/ablation-planner` in **plan-only** mode (do NOT launch ablation runs before Stage 2 approves execution; explicit user requests to run ablations proceed directly):
 
 - Read the main results and method description
 - Generate a claim-driven ablation plan: which components to remove, what to compare, expected outcomes

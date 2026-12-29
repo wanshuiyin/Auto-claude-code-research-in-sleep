@@ -85,7 +85,7 @@ helper chain used by `/research-pipeline`: `.aris/tools/` → `tools/` →
 `$ARIS_REPO/tools/` → `~/.aris/repo/tools/`. If either helper is unavailable,
 the final report is `BLOCKED`; do not silently continue without a state record.
 
-For a new run, derive `<run_id>` from the direction slug and date, then start
+For a new run, derive `<run_id>` from the direction slug and date (append `-w1` when invoked by `/research-pipeline` so child phases never collide with the parent run state), then start
 this ordered state record with `--executor <actual-Claude-model>` (for example,
 `claude-sonnet-4.5`):
 

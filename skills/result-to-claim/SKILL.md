@@ -114,16 +114,12 @@ fi
 The output is `{"results": [{id, value, source, status, ...}], "summary": {status: n}}`
 with `status ∈ {verified, value_not_found, path_missing, unparseable}`.
 
-**3. Act on the statuses.** Any claim returned `value_not_found` or `path_missing` is
-**hallucinated evidence** — mark it `claim_supported: no` with
-`integrity_status: evidence_not_found` immediately; do NOT spend a Codex call defending a
-number that isn't in the data. `unparseable` claims (no usable value/source) just go to
-the jury normally.
+**3. Act on the statuses.** `path_missing` indicates a broken source locator; `value_not_found` means the exact token was **not matched mechanically** (which can happen for derived means, unit conversions, or rounding) — mark it `unverified` and **route derived/converted values to recomputation or the Step-2 reviewer** rather than assuming fabrication. Only a confirmed absent/contradicted source value is `evidence_not_found`. `unparseable` claims (no usable value/source) go to the jury normally.
 
 **4. Carry the per-claim status into Step 2.** Feed a small
 `evidence pre-check: <id> → verified | value_not_found | path_missing | unparseable`
 table (from `.aris/evidence_precheck.json`) into the Step-2 Codex prompt so the jury knows
-which claims have real evidence to read. If the pre-check was skipped (helper unresolved),
+which claims have verified exact evidence vs. need recomputation/inspection. If the pre-check was skipped (helper unresolved),
 say so in that slot rather than omitting it.
 
 `verified` here means only that the cited evidence **exists** — whether it

@@ -83,7 +83,7 @@ using the same resolver pattern as `/research-pipeline`. If either helper is
 unavailable, the final report is `BLOCKED`; do not silently continue without a
 state record.
 
-For a new run, derive `<run_id>` from the direction slug and date, then start
+For a new run, derive `<run_id>` from the direction slug and date (append `-w1` when invoked by `/research-pipeline` so child phases never collide with the parent run state), then start
 this ordered state record with `--executor <actual-Codex-model>
 --provisional-advances` (for example, `codex-gpt-6-astra`):
 
