@@ -82,7 +82,7 @@ def build(config):
         "phases": [],
     }
     # Optional settings queue_manager reads; absent means its own default.
-    for key in ("conda_hook", "gpu_free_threshold_mib"):
+    for key in ("conda_hook", "gpu_free_threshold_mib", "batch_id"):
         if key in config:
             out[key] = config[key]
     for phase in config.get("phases", []):
@@ -91,6 +91,8 @@ def build(config):
             "depends_on": phase.get("depends_on", []),
             "jobs": [],
         }
+        if "allow_failed_deps" in phase:
+            phase_out["allow_failed_deps"] = bool(phase["allow_failed_deps"])
         grid = phase.get("grid", {})
         template = phase.get("template", {})
         if not grid:

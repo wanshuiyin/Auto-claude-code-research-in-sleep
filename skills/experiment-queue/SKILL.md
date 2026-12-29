@@ -256,8 +256,8 @@ Note: `/monitor-experiment` is currently focused on screen sessions, result JSON
 
 ### Step 5: Post-completion
 
-When all jobs in `manifest.json` are `completed` or `stuck`:
-- The remote scheduler (`queue_manager.py`) exits cleanly with `All jobs done` to its own stdout (captured in `$REMOTE_RUN_DIR/queue_mgr.log`). It does NOT write the local summary.
+When all jobs in `manifest.json` are terminal (`completed`, `stuck`, or `blocked`):
+- The remote scheduler (`queue_manager.py`) exits cleanly with `All jobs done` when all succeeded, or prints `All jobs terminal (completed=X, stuck=Y, blocked=Z)` and exits `1` when any job failed or was blocked. It does NOT write the local summary.
 - The **local** skill agent then aggregates state into `$LOCAL_RUN_DIR/summary.md` (read `$REMOTE_RUN_DIR/queue_state.json`, group by status, optionally pull per-job logs).
 - Local skill agent invokes `/analyze-results` if `analyze_on_complete: true`.
 
@@ -301,9 +301,10 @@ phases:
 ```
 
 Scheduler enforces `depends_on`: `distill_students` jobs stay `pending` until every
-`train_teachers` job is terminal — `completed` **or** `stuck`. A failed teacher does not
-hold its students back, so check `queue_state.json` for `stuck` jobs before trusting a
-dependent wave.
+`train_teachers` job succeeds (`completed`). If an upstream phase finishes with `stuck`
+or `blocked` jobs, dependent phases are marked `blocked` (never launched) unless the phase
+explicitly sets `allow_failed_deps: true`. Use a separate `--state` (and optional `batch_id`
+for Screen isolation) for each new batch rather than reusing state across batches.
 
 ## OOM Handling
 

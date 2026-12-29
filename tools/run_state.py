@@ -148,7 +148,14 @@ def start_run(root: str, run_id: str, phases: list[str], executor: Optional[str]
     """
     with _lock(root, run_id):
         if _run_path(root, run_id).exists():
-            return _load(root, run_id)
+            existing = _load(root, run_id)
+            existing_phases = [p["phase"] for p in existing.get("phases", [])]
+            if existing_phases != list(phases):
+                raise ValueError(
+                    f"run_id {run_id!r} already exists with different phases "
+                    f"({existing_phases} != {list(phases)}); use a distinct run_id"
+                )
+            return existing
         state = {
             "run_id": run_id,
             "executor_model": executor,
@@ -226,9 +233,9 @@ def set_status(root: str, run_id: str, phase: str, status: str, artifact: Option
         return state
 
 
-def accept(root: str, run_id: str, phase: str, verdict_id: str, reviewer: str, force: bool = False) -> dict:
-    """Mark a phase `accepted` — REQUIRES a recorded verdict id + reviewer, and
-    (unless force) that the phase already be `done`.
+def accept(root: str, run_id: str, phase: str, verdict_id: str, reviewer: str,
+           force: bool = False, assurance: str = "accepted") -> dict:
+    """Mark a phase `accepted` (or `provisional` when a deterministic verifier reports provisional).
 
     Call ONLY from a cross-model reviewer verdict (codex/gemini) or a deterministic
     verifier (verify_papers.py, verify_paper_audits.sh, a passing test, exit 0).
@@ -237,6 +244,8 @@ def accept(root: str, run_id: str, phase: str, verdict_id: str, reviewer: str, f
     `verdict_id` should be a durable handle: the reviewer thread/trace id, or the
     path/sha of the verifier's report — not just a label.
     """
+    if assurance not in ("accepted", "provisional"):
+        raise ValueError(f"assurance must be 'accepted' or 'provisional', got {assurance!r}")
     if not verdict_id or not reviewer:
         raise ValueError("accept requires a non-empty verdict_id AND reviewer — "
                          "a phase cannot be accepted without recording who acquitted it.")
@@ -250,6 +259,10 @@ def accept(root: str, run_id: str, phase: str, verdict_id: str, reviewer: str, f
         # (provisional -> accepted is the intended monotonic upgrade: a later
         # cross-family overlay acquits a phase a same-family review only drove.)
         reviewer_family = model_family(reviewer)
+        if assurance == "provisional" and reviewer_family != "deterministic":
+            raise ValueError(
+                "assurance='provisional' on accept is only for deterministic aggregate verifiers; "
+                "use mark_provisional for same-family model review.")
         # Older state files predate executor provenance. They belonged to the
         # Claude mainline, whose historical executor was Claude; retain that
         # compatibility default rather than letting an absent value bless an
@@ -265,14 +278,14 @@ def accept(root: str, run_id: str, phase: str, verdict_id: str, reviewer: str, f
                 raise ValueError(
                     "accept refuses known same-family review; use mark_provisional "
                     "so the phase can advance without claiming cross-family acceptance.")
-        ph["status"] = "accepted"
+        ph["status"] = "provisional" if assurance == "provisional" else "accepted"
         ph["verdict_id"] = verdict_id
         ph["reviewer"] = reviewer
         ph["reviewer_family"] = reviewer_family
         ph["review_independence"] = (
             "deterministic" if reviewer_family == "deterministic" else "cross-family"
         )
-        ph["acceptance_status"] = "accepted"
+        ph["acceptance_status"] = assurance
         ph["executor_model"] = executor_model
         ph["executor_family"] = executor_family
         ph["updated"] = _now()
@@ -362,7 +375,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("start"); s.add_argument("root"); s.add_argument("run_id"); s.add_argument("--phases", required=True, help="comma-separated phase names"); s.add_argument("--executor", default="claude"); s.add_argument("--provisional-advances", action="store_true", help="per-run policy: let a same-family provisional verdict close a phase for resume (Codex-native mirror only; mainline default keeps cross-family-only advance)")
     s = sub.add_parser("set"); s.add_argument("root"); s.add_argument("run_id"); s.add_argument("phase"); s.add_argument("status", choices=sorted(EXECUTOR_STATUSES)); s.add_argument("--artifact")
-    s = sub.add_parser("accept"); s.add_argument("root"); s.add_argument("run_id"); s.add_argument("phase"); s.add_argument("--verdict-id", required=True); s.add_argument("--reviewer", required=True); s.add_argument("--force", action="store_true")
+    s = sub.add_parser("accept"); s.add_argument("root"); s.add_argument("run_id"); s.add_argument("phase"); s.add_argument("--verdict-id", required=True); s.add_argument("--reviewer", required=True); s.add_argument("--force", action="store_true"); s.add_argument("--assurance", choices=["accepted", "provisional"], default="accepted")
     s = sub.add_parser("mark-provisional"); s.add_argument("root"); s.add_argument("run_id"); s.add_argument("phase"); s.add_argument("--verdict-id", required=True); s.add_argument("--reviewer", required=True); s.add_argument("--executor")
     s = sub.add_parser("resume"); s.add_argument("root"); s.add_argument("run_id")
     s = sub.add_parser("status"); s.add_argument("root"); s.add_argument("run_id")
@@ -375,7 +388,7 @@ def main() -> int:
         elif a.cmd == "set":
             _print_status(set_status(a.root, a.run_id, a.phase, a.status, a.artifact))
         elif a.cmd == "accept":
-            _print_status(accept(a.root, a.run_id, a.phase, a.verdict_id, a.reviewer, force=a.force))
+            _print_status(accept(a.root, a.run_id, a.phase, a.verdict_id, a.reviewer, force=a.force, assurance=a.assurance))
         elif a.cmd == "mark-provisional":
             _print_status(mark_provisional(a.root, a.run_id, a.phase, a.verdict_id, a.reviewer, executor=a.executor))
         elif a.cmd == "resume":

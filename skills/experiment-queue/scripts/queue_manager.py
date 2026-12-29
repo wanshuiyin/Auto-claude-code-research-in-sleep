@@ -178,12 +178,17 @@ def _normalize_depends_on(value):
 
 def load_state(state_file, manifest):
     """Load state from disk or initialize from manifest."""
+    manifest_phases = {p.get("name"): p for p in manifest.get("phases", [])}
     if Path(state_file).exists():
         with open(state_file) as f:
             state = json.load(f)
         # a state file written before the fix carries the un-normalized shape
         for phase in state.get("phases", []):
             phase["depends_on"] = _normalize_depends_on(phase.get("depends_on"))
+            mp = manifest_phases.get(phase.get("name"))
+            if mp is not None and "allow_failed_deps" in mp:
+                phase["allow_failed_deps"] = bool(mp["allow_failed_deps"])
+        _refresh_phase_statuses(state)
         return state
     # Initialize from manifest
     state = {
@@ -195,6 +200,7 @@ def load_state(state_file, manifest):
         "phases": [
             {"name": p.get("name", f"phase_{i}"),
              "depends_on": _normalize_depends_on(p.get("depends_on")),
+             "allow_failed_deps": bool(p.get("allow_failed_deps", False)),
              "status": "pending"}
             for i, p in enumerate(manifest.get("phases", []))
         ],
@@ -210,31 +216,74 @@ def save_state(state, state_file):
     os.rename(tmp, state_file)
 
 
+def phase_complete(phase_name, state):
+    phase_jobs = [j for j in state["jobs"] if j.get("phase") == phase_name]
+    if not phase_jobs:
+        return False
+    return all(j["status"] in ("completed", "stuck", "blocked") for j in phase_jobs)
+
+
+def phase_succeeded(phase_name, state):
+    phase_jobs = [j for j in state["jobs"] if j.get("phase") == phase_name]
+    return bool(phase_jobs) and all(j["status"] == "completed" for j in phase_jobs)
+
+
+def phase_failed(phase_name, state):
+    phase_jobs = [j for j in state["jobs"] if j.get("phase") == phase_name]
+    return (
+        bool(phase_jobs)
+        and all(j["status"] in ("completed", "stuck", "blocked") for j in phase_jobs)
+        and any(j["status"] in ("stuck", "blocked") for j in phase_jobs)
+    )
+
+
+def _refresh_phase_statuses(state):
+    """Derive phase status from actual jobs so stale cached status cannot leak on resume."""
+    for phase in state.get("phases", []):
+        name = phase.get("name")
+        phase_jobs = [j for j in state.get("jobs", []) if j.get("phase") == name]
+        if not phase_jobs:
+            continue
+        if all(j["status"] == "completed" for j in phase_jobs):
+            phase["status"] = "completed"
+        elif all(j["status"] in ("completed", "stuck", "blocked") for j in phase_jobs):
+            phase["status"] = "blocked" if any(j["status"] == "blocked" for j in phase_jobs) else "failed"
+        elif any(j["status"] == "running" for j in phase_jobs):
+            phase["status"] = "running"
+        else:
+            phase["status"] = "pending"
+
+
 def phase_ready(phase_name, state):
-    """Check if all depends_on phases are completed."""
+    """Check if all depends_on phases succeeded (or completed when allow_failed_deps=True)."""
     for p in state["phases"]:
         if p["name"] == phase_name:
             if not p["depends_on"]:
                 return True
+            allow_failed = bool(p.get("allow_failed_deps", False))
             for dep in p["depends_on"]:
-                dep_phase = next((x for x in state["phases"] if x["name"] == dep), None)
-                if not dep_phase or dep_phase["status"] != "completed":
+                if allow_failed:
+                    if not phase_complete(dep, state):
+                        return False
+                elif not phase_succeeded(dep, state):
                     return False
             return True
     return False
 
 
-def phase_complete(phase_name, state):
-    phase_jobs = [j for j in state["jobs"] if j.get("phase") == phase_name]
-    if not phase_jobs:
-        return False
-    return all(j["status"] in ("completed", "stuck") for j in phase_jobs)
-
-
 def assign_jobs_to_phases(manifest, state):
     """Ensure state.jobs contains all manifest jobs; idempotent."""
+    known_phases = {p.get("name") for p in state["phases"]}
     for phase in manifest.get("phases", []):
         phase_name = phase.get("name")
+        if phase_name not in known_phases:
+            state["phases"].append({
+                "name": phase_name,
+                "depends_on": _normalize_depends_on(phase.get("depends_on")),
+                "allow_failed_deps": bool(phase.get("allow_failed_deps", False)),
+                "status": "pending",
+            })
+            known_phases.add(phase_name)
         for job in phase.get("jobs", []):
             existing = next((j for j in state["jobs"] if j["id"] == job["id"]), None)
             if not existing:
@@ -252,11 +301,16 @@ def assign_jobs_to_phases(manifest, state):
                     "completed": None,
                     "error": None,
                 })
+            elif existing["status"] != "pending" and existing.get("cmd") not in (None, job["cmd"]):
+                raise ValueError(
+                    f"Job {job['id']!r} already has status {existing['status']!r} with a "
+                    f"different cmd; use a separate --state file for a new batch."
+                )
 
 
-def launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook):
+def launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook, batch_id=None):
     """Launch job in a detached screen, return (screen_name, pid)."""
-    screen_name = f"EQ_{job['id']}"
+    screen_name = f"EQ_{batch_id}_{job['id']}" if batch_id else f"EQ_{job['id']}"
     if screen_exists(screen_name):
         kill_screen(screen_name)
         time.sleep(2)
@@ -375,7 +429,27 @@ def step(manifest, state, state_file, log_dir):
             if elapsed >= oom_delay:
                 job["status"] = "pending"  # Requeue
 
+    # 2.5. Propagate blocked terminal status to phases whose dependency failed
+    # (unless allow_failed_deps=True), so downstream jobs do not poll forever.
+    changed = True
+    while changed:
+        changed = False
+        _refresh_phase_statuses(state)
+        for phase in state.get("phases", []):
+            if phase.get("allow_failed_deps"):
+                continue
+            failed_deps = [d for d in phase.get("depends_on", []) if phase_failed(d, state)]
+            if not failed_deps:
+                continue
+            for job in state["jobs"]:
+                if job.get("phase") == phase["name"] and job["status"] == "pending":
+                    job["status"] = "blocked"
+                    job["error"] = f"Blocked by failed dependency phase: {', '.join(failed_deps)}"
+                    job["completed"] = now()
+                    changed = True
+
     # 3. Launch new jobs up to max_parallel
+    batch_id = manifest.get("batch_id")
     pending = pending_jobs_in_active_phases(state, manifest)
     free = free_gpus(allowed_gpus, gpu_free_threshold)
     reserved = [j for j in state["jobs"] if j["status"] == "running"]
@@ -395,7 +469,10 @@ def step(manifest, state, state_file, log_dir):
         job = pending[i]
         gpu = free[i]
         try:
-            screen_name, pid = launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook)
+            if batch_id is not None:
+                screen_name, pid = launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook, batch_id=batch_id)
+            else:
+                screen_name, pid = launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook)
         except ScreenError as exc:
             job["status"] = "stuck"
             job["error"] = str(exc)
@@ -413,18 +490,12 @@ def step(manifest, state, state_file, log_dir):
         save_state(state, state_file)
 
     # 4. Update phase status
-    for phase in state["phases"]:
-        if phase_complete(phase["name"], state):
-            phase["status"] = "completed"
-        elif any(j["status"] == "running"
-                 for j in state["jobs"] if j.get("phase") == phase["name"]):
-            phase["status"] = "running"
-
+    _refresh_phase_statuses(state)
     save_state(state, state_file)
 
 
 def all_done(state):
-    return all(j["status"] in ("completed", "stuck") for j in state["jobs"])
+    return all(j["status"] in ("completed", "stuck", "blocked") for j in state["jobs"])
 
 
 def main():
@@ -459,7 +530,13 @@ def main():
             sys.stdout.flush()
         time.sleep(args.poll)
 
-    print(f"[{now()}] All jobs done")
+    n_ok = sum(1 for j in state["jobs"] if j["status"] == "completed")
+    n_stuck = sum(1 for j in state["jobs"] if j["status"] == "stuck")
+    n_blk = sum(1 for j in state["jobs"] if j["status"] == "blocked")
+    if n_stuck or n_blk:
+        print(f"[{now()}] All jobs terminal (completed={n_ok}, stuck={n_stuck}, blocked={n_blk})")
+        raise SystemExit(1)
+    print(f"[{now()}] All jobs done (completed={n_ok})")
 
 
 if __name__ == "__main__":
