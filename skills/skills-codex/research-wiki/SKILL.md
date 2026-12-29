@@ -137,6 +137,24 @@ WIKI_SCRIPT=""
     --type "extends" --evidence "Section 3.2: adapts the encoder block …"
 ```
 
+**Local TeX and code.** If the user supplies `paper/main.tex` and
+`src/batches.py`, read those files as text. No PDF, compilation, or code
+execution is needed. Take the title, authors, and year from the manuscript
+and ask for any missing fields before using the manual entry point. For
+example, suppose the paper reports less padding with length-based batches.
+
+```bash
+[ -n "$WIKI_SCRIPT" ] && python3 "$WIKI_SCRIPT" ingest_paper research-wiki/ \
+    --title "Length-Aware Batching" --authors "Mira Chen" --year 2025 \
+    --thesis "The paper reports less padding with length-based batches."
+```
+
+On a **new** page, fill only supported TODOs. Under `## Method`, cite
+`src/batches.py` if it sorts sequences by length. Under `## Key Results`,
+attribute the padding reduction to `paper/main.tex`. Reading the code
+alone cannot verify the measured reduction. If the helper skips a
+duplicate, leave the existing notes intact.
+
 Other skills (`/research-lit`, `/arxiv`, `/alphaxiv`, `/deepxiv`,
 `/semantic-scholar`, `/exa-search`, `/firecrawl-search`) call the same helper directly in
 their own last step — they don't re-route through `/research-wiki
