@@ -308,20 +308,36 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             # Gate on the FRONTMATTER outcome only (not a full-text substring): a
             # `pending` idea whose body discusses an "outcome: negative" failure mode
             # must NOT be banlisted.
-            if meta.get("outcome") in ("negative", "mixed"):
+            if meta.get("outcome") == "negative":
                 content = _read_wiki_text(f)
                 lines = content.split("\n")
                 title = meta.get("title", "")
-                failure = ""
+                cond_bits = []
+                in_cond = False
                 for line in lines:
-                    if "failure" in line.lower() or "lesson" in line.lower():
-                        idx = lines.index(line)
-                        failure = "\n".join(lines[idx:idx+3])
+                    stripped = line.strip()
+                    if stripped.startswith("## "):
+                        in_cond = stripped.lower().startswith("## conditional evidence")
+                        continue
+                    if in_cond and stripped.startswith("- **"):
+                        low = stripped.lower()
+                        if any(k in low for k in ("tested conditions", "observation", "retry when")):
+                            cond_bits.append(stripped.lstrip("- ").strip())
+                if cond_bits:
+                    failure = " | ".join(cond_bits)
+                else:
+                    failure = ""
+                    for idx, line in enumerate(lines):
+                        if "failure" in line.lower() or "lesson" in line.lower():
+                            failure = "\n".join(lines[idx:idx+3])
+                            break
+                    if not failure.strip():
+                        failure = "(conditions unrecorded — verify before discarding)"
                 if title:
-                    failed.append(f"- **{title}**: {failure[:200]}")
+                    failed.append(f"- **{title}**: {failure[:240]}")
         if failed:
             failed_text = "\n".join(failed)[:1400]
-            sections.append(f"## Failed Ideas (avoid repeating)\n{failed_text}\n")
+            sections.append(f"## Failed Ideas (avoid blind repetition — check tested conditions)\n{failed_text}\n")
 
     # 4. Paper summaries (1800 chars) — top by relevance
     papers_dir = root / "papers"
@@ -1155,8 +1171,8 @@ def add_claim(wiki_root: str, slug: str, name: str, *, description: str = "",
 _IDEA_OUTCOMES = {
     "unknown",                 # not yet assessed
     "pending",                 # proposed / awaiting pilot or experiment
-    "negative",                # tested, failed (feeds the re-ideation banlist)
-    "mixed",                   # partial result (also banlisted)
+    "negative",                # tested, failed under recorded conditions (not permanent blind ban)
+    "mixed",                   # partial result (kept visible outside Failed Ideas)
     "positive",                # tested, succeeded
 }
 
