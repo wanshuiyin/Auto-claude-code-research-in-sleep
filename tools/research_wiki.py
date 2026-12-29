@@ -1313,8 +1313,15 @@ def _update_idea_in_place(existing_text: str, *, title: str, description: str,
         _set_fm_key(fm_lines, "tags", "[" + ", ".join(_yaml_quote(t) for t in tags) + "]")
 
     body = re.sub(
+        r"^# .*$",
+        lambda _: f"# {title}",
+        body,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    body = re.sub(
         r"^\*\*stage:\*\* `[^`]*`(\s+·\s+)\*\*outcome:\*\* `[^`]*`$",
-        f"**stage:** `{stage}`\\1**outcome:** `{outcome}`",
+        lambda m: f"**stage:** `{stage}`{m.group(1)}**outcome:** `{outcome}`",
         body,
         count=1,
         flags=re.MULTILINE,
@@ -1326,7 +1333,7 @@ def _update_idea_in_place(existing_text: str, *, title: str, description: str,
     if description.strip() and description.strip() not in body:
         body = re.sub(
             r"(\*\*stage:\*\* `[^`]*`\s+·\s+\*\*outcome:\*\* `[^`]*`\n)",
-            f"\\1\n{description.strip()}\n",
+            lambda m: f"{m.group(1)}\n{description.strip()}\n",
             body,
             count=1,
         )
@@ -1485,6 +1492,11 @@ def record_conditional_evidence(
 ) -> Path:
     """Append or update `## Conditional Evidence` in-place on an existing idea page."""
     root = Path(wiki_root)
+    slug = slug.strip()
+    if slug.startswith("idea:"):
+        slug = slug[len("idea:"):].strip()
+    if not slug or "/" in slug or "\\" in slug or slug in (".", "..") or ".." in slug:
+        raise RuntimeError(f"invalid idea slug: {slug!r}")
     page_path = root / "ideas" / f"{slug}.md"
     if not page_path.exists():
         raise RuntimeError(f"idea page not found: {page_path}")
@@ -1509,16 +1521,39 @@ def record_conditional_evidence(
                 }, ensure_ascii=False) + "\n")
         return safe
 
+    fm_lines, body = _split_frontmatter(_read_wiki_text(page_path))
+
+    # Preserve previously recorded fields when callers pass partial updates.
+    existing_fields: dict[str, str] = {}
+    in_cond = False
+    for line in body.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            in_cond = stripped.lower().startswith("## conditional evidence")
+            continue
+        if in_cond:
+            m = re.match(r"^-\s+\*\*([^*]+)\*\*:\s*(.*)$", stripped)
+            if m:
+                existing_fields[m.group(1).strip().lower()] = m.group(2).strip()
+
+    def _merge(display: str, key: str, raw_val: str) -> str:
+        cleaned = _clean(key, raw_val)
+        if cleaned:
+            return f"- **{display}**: {cleaned}"
+        prev = existing_fields.get(display.lower(), "")
+        if prev and prev.lower() != "unrecorded":
+            return f"- **{display}**: {prev}"
+        return f"- **{display}**: unrecorded"
+
     bullets = [
-        f"- **Prediction**: {_clean('prediction', prediction) or 'unrecorded'}",
-        f"- **Tested conditions**: {_clean('tested_conditions', tested_conditions) or 'unrecorded'}",
-        f"- **Observation**: {_clean('observation', observation) or 'unrecorded'}",
-        f"- **Interpretation**: {_clean('interpretation', interpretation) or 'unrecorded'}",
-        f"- **Retry when**: {_clean('retry_when', retry_when) or 'unrecorded'}",
-        f"- **Evidence**: {_clean('evidence', evidence) or 'unrecorded'}",
+        _merge("Prediction", "prediction", prediction),
+        _merge("Tested conditions", "tested_conditions", tested_conditions),
+        _merge("Observation", "observation", observation),
+        _merge("Interpretation", "interpretation", interpretation),
+        _merge("Retry when", "retry_when", retry_when),
+        _merge("Evidence", "evidence", evidence),
     ]
 
-    fm_lines, body = _split_frontmatter(_read_wiki_text(page_path))
     if outcome is not None and fm_lines:
         _set_fm_key(fm_lines, "outcome", outcome)
     if stage is not None and fm_lines:
@@ -1528,7 +1563,7 @@ def record_conditional_evidence(
         cur_outcome = next((l.split(":", 1)[1].strip() for l in fm_lines if l.startswith("outcome:")), outcome or "pending")
         body = re.sub(
             r"^\*\*stage:\*\* `[^`]*`(\s+·\s+)\*\*outcome:\*\* `[^`]*`$",
-            f"**stage:** `{cur_stage}`\\1**outcome:** `{cur_outcome}`",
+            lambda m: f"**stage:** `{cur_stage}`{m.group(1)}**outcome:** `{cur_outcome}`",
             body,
             count=1,
             flags=re.MULTILINE,

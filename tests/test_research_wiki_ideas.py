@@ -177,6 +177,40 @@ class TestIdeaLayer(unittest.TestCase):
         self.assertIn("Crowding probe flop", qp)
         self.assertIn("Research Taste", qp)
 
+    def test_latex_safe_in_place_update_and_partial_conditional_evidence(self):
+        rw.upsert_idea(self.root, "tex", "Idea \\alpha", outcome="pending",
+                       description="Base \\theta")
+        rw.upsert_idea(self.root, "tex", "Idea \\underline{\\theta}",
+                       description="Updated \\underline{\\theta} rule",
+                       outcome="pending", update_on_exist=True)
+        text = self._page("tex").read_text()
+        self.assertIn("# Idea \\underline{\\theta}", text)
+        self.assertIn("Updated \\underline{\\theta} rule", text)
+
+        # Accepts optional "idea:" prefix and rejects traversal slugs.
+        rw.record_conditional_evidence(
+            self.root, "idea:tex",
+            prediction="improves PPL",
+            tested_conditions="seq=4k, 1 seed",
+            evidence="logs/tex.json",
+        )
+        # Partial update preserves earlier non-unrecorded fields.
+        rw.record_conditional_evidence(
+            self.root, "tex",
+            observation="-0.2 PPL",
+            outcome="mixed",
+        )
+        updated = self._page("tex").read_text()
+        self.assertIn("improves PPL", updated)
+        self.assertIn("seq=4k, 1 seed", updated)
+        self.assertIn("logs/tex.json", updated)
+        self.assertIn("-0.2 PPL", updated)
+        self.assertIn("outcome: mixed", updated)
+
+        for bad_slug in ("", "../evil", "a/b", "..", "."):
+            with self.assertRaises(RuntimeError):
+                rw.record_conditional_evidence(self.root, bad_slug, observation="x")
+
 
 if __name__ == "__main__":
     unittest.main()
