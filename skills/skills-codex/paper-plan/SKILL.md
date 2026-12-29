@@ -127,7 +127,7 @@ For each section, specify:
 - **Approach**: [what we do, in one sentence]
 - **Key result**: [most compelling quantitative finding]
 - **Implication**: [why it matters]
-- **Estimated length**: 150-250 words
+- **Estimated length**: 120–180 words by default (adjust to venue limit)
 - **Self-contained check**: can a reader understand this without the paper?
 
 ### §1 Introduction

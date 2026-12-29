@@ -228,7 +228,7 @@ For each section, specify:
 - **How we do it**: [approach in one sentence]
 - **Evidence**: [what supports the claim]
 - **Most remarkable result**: [strongest quantitative or theoretical result]
-- **Estimated length**: 150-250 words
+- **Estimated length**: 120–180 words by default (adjust to venue limit)
 - **Self-contained check**: can a reader understand this without the paper?
 
 ### §1 Introduction
