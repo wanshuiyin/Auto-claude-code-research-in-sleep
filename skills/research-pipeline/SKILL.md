@@ -135,7 +135,7 @@ Resolve the helper via the canonical chain (integration-contract §2):
   | `experiment-bridge` | experiments actually ran (jobs completed) — deterministic | `deterministic:experiment-bridge` |
   | `auto-review-loop` | the loop hit its positive STOP (`score>=6 AND verdict∈{ready,almost}` — codex's verdict) | `codex-gpt-6-astra` + final review trace id |
   | `summary` | `NARRATIVE_REPORT.md` written (+ rendered if `RENDER_HTML`) — deterministic | `deterministic:summary` |
-  | `paper-writing` | submission audits passed (`verify_paper_audits.sh` exit 0); read `overall_assurance` from its JSON output and pass `--assurance provisional` when it is `provisional` — deterministic | `deterministic:verify_paper_audits.sh` |
+  | `paper-writing` | submission audits passed (`verify_paper_audits.sh` exit 0); read `overall_assurance` from its JSON output — pass `--assurance provisional` when `provisional`, and NEVER call `accept` when `blocked` — deterministic | `deterministic:verify_paper_audits.sh` |
 
 **If `AUTO_WRITE = false`** (default), `paper-writing` is not part of this run:
 after `summary` is accepted, `set <run_id> paper-writing skipped` so `resume`
@@ -175,8 +175,8 @@ Act on `pivot`:
 - `none` — keep going.
 - `structural` (stale ≥ 2) — the next nudge must change a **structural constraint**
   (frame / objective / data / representation), not a tactical parameter, and pick a
-  direction different from every one already tried. Record the chosen frame so future
-  ticks can avoid it: `python3 "$ITER_LOG" note "$ROOT" "$RUN_ID" "$STAGE" 0 --direction "<the new frame>"`.
+  direction different from every one already tried. Pass `--direction "<the new frame>"`
+  on the **next tick's** single `note` call (do NOT fire a second `note` call inside the same tick, which would double-count `stale_count`).
 - `human` (stale ≥ 4) — stop nudging blindly; flag for human attention (escalate, do
   not silently abandon).
 

@@ -128,7 +128,7 @@ gate DRIVES, it does not ACQUIT).
 
 ### Step 2: Codex Judgment
 
-Send the collected results to Codex for objective evaluation. Include ONLY claims that passed the Step 1.5 pre-check — claims already terminally rejected (`evidence_not_found`) keep their deterministic verdict and are NOT re-litigated here:
+Send the collected results to Codex for objective evaluation. Exclude only claims confirmed as `evidence_not_found` (broken path or contradicted source value); route `value_not_found` claims that may be derived means, unit conversions, or rounding to recomputation or the reviewer below:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
@@ -150,11 +150,12 @@ mcp__codex__codex:
     [paste key numbers, comparison deltas, significance]
 
     Evidence pre-check (deterministic, from Step 1.5):
-    [per-claim: <id> → verified | value_not_found | path_missing.
-     A value_not_found/path_missing means the cited number is NOT in its result
-     file — treat that claim as having no evidence; do not defend it. `verified`
-     means the number exists in the file — YOU still judge whether it supports
-     the claim.]
+    [per-claim: <id> → verified | value_not_found | path_missing | unparseable.
+     `value_not_found` means the exact token did not match mechanically (e.g. derived
+     mean, unit conversion, or rounding) — treat it as UNVERIFIED and recompute or
+     inspect the raw file; mark `evidence_not_found` only after confirming the value
+     is absent or contradicted. `verified` means only that the value exists — YOU
+     still judge whether it supports the claim.]
 
     Baselines:
     [baseline numbers and sources — reproduced or from paper]

@@ -106,6 +106,8 @@ Before running anything, CC checks:
 
 ### Step 5: Implement and Run
 
+> **Plan-only mode:** When invoked before execution approval (e.g., from `/research-pipeline` before Stage 2 approves running ablations), stop after Step 4 and return the feasibility-checked plan without creating configs or launching jobs.
+
 1. Create configs/scripts for each ablation (config-only changes first)
 2. Smoke test each ablation before full run
 3. Run in suggested order, using descriptive names (e.g., `ablation-no-module-X`)

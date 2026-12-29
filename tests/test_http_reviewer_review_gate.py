@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -132,3 +134,43 @@ def test_llm_chat_failed_or_incomplete_review_fails_closed(score, verdict, kwarg
     )
     assert transition.decision == "review_unavailable"
     assert transition.identity_assurance == "unverified"
+
+
+@pytest.mark.parametrize(
+    ("score", "verdict", "extra_args", "expected_decision"),
+    [
+        ("8", "ready", [], "stop"),
+        ("5", "not ready", [], "continue"),
+        ("8", "ready", ["--no-review-completed"], "review_unavailable"),
+        ("5", "not ready", ["--no-review-scope-complete"], "review_unavailable"),
+        ("8", "ready", ["--review-status", "error"], "review_unavailable"),
+    ],
+)
+def test_review_gate_cli_llm_chat_optional_flags(
+    score: str,
+    verdict: str,
+    extra_args: list[str],
+    expected_decision: str,
+) -> None:
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(MODULE_PATH),
+            "--round-backend",
+            "llm-chat",
+            "--score",
+            score,
+            "--verdict",
+            verdict,
+            "--executor-model",
+            "shangtang-glm",
+            "--reviewer-model",
+            "gemini-2.5-pro",
+            *extra_args,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    payload = json.loads(proc.stdout)
+    assert payload["decision"] == expected_decision

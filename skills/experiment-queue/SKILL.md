@@ -388,9 +388,9 @@ If scheduler crashes / is killed:
 - **Expected-output-based completion** — don't trust screen state alone; verify output file exists
 - **Bounded retry** — max N OOM retries, then mark `stuck` and alert
 - **Dependencies enforced at launch** — a wave launches only after every job in the phases it
-  depends on has reached a terminal state. Note "terminal" includes `stuck`: if a teacher job
-  fails, the phase still completes and its students launch against a missing checkpoint. Check
-  `queue_state.json` for `stuck` jobs before trusting a dependent wave's results.
+  depends on has succeeded (`completed`). If an upstream phase finishes with `stuck` or
+  `blocked` jobs, dependent phases are marked `blocked` (never launched) unless the phase
+  explicitly sets `allow_failed_deps: true`.
 
 ## Known Failure Modes
 

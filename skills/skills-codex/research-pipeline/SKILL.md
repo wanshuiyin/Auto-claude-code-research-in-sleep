@@ -195,10 +195,10 @@ Once the idea is selected (automatically or by the user), delegate implementatio
 1. Parses `refine-logs/EXPERIMENT_PLAN.md` — extracts milestones, run order, compute budget
 2. Implements experiment code — extends pilot to full scale, follows existing codebase conventions
 3. **Fresh-agent code review** — GPT-6-Astra xhigh reviews the implementation in a new context; base result is same-family provisional
-4. **Sanity check** — runs the smallest experiment first to verify the environment; auto-debugs failures (up to 3 attempts, with `/codex:rescue` fallback)
-5. Deploys full experiments — auto-routes by job count (≤5 → `/run-experiment`, ≥10 → `/experiment-queue` with OOM retry, wave gating, crash-safe state)
+4. **Sanity & directional smoke check** — runs M0 sanity first, then **M1 Directional Smoke** (1 fair baseline vs. candidate, or comparable Pilot reuse; RL/high-variance single-seed drop = `UNCERTAIN`, never refutation). Check `AUTO_DEPLOY=false` before the first remote job; this gate governs *autonomous* expansion and never refuses an explicit user request
+5. Deploys full experiments (M2+) — auto-routes by job count (≤5 → `/run-experiment`, ≥10 → `/experiment-queue` with OOM retry, dependency blocking on `stuck`, per-batch `--state` isolation, crash-safe state)
 6. Collects initial results — parses outputs, updates `refine-logs/EXPERIMENT_TRACKER.md`, runs `/training-check` if W&B is configured
-7. Auto-plans ablations via `/ablation-planner` if main results are positive
+7. Auto-plans ablations via `/ablation-planner` (**plan-only** until Stage 2 approves execution) if main results are positive
 
 **Output:**
 - `refine-logs/EXPERIMENT_RESULTS.md` — structured results by milestone

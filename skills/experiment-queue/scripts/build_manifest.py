@@ -92,7 +92,10 @@ def build(config):
             "jobs": [],
         }
         if "allow_failed_deps" in phase:
-            phase_out["allow_failed_deps"] = bool(phase["allow_failed_deps"])
+            raw = phase["allow_failed_deps"]
+            if not isinstance(raw, bool):
+                raise ValueError(f"phase {phase['name']!r}: allow_failed_deps must be a boolean, got {raw!r}")
+            phase_out["allow_failed_deps"] = raw
         grid = phase.get("grid", {})
         template = phase.get("template", {})
         if not grid:

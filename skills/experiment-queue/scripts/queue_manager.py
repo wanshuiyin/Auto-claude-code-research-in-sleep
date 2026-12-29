@@ -176,18 +176,69 @@ def _normalize_depends_on(value):
     return [value] if isinstance(value, str) else (value or [])
 
 
+def _strict_bool(value, ctx):
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise ValueError(f"{ctx}: allow_failed_deps must be a boolean, got {value!r}")
+    return value
+
+
+def _validate_manifest_deps(manifest):
+    phases = manifest.get("phases", [])
+    by_name = {p.get("name"): p for p in phases}
+    deps_map = {}
+    referenced = set()
+    for p in phases:
+        pname = p.get("name")
+        deps = _normalize_depends_on(p.get("depends_on"))
+        for d in deps:
+            if d not in by_name:
+                raise ValueError(f"Phase {pname!r} depends on unknown phase {d!r}")
+            referenced.add(d)
+        deps_map[pname] = deps
+    for d in sorted(referenced):
+        if not by_name[d].get("jobs"):
+            raise ValueError(
+                f"Phase {d!r} has no jobs and cannot satisfy downstream dependencies"
+            )
+    visiting, visited = set(), set()
+    def visit(n):
+        if n in visiting:
+            raise ValueError(f"Circular phase dependency involving {n!r}")
+        if n in visited:
+            return
+        visiting.add(n)
+        for d in deps_map.get(n, []):
+            visit(d)
+        visiting.remove(n)
+        visited.add(n)
+    for n in by_name:
+        visit(n)
+
+
 def load_state(state_file, manifest):
     """Load state from disk or initialize from manifest."""
     manifest_phases = {p.get("name"): p for p in manifest.get("phases", [])}
     if Path(state_file).exists():
         with open(state_file) as f:
             state = json.load(f)
-        # a state file written before the fix carries the un-normalized shape
+        # Re-sync depends_on and allow_failed_deps from the current manifest
+        # (removing allow_failed_deps turns it back off) so stale cached flags
+        # cannot release downstream jobs after a failed dependency.
         for phase in state.get("phases", []):
-            phase["depends_on"] = _normalize_depends_on(phase.get("depends_on"))
-            mp = manifest_phases.get(phase.get("name"))
-            if mp is not None and "allow_failed_deps" in mp:
-                phase["allow_failed_deps"] = bool(mp["allow_failed_deps"])
+            pname = phase.get("name")
+            mp = manifest_phases.get(pname)
+            if mp is not None:
+                phase["depends_on"] = _normalize_depends_on(mp.get("depends_on"))
+                phase["allow_failed_deps"] = _strict_bool(
+                    mp.get("allow_failed_deps"), f"phase {pname!r}"
+                )
+            else:
+                phase["depends_on"] = _normalize_depends_on(phase.get("depends_on"))
+                phase["allow_failed_deps"] = _strict_bool(
+                    phase.get("allow_failed_deps"), f"phase {pname!r}"
+                )
         _refresh_phase_statuses(state)
         return state
     # Initialize from manifest
@@ -200,7 +251,9 @@ def load_state(state_file, manifest):
         "phases": [
             {"name": p.get("name", f"phase_{i}"),
              "depends_on": _normalize_depends_on(p.get("depends_on")),
-             "allow_failed_deps": bool(p.get("allow_failed_deps", False)),
+             "allow_failed_deps": _strict_bool(
+                 p.get("allow_failed_deps"), f"phase {p.get('name', f'phase_{i}')!r}"
+             ),
              "status": "pending"}
             for i, p in enumerate(manifest.get("phases", []))
         ],
@@ -280,7 +333,7 @@ def assign_jobs_to_phases(manifest, state):
             state["phases"].append({
                 "name": phase_name,
                 "depends_on": _normalize_depends_on(phase.get("depends_on")),
-                "allow_failed_deps": bool(phase.get("allow_failed_deps", False)),
+                "allow_failed_deps": _strict_bool(phase.get("allow_failed_deps"), f"phase {phase_name!r}"),
                 "status": "pending",
             })
             known_phases.add(phase_name)
@@ -301,7 +354,10 @@ def assign_jobs_to_phases(manifest, state):
                     "completed": None,
                     "error": None,
                 })
-            elif existing["status"] != "pending" and existing.get("cmd") not in (None, job["cmd"]):
+            elif existing["status"] == "pending":
+                existing["cmd"] = job["cmd"]
+                existing["expected_output"] = job.get("expected_output")
+            elif existing.get("cmd") not in (None, job["cmd"]):
                 raise ValueError(
                     f"Job {job['id']!r} already has status {existing['status']!r} with a "
                     f"different cmd; use a separate --state file for a new batch."
@@ -310,7 +366,7 @@ def assign_jobs_to_phases(manifest, state):
 
 def launch_job(job, gpu, conda_env, cwd, log_dir, conda_hook, batch_id=None):
     """Launch job in a detached screen, return (screen_name, pid)."""
-    screen_name = f"EQ_{batch_id}_{job['id']}" if batch_id else f"EQ_{job['id']}"
+    screen_name = f"EQ_{batch_id}_{job['id']}" if batch_id is not None else f"EQ_{job['id']}"
     if screen_exists(screen_name):
         kill_screen(screen_name)
         time.sleep(2)
@@ -511,6 +567,7 @@ def main():
     with open(args.manifest) as f:
         manifest = json.load(f)
     manifest["_path"] = args.manifest
+    _validate_manifest_deps(manifest)
 
     log_dir = args.log_dir or manifest.get("cwd", ".")
     Path(log_dir).mkdir(parents=True, exist_ok=True)

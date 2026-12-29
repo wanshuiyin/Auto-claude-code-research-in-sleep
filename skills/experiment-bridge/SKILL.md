@@ -186,6 +186,8 @@ mcp__codex__codex:
 
 ### Phase 3: Sanity Check (if SANITY_FIRST = true)
 
+**Check `AUTO_DEPLOY = false` BEFORE launching the first remote experiment (including sanity or multi-seed jobs)** — pause at the deployment checkpoint below for manual approval unless the user explicitly asked to run this command now.
+
 Before deploying the full experiment suite, run the sanity-stage experiment:
 
 ```
@@ -238,9 +240,7 @@ attempts** on the same failure, then up to **2 clean reimplements** (4 total):
 
 ### Phase 4: Deploy Full Experiments
 
-**Check `AUTO_DEPLOY = false` BEFORE launching any remote or multi-seed job** (pause at the checkpoint below for manual approval).
-
-**Autonomous compute admission (M0 → M1 → M2):** Before autonomously expanding to M2 multi-seed sweeps, verify M0 sanity passed AND **M1 Directional Smoke** ran (1 fair baseline vs. candidate, or reuse a comparable Pilot). For high-variance regimes (RL, Diffusion, low-data), a single-seed drop marks `UNCERTAIN` (never refutation). Use a separate manifest and `--state` per batch (never cross-batch `depends_on`). *Explicit user requests to run a specific grid or sweep always proceed directly.*
+**Autonomous compute admission (M0 → M1 → M2):** Before autonomously expanding to M2 multi-seed sweeps, verify M0 sanity passed AND **M1 Directional Smoke** returned **readable, fair comparative metrics with an explicit `GO` decision** (1 fair baseline vs. candidate, or reuse a comparable Pilot). For high-variance regimes (RL, Diffusion, low-data), a single-seed drop marks `UNCERTAIN` (never refutation). Use a separate manifest and `--state` per batch (never cross-batch `depends_on`). *Explicit user requests to run a specific grid or sweep always proceed directly.*
 
 Deploy experiments following the plan's milestone order. **Route by job count**:
 

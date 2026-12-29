@@ -525,8 +525,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--manual-available", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--manual-identity-reported", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--native-evidence", default="")
-    parser.add_argument("--review-completed", action="store_true")
-    parser.add_argument("--review-scope-complete", action="store_true")
+    parser.add_argument("--review-completed", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--review-scope-complete", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--review-status", default="")
     return parser
 
