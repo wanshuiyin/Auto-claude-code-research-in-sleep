@@ -5,7 +5,7 @@ Codex-native mirror and adaptation layer for the main ARIS `skills/` package.
 ## Scope
 
 - Base mirror coverage: all `88` mainline skills under `skills/`
-- Support directory: `shared-references/`, with all `30/30` mainline reference names mirrored
+- Support directory: `shared-references/`, with all `32/32` mainline reference names mirrored
 - Default reviewer contract for reviewer-heavy skills:
   - round 1: `spawn_agent`
   - follow-up: `send_input`
