@@ -118,7 +118,7 @@ if command -v mmdc &> /dev/null; then
         && echo "✅ Syntax valid — PNG rendered to figures/<diagram-name>.png"
 else
     # Try npx as fallback
-    npx -y @mermaid-js/mermaid-cli@latest -i figures/<diagram-name>.mmd -o figures/<diagram-name>.png -b transparent \
+    npx -y @mermaid-js/mermaid-cli@12.2.0 -i figures/<diagram-name>.mmd -o figures/<diagram-name>.png -b transparent \
         && echo "✅ Syntax valid — PNG rendered to figures/<diagram-name>.png"
 fi
 ```
