@@ -118,6 +118,8 @@ REPLACE_LINK_NAMES=()
 SELECT_GROUPS=""     # comma list from --groups
 SELECT_SKILLS=""     # comma list from --skills
 EXCLUDE_SKILLS=""    # comma list from --exclude
+PROFILE=""           # "" (legacy) | core | all
+PRUNE_TO_PROFILE=false
 SELECT_ALL=false
 NEW_POLICY=""        # "" (prompt) | add | skip
 LIST_GROUPS=false
@@ -179,6 +181,8 @@ while [[ $# -gt 0 ]]; do
         --groups)            FORWARDED_ARGS+=("$1" "${2:?--groups requires A,B,...}"); SELECT_GROUPS="${SELECT_GROUPS:+$SELECT_GROUPS,}$2"; shift 2 ;;
         --skills)            FORWARDED_ARGS+=("$1" "${2:?--skills requires X,Y,...}"); SELECT_SKILLS="${SELECT_SKILLS:+$SELECT_SKILLS,}$2"; shift 2 ;;
         --exclude)           FORWARDED_ARGS+=("$1" "${2:?--exclude requires X,Y,...}"); EXCLUDE_SKILLS="${EXCLUDE_SKILLS:+$EXCLUDE_SKILLS,}$2"; shift 2 ;;
+        --profile)           PROFILE="${2:?--profile requires core|all}"; [[ "$PROFILE" == "core" || "$PROFILE" == "all" ]] || die "invalid --profile '$PROFILE' (expected core or all)"; FORWARDED_ARGS+=("$1" "$PROFILE"); shift 2 ;;
+        --prune-to-profile)  PRUNE_TO_PROFILE=true; FORWARDED_ARGS+=("$1"); shift ;;
         --all)               FORWARDED_ARGS+=("$1"); SELECT_ALL=true; shift ;;
         --add-new)           FORWARDED_ARGS+=("$1"); NEW_POLICY="add"; shift ;;
         --skip-new)          FORWARDED_ARGS+=("$1"); NEW_POLICY="skip"; shift ;;
@@ -367,6 +371,14 @@ catalog_group_display() { awk -F'\t' -v g="$1" '$1=="group" && $2==g {print $3; 
 catalog_requires() { awk -F'\t' -v s="$1" '$1=="skill" && $2==s && $4!="-" {print $4; exit}' "$CATALOG_PATH" | tr ',' '\n'; }
 catalog_skills_in_group() { awk -F'\t' -v g="$1" '$1=="skill" && $3==g {print $2}' "$CATALOG_PATH"; }
 catalog_has_skill() { awk -F'\t' -v s="$1" '$1=="skill" && $2==s {found=1; exit} END{exit !found}' "$CATALOG_PATH"; }
+profiles_ok() { [[ -n "${PROFILES_PATH:-}" && -f "$PROFILES_PATH" ]]; }
+profile_skills() {  # $1 = core | all
+    if [[ "$1" == "core" ]]; then
+        awk -F'\t' '!/^#/ && NF>=3 && $2=="core" {print $1}' "$PROFILES_PATH"
+    else
+        awk -F'\t' '!/^#/ && NF>=3 && $2!="retired" {print $1}' "$PROFILES_PATH"
+    fi
+}
 
 in_file() { grep -qxF "$1" "$2" 2>/dev/null; }
 upstream_has_skill() { grep -q "^skill|$1\$" "$2"; }
@@ -517,7 +529,7 @@ build_selection() {  # $1 = upstream file, $2 = declined-candidates out file, $3
     validate_selection_flags "$upstream"
 
     local has_selection_flags=false
-    [[ -n "$SELECT_GROUPS$SELECT_SKILLS" ]] && has_selection_flags=true
+    [[ -n "$SELECT_GROUPS$SELECT_SKILLS$PROFILE" ]] && has_selection_flags=true
     local fresh=true
     [[ -f "$MANIFEST_PATH" ]] && fresh=false
 
@@ -525,8 +537,20 @@ build_selection() {  # $1 = upstream file, $2 = declined-candidates out file, $3
     if $fresh; then
         if $SELECT_ALL || { ! $has_selection_flags && { $QUIET || [[ ! -t 0 ]]; }; }; then
             grep '^skill|' "$upstream" | cut -d'|' -f2 > "$out"
+        elif [[ -n "$PROFILE" && -z "$SELECT_GROUPS$SELECT_SKILLS" ]]; then
+            profiles_ok || die "--profile needs $PROFILES_PATH (update your aris-repo clone)"
+            profile_skills "$PROFILE" | while read -r name; do
+                upstream_has_skill "$name" "$upstream" && echo "$name"
+            done >> "$out" || true
+            # Profile exclusion is NOT an explicit user decline (subset_choice stays false).
         elif $has_selection_flags; then
             subset_choice=true
+            if [[ -n "$PROFILE" ]]; then
+                profiles_ok || die "--profile needs $PROFILES_PATH (update your aris-repo clone)"
+                profile_skills "$PROFILE" | while read -r name; do
+                    upstream_has_skill "$name" "$upstream" && echo "$name"
+                done >> "$out" || true
+            fi
             for g in $(echo "$SELECT_GROUPS" | tr ',' ' '); do
                 catalog_skills_in_group "$g" | while read -r name; do
                     upstream_has_skill "$name" "$upstream" && echo "$name"
@@ -551,6 +575,22 @@ build_selection() {  # $1 = upstream file, $2 = declined-candidates out file, $3
             upstream_has_skill "$name" "$upstream" && echo "$name"
         done >> "$out" || true
         # Flag-based additions re-enable previously declined skills.
+        if [[ -n "$PROFILE" ]]; then
+            profiles_ok || die "--profile needs $PROFILES_PATH (update your aris-repo clone)"
+            if [[ "$PROFILE" == "core" && "$PRUNE_TO_PROFILE" == "true" ]]; then
+                local keep_core; keep_core="$(mktemp -t aris-core.XXXX)"
+                profile_skills core > "$keep_core"
+                local kept; kept="$(mktemp -t aris-kept.XXXX)"
+                grep -xF -f "$keep_core" "$out" > "$kept" 2>/dev/null || true
+                mv "$kept" "$out"
+                rm -f "$keep_core"
+            fi
+            profile_skills "$PROFILE" | while read -r name; do
+                upstream_has_skill "$name" "$upstream" || continue
+                [[ "$PROFILE" == "all" ]] && in_file "$name" "$declined_out" && continue
+                echo "$name"
+            done >> "$out" || true
+        fi
         for g in $(echo "$SELECT_GROUPS" | tr ',' ' '); do
             catalog_skills_in_group "$g" | while read -r name; do
                 upstream_has_skill "$name" "$upstream" && echo "$name"
@@ -711,6 +751,7 @@ LEAF_AGENT_SOURCE="$ARIS_REPO/$LEAF_AGENT_SOURCE_REL"
 LEAF_AGENT_TARGET="$PROJECT_PATH/$LEAF_AGENT_TARGET_REL"
 DOC_FILE="$PROJECT_PATH/$DOC_FILE_NAME"
 CATALOG_PATH="$ARIS_REPO/$CATALOG_REL"
+PROFILES_PATH="$ARIS_REPO/tools/skill-profiles.tsv"
 DECLINED_PATH="$PROJECT_ARIS_DIR/$DECLINED_NAME"
 
 if $LIST_GROUPS; then
