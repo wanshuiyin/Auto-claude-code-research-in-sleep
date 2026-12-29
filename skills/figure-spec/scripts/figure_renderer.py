@@ -730,6 +730,132 @@ FigureSpec JSON Schema:
 """
 
 
+def _system_chrome_candidates() -> list:
+    import os
+    import shutil
+    raw = []
+    if os.environ.get("CHROME_PATH"):
+        raw.append(os.environ["CHROME_PATH"])
+    raw.extend([
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome") or "",
+        shutil.which("chromium") or "",
+        shutil.which("chromium-browser") or "",
+    ])
+    seen, out = set(), []
+    for c in raw:
+        if c and c not in seen and Path(c).is_file():
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def render_html_figure(html_path: str, pdf_path: str = None, png_path: str = None,
+                       width_px: int = 960, height_px: int = 540) -> dict:
+    """Render a local self-contained HTML/CSS+SVG figure to cropped vector PDF/PNG offline.
+
+    Lazily imports Playwright so JSON->SVG usage needs zero browser dependencies.
+    Blocks all external network requests (http/https/ws/wss). On missing browser,
+    keeps the source .html intact and reports pdf_verified=False honestly.
+    """
+    src = Path(html_path).resolve()
+    if not src.is_file():
+        return {"ok": False, "pdf_verified": False, "error": f"HTML file not found: {src}", "html": str(src)}
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as exc:
+        return {
+            "ok": False,
+            "pdf_verified": False,
+            "html": str(src),
+            "error": f"playwright unavailable ({exc}); HTML preserved, PDF not generated or verified.",
+        }
+
+    blocked_urls = []
+    try:
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch()
+            except Exception as bundled_err:
+                browser = None
+                for exe in _system_chrome_candidates():
+                    try:
+                        browser = p.chromium.launch(executable_path=exe)
+                        break
+                    except Exception:
+                        continue
+                if browser is None:
+                    return {
+                        "ok": False,
+                        "pdf_verified": False,
+                        "html": str(src),
+                        "error": f"Chromium/Chrome unavailable ({bundled_err}); HTML preserved, PDF not generated or verified.",
+                    }
+            try:
+                ctx = browser.new_context(viewport={"width": width_px, "height": height_px})
+                page = ctx.new_page()
+                page.emulate_media(media="print")
+
+                def _block_remote(route):
+                    url = route.request.url
+                    if url.startswith(("http://", "https://", "ws://", "wss://")):
+                        blocked_urls.append(url)
+                        route.abort()
+                    else:
+                        route.continue_()
+
+                page.route("**/*", _block_remote)
+                page.goto(src.as_uri(), wait_until="load")
+                page.evaluate(
+                    """async () => {
+                        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                        if (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) {
+                            await window.MathJax.startup.promise;
+                        }
+                        await Promise.all(
+                            Array.from(document.images)
+                                .filter(img => !img.complete)
+                                .map(img => new Promise(res => { img.onload = img.onerror = res; }))
+                        );
+                        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                    }"""
+                )
+                if pdf_path:
+                    out_pdf = Path(pdf_path)
+                    out_pdf.parent.mkdir(parents=True, exist_ok=True)
+                    page.pdf(
+                        path=str(out_pdf),
+                        width=f"{width_px}px",
+                        height=f"{height_px}px",
+                        margin={"top": "0px", "right": "0px", "bottom": "0px", "left": "0px"},
+                        print_background=True,
+                    )
+                if png_path:
+                    out_png = Path(png_path)
+                    out_png.parent.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(out_png), full_page=False)
+            finally:
+                browser.close()
+    except Exception as exc:
+        return {
+            "ok": False,
+            "pdf_verified": False,
+            "html": str(src),
+            "blocked_external_requests": blocked_urls,
+            "error": str(exc),
+        }
+
+    return {
+        "ok": True,
+        "pdf_verified": bool(pdf_path and Path(pdf_path).is_file()),
+        "html": str(src),
+        "pdf": str(pdf_path) if pdf_path else None,
+        "png": str(png_path) if png_path else None,
+        "blocked_external_requests": blocked_urls,
+    }
+
+
 # ============================================================
 # CLI
 # ============================================================
@@ -743,6 +869,13 @@ def main():
     p_render.add_argument("--output", "-o", default=None, help="Output SVG path")
     p_render.add_argument("--preview", action="store_true", help="Also generate PNG preview")
 
+    p_html = subparsers.add_parser("render-html", help="Render offline HTML/CSS+SVG figure to PDF/PNG (optional Playwright)")
+    p_html.add_argument("html_file", help="Local self-contained HTML file")
+    p_html.add_argument("--pdf", default=None, help="Output cropped vector PDF path")
+    p_html.add_argument("--png", default=None, help="Optional PNG preview path")
+    p_html.add_argument("--width-px", type=int, default=960, help="Canvas width in px")
+    p_html.add_argument("--height-px", type=int, default=540, help="Canvas height in px")
+
     p_validate = subparsers.add_parser("validate", help="Validate FigureSpec JSON")
     p_validate.add_argument("spec_file", help="FigureSpec JSON file")
 
@@ -753,6 +886,13 @@ def main():
     if args.command == "schema":
         print(SCHEMA_DOC)
         return
+
+    if args.command == "render-html":
+        result = render_html_figure(args.html_file, pdf_path=args.pdf, png_path=args.png,
+                                    width_px=args.width_px, height_px=args.height_px)
+        stream = sys.stdout if result["ok"] else sys.stderr
+        print(json.dumps(result, ensure_ascii=False), file=stream)
+        sys.exit(0 if result["ok"] else 2)
 
     if args.command == "validate":
         with open(args.spec_file, encoding="utf-8") as f:
