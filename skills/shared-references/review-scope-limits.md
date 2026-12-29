@@ -8,8 +8,7 @@ reviewer may **look for** — see *Find vs propose* below.
 
 ## The block
 
-Every reviewer prompt that can result in a proposed change to code, prompts, or
-mechanism carries this verbatim:
+Every **code, harness, installer, or remote/MCP** reviewer prompt that can result in a proposed change carries this verbatim:
 
 ```
 === SCOPE LIMITS (these bound what you PROPOSE, never what you look for) ===
@@ -35,6 +34,15 @@ Exception: code that runs remote commands, starts a network service, or installs
 an MCP server runs on the user's machine with their credentials — trust-boundary
 findings there are in scope and the default is strict.
 Say plainly when something is correct. Do not manufacture findings.
+```
+
+## Scientific & Paper Review Variant
+
+For **paper, research-idea, and claim** review prompts (`research-review`, `auto-review-loop`, `paper-writing`), use this 2-line rule instead of pasting the repo-maintenance block above:
+
+```
+=== REVIEW SCOPE ===
+Report real scientific, experimental, or logical defects; do not manufacture findings, demand non-decision-bearing experiments, or propose speculative defensive machinery. Say plainly when something holds up.
 ```
 
 ## Find vs propose
