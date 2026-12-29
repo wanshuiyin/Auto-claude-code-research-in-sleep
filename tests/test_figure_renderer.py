@@ -29,6 +29,7 @@ SPEC.loader.exec_module(fr)
         {"nodes": [{"id": "a", "x": 10, "y": 10}], "groups": [{"node_ids": [["a"]]}]},
         {"labels": [None]},
         {"nodes": [{"id": "a", "x": None, "y": 0, "shape": []}, {"id": "b", "x": 0, "y": 0}], "groups": [{"node_ids": 1}], "edges": [{"from": "a", "to": "b", "style": []}], "labels": [{"anchor": {}}]},
+        {"style": {"palette": None}, "nodes": [{"id": "a", "x": 0, "y": 0, "shape": "circle", "width": "120", "font_size": "12"}], "groups": [{"padding": "20", "node_ids": ["a"]}], "labels": [{"x": "5", "y": 0}]},
     ],
 )
 def test_validate_spec_handles_malformed_inputs_without_crashing(bad_spec: dict) -> None:

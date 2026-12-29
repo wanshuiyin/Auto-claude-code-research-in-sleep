@@ -203,7 +203,9 @@ def validate_spec(spec: dict) -> list:
     if fs is not None and (isinstance(fs, bool) or not isinstance(fs, (int, float)) or fs <= 0):
         issues.append(f"CRITICAL: style.font_size must be a positive number")
     pal = st.get("palette")
-    if pal is not None:
+    if "palette" in st and pal is None:
+        issues.append("CRITICAL: style.palette must be a non-empty list of hex colors")
+    elif pal is not None:
         if not isinstance(pal, list) or len(pal) == 0:
             issues.append(f"CRITICAL: style.palette must be a non-empty list of hex colors")
         else:
@@ -287,7 +289,7 @@ def validate_spec(spec: dict) -> list:
         for field in ("thickness",):
             val = edge.get(field)
             if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-                issues.append(f"WARN: edge[{i}] {field} must be a number")
+                issues.append(f"CRITICAL: edge[{i}] {field} must be a number")
 
     # Group numeric validation
     for i, group in enumerate(spec.get("groups", [])):
@@ -295,7 +297,7 @@ def validate_spec(spec: dict) -> list:
             continue
         val = group.get("padding")
         if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-            issues.append(f"WARN: group[{i}] padding must be a number")
+            issues.append(f"CRITICAL: group[{i}] padding must be a number")
 
     # Free label numeric + anchor validation
     for i, label in enumerate(spec.get("labels", [])):
@@ -308,7 +310,7 @@ def validate_spec(spec: dict) -> list:
         for field in ("x", "y", "font_size"):
             val = label.get(field)
             if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-                issues.append(f"WARN: label[{i}] {field} must be a number")
+                issues.append(f"CRITICAL: label[{i}] {field} must be a number")
 
     # Node font_size validation
     for node in nodes:
@@ -317,12 +319,14 @@ def validate_spec(spec: dict) -> list:
         nid = node.get("id", "?")
         nfs = node.get("font_size")
         if nfs is not None and (isinstance(nfs, bool) or not isinstance(nfs, (int, float)) or nfs <= 0):
-            issues.append(f"WARN: node '{nid}' font_size must be a positive number")
+            issues.append(f"CRITICAL: node '{nid}' font_size must be a positive number")
 
     # Overlap detection (shape-aware bounding for circles)
     def _effective_bounds(n):
         w = n.get("width", DEFAULT_NODE["width"])
         h = n.get("height", DEFAULT_NODE["height"])
+        if not all(not isinstance(v, bool) and isinstance(v, (int, float)) for v in (w, h)):
+            return None, None
         if n.get("shape") == "circle":
             d = max(w, h)
             return d, d
@@ -338,6 +342,8 @@ def validate_spec(spec: dict) -> list:
             bx, by = b.get("x", 0), b.get("y", 0)
             aw, ah = _effective_bounds(a)
             bw, bh = _effective_bounds(b)
+            if None in (aw, ah, bw, bh):
+                continue
             if not all(not isinstance(v, bool) and isinstance(v, (int, float)) for v in (ax, ay, bx, by, aw, ah, bw, bh)):
                 continue
             if (abs(ax - bx) < (aw + bw) / 2 - 5 and
