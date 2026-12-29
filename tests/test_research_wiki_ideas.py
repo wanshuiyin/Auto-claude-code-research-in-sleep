@@ -108,6 +108,75 @@ class TestIdeaLayer(unittest.TestCase):
         meta = rw._load_paper_frontmatter(self._page("inj"))
         self.assertEqual(meta.get("outcome"), "pending")
 
+    def test_mixed_idea_not_banlisted(self):
+        rw.upsert_idea(self.root, "mix", "A mixed idea", outcome="mixed",
+                       risks="worked on small batch only")
+        qp = (Path(self.root) / "query_pack.md").read_text()
+        self.assertNotIn("A mixed idea", qp.split("## Failed Ideas")[-1] if "## Failed Ideas" in qp else "")
+
+    def test_negative_idea_without_reason_notes_unrecorded_conditions(self):
+        rw.upsert_idea(self.root, "bare-neg", "Bare negative", outcome="negative")
+        qp = (Path(self.root) / "query_pack.md").read_text()
+        self.assertIn("Bare negative", qp)
+        self.assertIn("conditions unrecorded", qp)
+
+    def test_record_conditional_evidence_and_in_place_update_preserve_body(self):
+        rw.upsert_idea(self.root, "cond", "Conditional idea", outcome="pending",
+                       thesis="Original enriched thesis", risks="Original risk")
+        rw.record_conditional_evidence(
+            self.root, "cond",
+            prediction="improves acc on long context",
+            tested_conditions="batch=8, lr=1e-4, 1 seed",
+            observation="-0.4% at 4k context",
+            interpretation="under-trained",
+            retry_when="batch >= 32 or matched cosine schedule",
+            evidence="logs/cond_m1.json",
+            outcome="negative",
+            stage="piloted",
+        )
+        # Re-running upsert_idea with --update-on-exist must keep enriched thesis,
+        # risks, and Conditional Evidence intact when those fields aren't replaced.
+        rw.upsert_idea(self.root, "cond", "Conditional idea v2", outcome="mixed",
+                       stage="archived", update_on_exist=True)
+        text = self._page("cond").read_text()
+        self.assertIn("outcome: mixed", text)
+        self.assertIn("stage: archived", text)
+        self.assertIn("Original enriched thesis", text)
+        self.assertIn("Original risk", text)
+        self.assertIn("## Conditional Evidence", text)
+        self.assertIn("batch >= 32 or matched cosine schedule", text)
+
+        # When outcome is negative, query_pack surfaces the conditional fields.
+        rw.record_conditional_evidence(
+            self.root, "cond",
+            tested_conditions="batch=8, lr=1e-4",
+            observation="-0.4%",
+            retry_when="batch >= 32",
+            outcome="negative",
+        )
+        qp = (Path(self.root) / "query_pack.md").read_text()
+        self.assertIn("Conditional idea v2", qp)
+        self.assertIn("Tested conditions", qp)
+        self.assertIn("batch >= 32", qp)
+
+    def test_long_brief_cannot_crowd_out_gaps_or_failed_ideas(self):
+        brief = Path(self.root).parent / "RESEARCH_BRIEF.md"
+        brief.write_text(
+            "## Problem Statement\n" + ("Long context problem detail. " * 260) + "\n\n"
+            "## Research Taste\n- Prefer simple baselines over stacked modules.\n",
+            encoding="utf-8",
+        )
+        (Path(self.root) / "gap_map.md").write_text("# Gap Map\n\n- G1: sample efficiency\n", encoding="utf-8")
+        rw.upsert_idea(self.root, "neg1", "Crowding probe flop", outcome="negative",
+                       risks="failure: diverged at high lr")
+        qp = (Path(self.root) / "query_pack.md").read_text()
+        self.assertLessEqual(len(qp), 8100)
+        self.assertIn("## Open Gaps", qp)
+        self.assertIn("G1: sample efficiency", qp)
+        self.assertIn("## Failed Ideas", qp)
+        self.assertIn("Crowding probe flop", qp)
+        self.assertIn("Research Taste", qp)
+
 
 if __name__ == "__main__":
     unittest.main()
