@@ -1344,21 +1344,17 @@ def _update_idea_in_place(existing_text: str, *, title: str, description: str,
         body = _replace_section_body(body, "Key risks", risks)
     if description.strip():
         desc_s = description.strip()
-        # Replace the single summary paragraph between the stage/outcome line
-        # and the first `## ` heading so repeated updates don't accumulate old text.
+        # Replace only the first summary paragraph right after the stage/outcome
+        # line so subsequent hand-written paragraphs or ### subheadings survive.
         m_hdr = re.search(
-            r"(^\*\*stage:\*\* `[^`]*`\s+·\s+\*\*outcome:\*\* `[^`]*`\n)(.*?)(\n(?=## )|\Z)",
+            r"(^\*\*stage:\*\* `[^`]*`\s+·\s+\*\*outcome:\*\* `[^`]*`\n)(?:\n(?!#|---)(?:[^\n]+\n)+)?",
             body,
-            flags=re.MULTILINE | re.DOTALL,
+            flags=re.MULTILINE,
         )
         if m_hdr:
-            body = (
-                body[:m_hdr.start()]
-                + m_hdr.group(1)
-                + f"\n{desc_s}\n"
-                + m_hdr.group(3)
-                + body[m_hdr.end():]
-            )
+            tail = body[m_hdr.end():]
+            sep = "\n" if tail and not tail.startswith("\n") else ""
+            body = body[:m_hdr.start()] + m_hdr.group(1) + f"\n{desc_s}\n" + sep + tail
     return "---\n" + "\n".join(fm_lines) + "\n---\n" + body.lstrip("\n")
 
 

@@ -219,14 +219,26 @@ class TestIdeaLayer(unittest.TestCase):
             rw.upsert_idea(self.root, "legacy", "Legacy Notes", update_on_exist=True)
         self.assertIn("Important hand-written analysis.", raw_page.read_text())
 
-        # Omitting stage/outcome on update preserves archived/negative, and replaces description cleanly.
+        # Omitting stage/outcome on update preserves archived/negative, replaces only
+        # the first description paragraph, and keeps subsequent hand-written prose/subheadings.
         rw.upsert_idea(self.root, "keep", "Keep", description="Old desc", stage="archived", outcome="negative")
+        kp = self._page("keep")
+        kp.write_text(
+            kp.read_text().replace(
+                "Old desc\n\n## Thesis",
+                "Old desc\n\nHand-written background paragraph.\n\n### Follow-up\nKeep this note.\n\n## Thesis",
+            ),
+            encoding="utf-8",
+        )
         rw.upsert_idea(self.root, "keep", "Keep v2", description="New desc", update_on_exist=True)
-        text = self._page("keep").read_text()
+        text = kp.read_text()
         self.assertIn("stage: archived", text)
         self.assertIn("outcome: negative", text)
         self.assertIn("New desc", text)
         self.assertNotIn("Old desc", text)
+        self.assertIn("Hand-written background paragraph.", text)
+        self.assertIn("### Follow-up", text)
+        self.assertIn("Keep this note.", text)
 
     def test_record_evidence_preserves_manual_notes_and_subheadings(self):
         rw.upsert_idea(self.root, "notes", "Notes idea", outcome="pending")
