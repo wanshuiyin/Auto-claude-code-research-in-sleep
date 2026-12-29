@@ -234,6 +234,7 @@ full workflow continues below.
    - Constraints for future attempts (what NOT to try again)
 2. Update CLAUDE.md Pipeline Status
 3. Decide whether to pivot to next idea from IDEA_CANDIDATES.md or try an alternative approach
+4. If the data shows a systematic counter-directional anomaly, run `/analyze-results` Step 3.5 (3-step triage) to separate artifacts from an informative lead — without altering the primary claim's `no` verdict.
 
 #### `partial` — Claim partially supported
 

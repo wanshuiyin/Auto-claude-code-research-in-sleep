@@ -397,6 +397,11 @@ EXP_NODE_OK = (python3 "$WIKI_SCRIPT" add_experiment research-wiki/ --slug <exp_
 # / refuted / unproven / drafted / retracted), owned by /proof-checker (the claim birth
 # point). Experiment support is a SEPARATE axis carried entirely by supports/invalidates
 # edges; writing "supported"/"invalidated" into status is rejected by the validator.
+# When an idea is abandoned or pivoted after a Stage 2 decision, record its
+# conditions in-place via:
+#   python3 "$WIKI_SCRIPT" record-evidence research-wiki/ --slug <idea_slug> \
+#     --prediction "..." --tested-conditions "..." --observation "..." \
+#     --interpretation "..." --retry-when "..." --evidence "..." --outcome <negative|mixed>
 if EXP_NODE_OK:
     for claim_id in resolved_claims:
         if verdict == "yes":
