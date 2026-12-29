@@ -35,7 +35,7 @@ codex login       # 一次性 ChatGPT 登录（已登录可跳过）
 
 ### 1.3 LaTeX 环境（可选）
 
-工作流 3（论文写作）需要，含 `latexmk` 和 `pdfinfo`：
+工作流 3（论文写作）需要 LaTeX 和 PDF 工具。在 macOS 上可用 Homebrew 安装。
 
 ```bash
 brew install --cask mactex    # 或: brew install basictex
@@ -45,6 +45,29 @@ brew install poppler          # 提供 pdfinfo
 latexmk --version && pdfinfo -v
 ```
 > 如果只用工作流 1 和 2（找 idea + 自动 review），不需要安装 LaTeX 环境。
+
+#### 在 Windows 上使用工作流 3（PowerShell）
+
+按照 [Windows 前置条件](README_CN.md#prerequisites)安装工具，重新打开 PowerShell。在克隆的 ARIS 仓库根目录下，把 `$project` 改为已有的论文项目目录，检查工具并预览在项目内安装 `paper-writing` 及其依赖的计划。
+
+```powershell
+$project = 'C:\path\to\your-paper-project'
+Get-Command pdflatex, latexmk, bibtex, pdfinfo, pdftotext, pdffonts
+latexmk --version
+.\tools\install_aris.ps1 -ProjectPath $project -Platform claude -Skills paper-writing -DryRun
+```
+
+`-DryRun` 只预览安装计划。确认能找到全部六个工具后，如需安装技能，去掉 `-DryRun` 再运行最后一条命令。安装器需要有权限创建 `aris-fanout-leaf.md` 符号链接。
+
+配置好审稿人后，把研究叙事保存到项目根目录的 `NARRATIVE_REPORT.md`。依次运行 `Set-Location -LiteralPath $project` 和 `claude`，再在 **Claude Code 提示符**下输入 `/paper-writing "NARRATIVE_REPORT.md"`，开始论文写作。
+
+编译完成后，在项目根目录用 PowerShell 检查页数、字体和第一页的文本。
+
+```powershell
+pdfinfo .\paper\main.pdf
+pdffonts .\paper\main.pdf
+pdftotext -f 1 -l 1 .\paper\main.pdf -
+```
 
 ## 第二步：创建研究项目
 

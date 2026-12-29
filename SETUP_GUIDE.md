@@ -35,7 +35,7 @@ The MCP registration that lets Claude Code call Codex is the last line of [Step 
 
 ### 1.3 LaTeX Environment (Optional)
 
-Required for Workflow 3 (paper writing), providing `latexmk` and `pdfinfo`:
+Workflow 3 (paper writing) needs LaTeX and PDF tools. On macOS, install them with Homebrew.
 
 ```bash
 brew install --cask mactex    # or: brew install basictex
@@ -45,6 +45,29 @@ brew install poppler          # provides pdfinfo
 latexmk --version && pdfinfo -v
 ```
 > If you only need Workflow 1 & 2 (idea discovery + auto review), LaTeX is not required.
+
+#### Workflow 3 on Windows (PowerShell)
+
+Follow the [Windows prerequisites](README.md#prerequisites) and reopen PowerShell. From the ARIS clone, set `$project` to an existing paper project folder. Check the tools and preview the project-local installation of `paper-writing` and its dependencies.
+
+```powershell
+$project = 'C:\path\to\your-paper-project'
+Get-Command pdflatex, latexmk, bibtex, pdfinfo, pdftotext, pdffonts
+latexmk --version
+.\tools\install_aris.ps1 -ProjectPath $project -Platform claude -Skills paper-writing -DryRun
+```
+
+`-DryRun` only shows the plan. Once all six tools resolve, rerun the last command without `-DryRun` if you need to install the skills. The installer needs permission to create the `aris-fanout-leaf.md` symbolic link.
+
+With the reviewer configured, save your research narrative as `NARRATIVE_REPORT.md` at the project root. Run `Set-Location -LiteralPath $project` and then `claude`. At the **Claude Code prompt**, enter `/paper-writing "NARRATIVE_REPORT.md"` to start the writing workflow.
+
+After compilation, run these commands in PowerShell from the project root to check the page count, fonts, and first page's text.
+
+```powershell
+pdfinfo .\paper\main.pdf
+pdffonts .\paper\main.pdf
+pdftotext -f 1 -l 1 .\paper\main.pdf -
+```
 
 ## Step 2: Create a Research Project
 
