@@ -1573,7 +1573,8 @@ def xref_fix_target(key: str, line: str, defined: Sequence[str],
                     types: Dict[str, str]) -> Tuple[Optional[str], List[str], Optional[str]]:
     """(target, close labels, kind) for an undefined reference: the one defined
     label of the same kind that is close to the key (a misspelling or a
-    rename). No target when the kind is unknown or the choice is not unique."""
+    rename). No target when the kind is unknown, the choice is not unique, or
+    the only difference is numeric (fig:1 vs fig:2 names another object)."""
     import difflib
     kind = label_prefix_type(key)
     if kind is None and line:
@@ -1582,7 +1583,15 @@ def xref_fix_target(key: str, line: str, defined: Sequence[str],
             kind = ref_context_type(line[:m.start()], m.group(1))
     close = difflib.get_close_matches(key, list(defined), n=4, cutoff=0.6)
     same = [c for c in close if kind and (types.get(c) or label_prefix_type(c)) == kind]
-    return (same[0] if len(same) == 1 else None), close, kind
+    target = same[0] if len(same) == 1 and not numeric_only_label_change(key, same[0]) else None
+    return target, close, kind
+
+
+def numeric_only_label_change(a: str, b: str) -> bool:
+    """True when two labels differ only in their digit runs (fig:1 vs fig:2):
+    the label names a different object, so it is a candidate, never an
+    automatic retarget."""
+    return a != b and re.sub(r"\d+", "#", a) == re.sub(r"\d+", "#", b)
 
 
 def cite_key_note(key: str, x: Dict[str, Any]) -> str:
@@ -7072,9 +7081,18 @@ def _xref_findings(src: Dict[str, Any], ctx: ScanContext) -> List[Dict[str, Any]
             if close:
                 fd["close_labels"] = [ctx.redactor.redact(c_) for c_ in close[:3]]
                 bits.append(ctx.redactor.redact("closest labels: " + ", ".join(close[:3])))
+            numeric = [c for c in close if kind and (types.get(c) or label_prefix_type(c)) == kind
+                       and numeric_only_label_change(key, c)]
             if target and not why:
                 fd["fix_target"] = target
                 bits.append("the one %s label close to it: %s" % (kind, ctx.redactor.redact(target)))
+            elif numeric and not why:
+                bits.append("the closest %s label%s differ%s only in %s number%s (%s): a person decides"
+                            % (kind, "s" if len(numeric) > 1 else "",
+                               "" if len(numeric) > 1 else "s",
+                               "their" if len(numeric) > 1 else "its",
+                               "s" if len(numeric) > 1 else "",
+                               ", ".join(ctx.redactor.redact(c_) for c_ in numeric[:3])))
             else:
                 bits.append("no unique close label of the same kind%s: a person points the reference"
                             % (" (%s)" % kind if kind else ""))
@@ -10782,7 +10800,7 @@ def build_fix_plan(findings: List[Dict[str, Any]], queue: List[Dict[str, Any]],
                             "not reviewed" if f["certainty"] == CANDIDATE and f.get("ruling") in (None, "unreviewed")
                             else "a stop condition: numbers belong to /paper-claim-audit" if chk in STOP_CHECKS
                             else "user configuration" if chk.startswith(("ANON-LIST-", "ALLOW-", "CONFIG-"))
-                            else "no unique label of the same kind to point at" if chk == "XREF-SRC-REF"
+                            else "no safe label of the same kind to point at" if chk == "XREF-SRC-REF"
                             else "a single-key citation or a probable typo of an existing key" if chk == "XREF-SRC-CITE"
                             else "a regression of an earlier round: deliver a round without it (restore)"
                             if chk == "FIX-REGRESSION"

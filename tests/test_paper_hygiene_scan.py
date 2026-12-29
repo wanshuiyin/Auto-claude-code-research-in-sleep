@@ -2963,6 +2963,22 @@ def test_a_reference_is_repaired_only_towards_one_close_label_of_the_same_kind(t
     assert {t._fix_class(f) for f in refs.values()} == {"xref-ref", None}
 
 
+def test_a_numeric_only_label_variant_is_a_suggestion_never_an_automatic_target(tmp_path, monkeypatch):
+    tex = ("\\documentclass{article}\n\\begin{document}\n"
+           "Figure~\\ref{fig:1} reports accuracy.\n"
+           "\\begin{figure}\\caption{Latency.}\\label{fig:2}\\end{figure}\n"
+           "\\end{document}\n")
+    _use_text(monkeypatch, ANON_P1 + ["Figure ?? reports accuracy."])
+    paper = _paper(tmp_path, tex=tex)
+    _, doc = _scan(tmp_path, paper)
+    ref = next(f for f in doc["findings"]
+               if f["check"] == "XREF-SRC-REF" and f["match"] == "fig:1")
+    assert "fix_target" not in ref
+    assert ref["close_labels"] == ["fig:2"]
+    assert "only in its number" in ref["note"]
+    assert t._fix_class(ref) is None
+
+
 def test_metadata_findings_become_one_item_with_the_preamble_lines():
     def f(check, match, sev=t.WARN):
         d = _f(check, sev, group="G-%s" % match[:3], match=match, location={"artifact": "main.pdf"})
