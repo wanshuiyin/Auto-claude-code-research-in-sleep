@@ -1345,16 +1345,26 @@ def _update_idea_in_place(existing_text: str, *, title: str, description: str,
     if description.strip():
         desc_s = description.strip()
         # Replace only the first summary paragraph right after the stage/outcome
-        # line so subsequent hand-written paragraphs or ### subheadings survive.
-        m_hdr = re.search(
-            r"(^\*\*stage:\*\* `[^`]*`\s+·\s+\*\*outcome:\*\* `[^`]*`\n)(?:\n(?!#|---)(?:[^\n]+\n)+)?",
-            body,
-            flags=re.MULTILINE,
-        )
-        if m_hdr:
-            tail = body[m_hdr.end():]
-            sep = "\n" if tail and not tail.startswith("\n") else ""
-            body = body[:m_hdr.start()] + m_hdr.group(1) + f"\n{desc_s}\n" + sep + tail
+        # line, checking line-by-line so headings/rules without a blank line survive.
+        lines = body.split("\n")
+        hdr_re = re.compile(r"^\*\*stage:\*\* `[^`]*`\s+·\s+\*\*outcome:\*\* `[^`]*`$")
+        hdr_idx = next((i for i, l in enumerate(lines) if hdr_re.match(l)), None)
+        if hdr_idx is not None:
+            p_start = hdr_idx + 1
+            while p_start < len(lines) and not lines[p_start].strip():
+                p_start += 1
+            p_end = p_start
+            while p_end < len(lines):
+                s = lines[p_end].strip()
+                if not s or s.startswith("#") or s == "---":
+                    break
+                p_end += 1
+            tail = lines[p_end:]
+            if tail and tail[0].strip():
+                replacement = ["", desc_s, ""]
+            else:
+                replacement = ["", desc_s]
+            body = "\n".join(lines[:hdr_idx + 1] + replacement + tail)
     return "---\n" + "\n".join(fm_lines) + "\n---\n" + body.lstrip("\n")
 
 

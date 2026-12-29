@@ -240,6 +240,18 @@ class TestIdeaLayer(unittest.TestCase):
         self.assertIn("### Follow-up", text)
         self.assertIn("Keep this note.", text)
 
+        # Also preserve a heading directly following the summary paragraph with NO blank line.
+        kp.write_text(
+            kp.read_text().replace("New desc\n\nHand-written", "Tight desc\n### TightHeading\nKeep tight\n\nHand-written"),
+            encoding="utf-8",
+        )
+        rw.upsert_idea(self.root, "keep", "Keep v3", description="Tight desc v2", update_on_exist=True)
+        tight_text = kp.read_text()
+        self.assertIn("Tight desc v2", tight_text)
+        self.assertNotIn("Tight desc\n", tight_text)
+        self.assertIn("### TightHeading", tight_text)
+        self.assertIn("Keep tight", tight_text)
+
     def test_record_evidence_preserves_manual_notes_and_subheadings(self):
         rw.upsert_idea(self.root, "notes", "Notes idea", outcome="pending")
         rw.record_conditional_evidence(self.root, "notes", prediction="p1", evidence="e1")
