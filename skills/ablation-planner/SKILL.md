@@ -118,6 +118,7 @@ Before running anything, CC checks:
 
 - **Codex leads the design. CC does not pre-filter or bias the ablation list** before Codex sees it. Codex thinks like a reviewer; CC thinks like an engineer.
 - Every ablation must have a clear `what_it_tests` and `expected_if_component_matters`. No "just try it" experiments.
+- Pair Top-Down ablations (`Full - X`) with Bottom-Up checks (`Baseline + X` vs. `Full` vs. `Baseline`) when multiple components stack, to catch complexity hacking while accounting for variance and interaction effects. Test simplifications non-destructively on an isolated config or branch.
 - Config-only ablations take priority over those needing code changes (faster, less error-prone).
 - If total compute exceeds budget, CC proposes cuts and asks Codex to re-prioritize — don't silently drop ablations.
 - Component ablations (remove/replace) take priority over hyperparameter sweeps.

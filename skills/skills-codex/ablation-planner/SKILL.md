@@ -121,6 +121,7 @@ Before running anything, the local executor checks:
 
 - **The reviewer agent leads the design.** Do not pre-filter or bias the ablation list before external review sees it. The reviewer thinks like a reviewer; the local executor thinks like an engineer.
 - Every ablation must have a clear `what_it_tests` and `expected_if_component_matters`. No "just try it" experiments.
+- Pair Top-Down ablations (`Full - X`) with Bottom-Up checks (`Baseline + X` vs. `Full` vs. `Baseline`) when multiple components stack, to catch complexity hacking while accounting for variance and interaction effects. Test simplifications non-destructively on an isolated config or branch.
 - Config-only ablations take priority over those needing code changes (faster, less error-prone).
 - If total compute exceeds budget, propose cuts and ask for re-prioritization - do not silently drop ablations.
 - Component ablations (remove or replace) take priority over hyperparameter sweeps.
