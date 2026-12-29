@@ -487,7 +487,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 
 | 名称 | 领域 | 描述 |
 |------|------|------|
-| 🔎 [Absent Author](https://github.com/THUROI0787/absent-author) | 论文审读 / 作者责任 | 带来源的证据目录与作者自查、审稿检查技能，关注研究把关、结果核验与写作质量。[详细介绍 →](#absent-author) |
+| 🔎 [Absent Author](https://github.com/THUROI0787/absent-author) | 论文审读 / 作者责任 | 带来源的证据目录与作者自查、审稿检查技能，关注研究把关、结果核验与写作质量。[两项技能 →](#absent-author) |
 | 🪨 [rosetta](https://github.com/SyntaxSmith/rosetta) | Pro 级 ChatGPT MCP | Node 程序化访问 **ChatGPT Pro / `gpt-5.5-pro` / DeepResearch**——通过 Chrome CDP Fetch 拦截 + WebSocket second-leg streaming 实现。自带 MCP server（Claude Code / Codex / Cline），是 Oracle MCP 在 `— reviewer: oracle-pro` 高 tier review 上的另一种实现路径。支持多轮对话、并发、live token deltas、15 分钟 idle-timeout watchdog（长 Pro thinking 不会被误杀）。MIT，by [@SyntaxSmith](https://github.com/SyntaxSmith) |
 | 📣 [anti-defensive-writing-Skill](https://github.com/Adkid-Zephyr/anti-defensive-writing-Skill) | 发布会写作原则 | 「论文是发布会,不是工作汇报」:十二条反防御性写作规则——围绕最强优势组织、只打赢得了的比赛、每个实验都有论证职责、禁用自我削弱表达。Skill(中/英)+ 复制即用提示词。其中四条已并入 ARIS 写作契约。MIT,by [@Adkid-Zephyr](https://github.com/Adkid-Zephyr) |
 | 🔁 [OrcaReplay](https://github.com/Continuum-AI-Corp/OrcaReplay) | 可复现 | 录下一次 agent 运行（Claude Code、Codex、OpenClaw、goose），离线原样回放，或从任意一步换个模型分叉——过夜跑坏了不用再跑一夜去查。注意：录像里是完整的请求/响应字节，prompt 和 key 都在，未发表的东西放哪儿自己掂量。Apache-2.0。 |
@@ -508,14 +508,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 
 <a id="absent-author"></a>
 
-### 🔎 Absent Author：让 AI 辅助研究有据可查、有人负责
-
-由香港城市大学 Ruoyu Zhao 等研究者发起的开源项目 [Absent Author](https://github.com/THUROI0787/absent-author)，整理了带来源、误判说明和反证提示的证据目录，并针对不同论文类型给出检查指引。项目提供两项面向 Claude Code、Codex 等能够读取 `SKILL.md` 的 agent 的技能：
-
-- **[`paper-author-pass`](https://github.com/THUROI0787/absent-author/tree/main/skills/paper-author-pass)：作者投稿前自查。** 从研究问题与核心论证出发，梳理主张与证据的对应关系，核对引用和数字，再改进表达；需要作者判断的问题会交还作者，帮助研究者在署名前确认自己理解、能够解释并愿意为这项工作负责。
-- **[`paper-slop-screen`](https://github.com/THUROI0787/absent-author/tree/main/skills/paper-slop-screen)：审稿与合作者检查。** 分别考察写作、研究引导与论文质量，将发现落到具体位置和原文，提供可核查的问题及后续追问，并结合反证和论文类型减少误判。
-
-项目参考并明确致谢了 **ARIS、HERO 和 Anti-Autoresearch**，也记录了我们后续的改进。感谢团队认真阅读这些公开工作，并将经验继续发展为作者和审稿人都能使用的工具。欢迎大家[试用项目](https://github.com/THUROI0787/absent-author)、提交真实案例和误判反馈，一起改进 AI 辅助科研的质量与责任机制。
+🔎 **[Absent Author](https://github.com/THUROI0787/absent-author)** 由香港城市大学 Ruoyu Zhao 等人开发，面向 AI 辅助论文提供两项技能。[`paper-author-pass`](https://github.com/THUROI0787/absent-author/tree/main/skills/paper-author-pass) 帮助作者在投稿前核对主张和引用，[`paper-slop-screen`](https://github.com/THUROI0787/absent-author/tree/main/skills/paper-slop-screen) 帮助审稿人定位需要追问的段落。
 
 <a id="workflows"></a>
 <a id="-workflows"></a>
