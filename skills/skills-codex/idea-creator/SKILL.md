@@ -138,7 +138,8 @@ Apply this fail-closed flow:
    continue producing the primary idea ranking.
 2. For a cached pack younger than 7 days, scan it immediately before Read. If
    clean, read the raw pack at once. Treat its gaps as search seeds, failed ideas
-   as a banlist, and top papers as known prior work; still run Phase 1 for the
+   conditionally (avoid repeating identical tested conditions; allow retry when
+   conditions change), and top papers as known prior work; still run Phase 1 for the
    last 3–6 months.
 3. On any scanner hit or scanner error, leave the raw pack untouched and skip
    wiki context for this run. Do not copy, quarantine, rebuild, rescan, or read
@@ -200,6 +201,9 @@ spawn_agent:
 
     Key gaps identified:
     [paste gaps from Phase 1]
+
+    Verified baseline codebase chain (include when BASE_REPO exists):
+    [entry point, key modules, reusable components, and known gaps — never fabricate paths]
 
     Generate 8-12 concrete research ideas. For each idea:
     1. One-sentence summary
@@ -391,7 +395,7 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 ## Suggested Execution Order
 1. Start with Idea 1 (highest decision value after the pilot)
 2. Idea 3 as backup (weak signal, may need larger scale to confirm)
-3. Idea 2 eliminated by pilot — negative result documented
+3. Idea 2 deferred/retained with diagnostic note — check tested conditions and statistical adequacy
 
 ## Next Steps
 - [ ] Scale up Idea 1 to full experiment (multi-seed, full dataset)

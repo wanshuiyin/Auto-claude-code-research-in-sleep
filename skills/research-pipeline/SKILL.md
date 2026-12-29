@@ -268,6 +268,7 @@ Sanity checks alone stay in Stage 2.
 First check the recovery record below. For a new decision, invoke
 [result-to-claim](../result-to-claim/SKILL.md) in **pipeline checkpoint**
 mode with those artifacts, the strongest credible comparator and its source.
+Before allocating the next batch of compute (even for a currently positive line), ask the **opportunity-cost question**: *between continuing the current idea A and testing alternative B, which run changes the important decision more?* (Keep scientific verdict separate from compute allocation; respect user method locks and `MAX_PIVOTS`.) If results show a systematic counter-directional anomaly, invoke `/analyze-results` Step 3.5 triage before concluding.
 Forward reviewer settings. Use the primary claim's judgment even if secondary
 metrics look good. On `REVIEW_UNAVAILABLE`, missing primary evidence or an
 unresolved integrity failure, record the blocker and stop before review or
@@ -292,8 +293,7 @@ writing. Missing evidence alone cannot falsify a hypothesis.
   **Stop** and report instead if the user fixed the method or requested a
   replication, the pivot limit is reached, or no authorized alternative fits
   the remaining time and compute.
-  Before allocating the next batch of compute, ask the **opportunity-cost question**: *between continuing the current idea A and testing alternative B, which run changes the important decision more?* (Keep scientific verdict separate from compute allocation; respect user method locks and `MAX_PIVOTS`.)
-  After the Stage 2 decision lands, write back any abandoned or pivoted idea's conditional outcome via `research_wiki.py record-evidence` (prediction, tested conditions, observation, interpretation, retry-when, evidence) so future ideation learns conditions rather than blindly banning the idea. Keep `result-to-claim` pure read/judge.
+  When `research-wiki/` is active and the idea node exists, write back the abandoned or pivoted idea's conditional outcome via `research_wiki.py record-evidence` with its actual `--outcome` (prediction, tested conditions, observation, interpretation, retry-when, evidence) so future ideation learns conditions rather than blindly banning the idea. Keep `result-to-claim` pure read/judge.
 
 A post-hoc subgroup win is a lead. To pursue a diagnostic claim, state a
 new falsifiable prediction and a competing explanation. Require independent

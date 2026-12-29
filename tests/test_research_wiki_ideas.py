@@ -211,6 +211,59 @@ class TestIdeaLayer(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 rw.record_conditional_evidence(self.root, bad_slug, observation="x")
 
+    def test_in_place_update_refuses_frontmatterless_page_and_preserves_stage_outcome(self):
+        # Legacy prose without frontmatter must not be clobbered into `idea:idea`.
+        raw_page = self._page("legacy")
+        raw_page.write_text("# Legacy Notes\n\nImportant hand-written analysis.\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            rw.upsert_idea(self.root, "legacy", "Legacy Notes", update_on_exist=True)
+        self.assertIn("Important hand-written analysis.", raw_page.read_text())
+
+        # Omitting stage/outcome on update preserves archived/negative, and replaces description cleanly.
+        rw.upsert_idea(self.root, "keep", "Keep", description="Old desc", stage="archived", outcome="negative")
+        rw.upsert_idea(self.root, "keep", "Keep v2", description="New desc", update_on_exist=True)
+        text = self._page("keep").read_text()
+        self.assertIn("stage: archived", text)
+        self.assertIn("outcome: negative", text)
+        self.assertIn("New desc", text)
+        self.assertNotIn("Old desc", text)
+
+    def test_record_evidence_preserves_manual_notes_and_subheadings(self):
+        rw.upsert_idea(self.root, "notes", "Notes idea", outcome="pending")
+        rw.record_conditional_evidence(self.root, "notes", prediction="p1", evidence="e1")
+        page = self._page("notes")
+        txt = page.read_text()
+        txt = txt.replace(
+            "## Conditional Evidence\n",
+            "## Conditional Evidence\n\nManual context note.\n\n### Follow-up\n- **Extra**: keep me\n\n",
+        )
+        page.write_text(txt, encoding="utf-8")
+        rw.record_conditional_evidence(self.root, "notes", observation="obs2")
+        after = page.read_text()
+        self.assertIn("Manual context note.", after)
+        self.assertIn("### Follow-up", after)
+        self.assertIn("- **Extra**: keep me", after)
+        self.assertIn("- **Prediction**: p1", after)
+        self.assertIn("- **Observation**: obs2", after)
+
+    def test_huge_brief_and_chinese_brief_preserve_sole_failed_idea(self):
+        brief = Path(self.root).parent / "RESEARCH_BRIEF.md"
+        brief.write_text(
+            "## 问题陈述\n" + ("长上下文研究问题。" * 800) + "\n\n"
+            "## 约束条件\n- 8x RTX 3090\n\n"
+            "## 研究品味\n- 偏好简洁机制。\n",
+            encoding="utf-8",
+        )
+        rw.upsert_idea(self.root, "sole-neg", "Sole failed idea", outcome="negative",
+                       risks="failure: diverged under low warmup")
+        qp = (Path(self.root) / "query_pack.md").read_text()
+        self.assertLessEqual(len(qp), 8000)
+        self.assertIn("**Problem**", qp)
+        self.assertIn("**Constraints**", qp)
+        self.assertIn("**Research Taste**", qp)
+        self.assertIn("## Failed Ideas", qp)
+        self.assertIn("Sole failed idea", qp)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -325,7 +325,7 @@ specific result set differs.
 ```
 if research-wiki/query_pack.md exists (and < 7 days old):
     prepend query_pack to landscape context
-    treat failed ideas as banlist
+    treat failed ideas conditionally (avoid repeating identical tested conditions; retry allowed when conditions change)
     treat top gaps as search seeds
     still run fresh literature search for last 3-6 months
 ```
