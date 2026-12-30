@@ -146,6 +146,13 @@ def start_run(root: str, run_id: str, phases: list[str], executor: Optional[str]
     provisional verdict close a phase for RESUME purposes (Codex-native mirror:
     true; mainline default: false — only cross-family acceptance advances).
     """
+    phases = list(phases)
+    if not phases or any(not isinstance(ph, str) or not ph for ph in phases):
+        raise ValueError("phases must be a non-empty list of phase names")
+    if len(set(phases)) != len(phases):
+        # Phase lookup is by name, so a duplicate's later copy could never be
+        # set or accepted and resume would point at it forever.
+        raise ValueError(f"duplicate phase names in {phases!r}")
     with _lock(root, run_id):
         if _run_path(root, run_id).exists():
             existing = _load(root, run_id)

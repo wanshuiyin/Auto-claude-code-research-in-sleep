@@ -334,3 +334,25 @@ if __name__ == "__main__":
             print(f"  FAIL {t.__name__}: {e}"); failed += 1
     print(f"\n{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
+
+
+def test_start_rejects_duplicate_phases():
+    # Lookup is by name: a duplicate's later copy could never be set or
+    # accepted, and resume would point at it forever.
+    with _tmp() as d:
+        try:
+            rs.start_run(d, "run-dup", ["W1", "W1"])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("duplicate phases must be refused")
+
+
+def test_start_rejects_empty_phases():
+    with _tmp() as d:
+        try:
+            rs.start_run(d, "run-empty", [])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("an empty phase list must be refused")
