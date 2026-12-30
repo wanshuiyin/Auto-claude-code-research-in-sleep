@@ -159,10 +159,10 @@ cd ~/your-project && claude
 ARIS ships **85+ skills** spanning literature review, ideation, experiments, cross-model auditing, paper writing, talks, patents, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
 
 - 📊 **85 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
-- 🤖 **Cross-model adversarial review** — fast executor paired with an independent reviewer (Codex GPT-6-Astra `xhigh` by default; optional `— reviewer: oracle-pro` → **GPT-5.5 Pro**), plus DBLP/CrossRef anti-hallucination citations.
+- 🤖 **Cross-model adversarial review** — fast executor paired with an independent reviewer (Codex GPT-6-Astra by default; optional `— reviewer: oracle-pro` → **GPT-5.5 Pro**), plus DBLP/CrossRef anti-hallucination citations.
 - 🧪 **Direction Check & compute funnel** — M0 sanity → M1 fair comparison (`GO` required before autonomous M2), `Baseline + X` subtraction wins, and pivot/supplement/stop checkpoints when evidence contradicts an idea.
 - 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — optional zero-dependency memory tracking conditional evidence (`negative` vs `mixed` + retry rules) and personal research taste in your research brief.
-- 🛑 **Human-in-the-loop & flexible ecosystem** — `AUTO_PROCEED` controls selection checkpoints; **11 alternative model routes** need no Claude/OpenAI API; optional [Feishu/Lark](docs/integrations/FEISHU.md), [Zotero](docs/integrations/ZOTERO.md), [Obsidian](docs/integrations/OBSIDIAN.md), and [GPU / Vast.ai](docs/GPU_SETUP.md) integrations stay silent when unconfigured.
+- 🛑 **Human-in-the-loop & flexible ecosystem** — `AUTO_PROCEED` controls selection checkpoints; **11 alternative model routes**, including options that require neither Claude nor OpenAI APIs; optional [Feishu/Lark](docs/integrations/FEISHU.md), [Zotero](docs/integrations/ZOTERO.md), [Obsidian](docs/integrations/OBSIDIAN.md), and [GPU / Vast.ai](docs/GPU_SETUP.md) integrations stay silent when unconfigured.
 
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
