@@ -619,3 +619,59 @@ class TestCheckDownload(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTaskNameAndTasksFileShape(unittest.TestCase):
+    """A task name is a status filename; tasks.json may hold any JSON."""
+
+    def test_unregister_cannot_delete_outside_status_dir(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d) / "wd"
+            (base / "status").mkdir(parents=True)
+            victim = Path(d) / "victim.json"
+            victim.write_text("{}")
+            (base / "tasks.json").write_text("[]")
+            watchdog.unregister_task(str(base), "../../victim")
+            self.assertTrue(victim.exists())
+
+    def test_register_rejects_path_separator_in_name(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit):
+                watchdog.register_task(
+                    d,
+                    json.dumps(
+                        {
+                            "name": "../evil",
+                            "type": "loop",
+                            "state_file": "/tmp/x",
+                            "stale_after_seconds": 60,
+                        }
+                    ),
+                )
+
+    def test_register_tolerates_non_list_tasks_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "tasks.json").write_text('{"name": "x"}')
+            watchdog.register_task(
+                d,
+                json.dumps(
+                    {
+                        "name": "a",
+                        "type": "loop",
+                        "state_file": "/tmp/x",
+                        "stale_after_seconds": 60,
+                    }
+                ),
+            )
+            tasks = json.loads(Path(d, "tasks.json").read_text())
+            self.assertEqual([t["name"] for t in tasks], ["a"])
+
+    def test_load_tasks_drops_non_object_entries(self):
+        with tempfile.TemporaryDirectory() as d:
+            paths = watchdog.get_paths(d)
+            Path(d, "tasks.json").write_text(
+                json.dumps([{"name": "ok"}, "junk", {"name": "../bad"}, 3])
+            )
+            self.assertEqual(
+                [t["name"] for t in watchdog._load_tasks(paths)], ["ok"]
+            )
