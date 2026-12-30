@@ -389,7 +389,7 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 
 > **"这个证明要花一周、用三个工具。让每次尝试、每次审计、每次升级都留在案卷上。"**
 
-面向多天定理攻坚的独立理论轨道（`/proof-orchestrator`，需要形式化验证时可选配合 `/lean-formalize`）：
+面向多天定理攻坚的独立理论轨道（`/proof-orchestrator`，区别于单步写证明的 `/proof-writer`，需要形式化验证时可选配合 `/lean-formalize`）：
 
 1. **冻结目标** — 精确的定理、假设、量词与允许引用的来源；新开或接续旧 run
 2. **维护本地证据** — `task.md` / `materials.md` / 稳定来源快照
