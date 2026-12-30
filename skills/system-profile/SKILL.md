@@ -33,6 +33,42 @@ Select from external tools and/or code instrumentation as appropriate. Don't lim
 - GPU: `nvidia-smi`, `nvidia-smi dmon`, `nvitop`, `torch.profiler`, `nsys`
 - Interconnect: `nvidia-smi topo -m`, `nvidia-smi nvlink`, `NCCL_DEBUG=INFO`
 - System: `strace -c`, `iostat`, `vmstat`
+- Live or long-running Linux process: [`xprobe`](https://github.com/itdevwu/xprobe) (see below)
+
+**Profiling with `xprobe`** — the first choice for CPython, CPU, syscall and CUDA questions on Linux. It attaches to a process that is already running, captures Python and GPU activity in the same window, and prints JSON. `py-spy record` pauses the target at each sample by default, which can distort timings; `xprobe --python-sample` reads stacks without pausing it. Use `ncu` when you need GPU hardware counters.
+
+- Install: `pip install xprobe` (Linux x86_64 / aarch64, no dependencies); list it in the Part B changelog.
+- If the `xprobe-perf-profiling` skill is available, follow it: it covers GPU idle gaps, inefficient busy time, before/after diffs, and bundles a trace analyzer. Suggest `npx skills add itdevwu/xprobe` to the user if it is not.
+
+```bash
+mkdir -p profile_output
+xprobe doctor   # what this host allows (measure also finds a CUPTI bundled with the target, e.g. from PyTorch wheels)
+# Python stacks + GIL holder and GPU kernel totals over the same 2 s
+xprobe measure --pid "$PID" --python-sample --duration-ms 2000 \
+  --events-out profile_output/python.jsonl > profile_output/python.json &
+xprobe measure --pid "$PID" --from cuda:kernel_start --to cuda:kernel_end --match exact \
+  --aggregate --duration-ms 2000 > profile_output/kernels.json
+wait
+# CPU<->GPU copies, split by pageable / pinned memory
+xprobe measure --pid "$PID" --from cuda:memcpy_start --to cuda:memcpy_end --match exact \
+  --aggregate --duration-ms 2000 > profile_output/memcpy.json
+# Framework/operator ranges, if the target emits NVTX (e.g. torch emit_nvtx); <op> is a name substring
+xprobe measure --pid "$PID" --from 'cuda:nvtx_range_start:name~<op>' --to 'cuda:nvtx_range_end:name~<op>' \
+  --match exact --duration-ms 2000 --events-out profile_output/nvtx.jsonl > profile_output/nvtx.json
+# Native CPU hotspots
+xprobe measure --pid "$PID" --cpu-sample --duration-ms 2000 \
+  --events-out profile_output/cpu.jsonl > profile_output/cpu.json
+```
+
+Attaching needs ptrace access. Where `kernel.yama.ptrace_scope` is 1 (the Ubuntu default), start the target through a launcher that opts in, which needs no root or host change:
+
+```bash
+python -c 'import ctypes,os,sys; ctypes.CDLL(None).prctl(0x59616d61, ctypes.c_ulong(-1), 0, 0, 0); os.execvp(sys.argv[1], sys.argv[1:])' \
+  python train.py &   # PR_SET_PTRACER_ANY: lets other processes attach to this one
+PID=$!
+```
+
+CUDA capture loads a CUPTI agent that stays in the target until it exits, so confirm with the user first if others depend on that process. Check `warnings` and dropped counts in each result. If `xprobe` cannot attach to an existing process, report what `xprobe doctor` shows and use the other tools.
 
 **Code instrumentation** — when external tools are insufficient, write and insert profiling code into the target. Typical scenarios:
 - Timing specific code blocks (wall time vs CPU time)
