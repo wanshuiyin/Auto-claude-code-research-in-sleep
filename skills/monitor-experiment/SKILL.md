@@ -18,6 +18,38 @@ allowed-tools: Bash(ssh *), Bash(echo *), Read, Write, Edit
 
 Monitor: $ARGUMENTS
 
+## HPC Batch Scheduler (PBS Pro / Slurm)
+
+When the experiment runs under PBS Pro or Slurm, use the read-only batch
+monitor to collect normalized job state, allocation, walltime, and log paths.
+Resolve the helper through the canonical chain before invoking it.
+
+```bash
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
+if [ -z "${ARIS_REPO:-}" ] && [ -f .aris/installed-skills.txt ]; then
+    ARIS_REPO=$(awk -F'\t' '$1=="repo_root"{print $2; exit}' .aris/installed-skills.txt 2>/dev/null) || true
+fi
+if [ -z "${ARIS_REPO:-}" ] && [ -f "$HOME/.aris/repo" ]; then
+    ARIS_REPO=$(cat "$HOME/.aris/repo" 2>/dev/null) || true
+fi
+HPC_MONITOR=".aris/tools/hpc_monitor.py"
+[ -f "$HPC_MONITOR" ] || HPC_MONITOR="tools/hpc_monitor.py"
+[ -f "$HPC_MONITOR" ] || { [ -n "${ARIS_REPO:-}" ] && HPC_MONITOR="$ARIS_REPO/tools/hpc_monitor.py"; }
+[ -f "$HPC_MONITOR" ] || HPC_MONITOR=""
+```
+
+If `$HPC_MONITOR` resolves, run `python3 "$HPC_MONITOR"` with
+`--scheduler auto|pbs|slurm`, `--jobs <id1,id2,...>`, and optional `--ssh`
+or `--output` arguments. Fixture files can be supplied with `--qstat-file`,
+`--squeue-file`, and `--sacct-file` for offline inspection.
+
+If the helper is unavailable, continue with the equivalent read-only manual
+commands. Use `qstat -xf -F json <job-ids>` for PBS Pro. Use
+`squeue -h -j <job-ids> -o "%i|%T|%M|%l|%P|%a|%N|%o|%e|%j"` and
+`sacct -n -P -X -j <job-ids> --format=JobIDRaw,JobName,State,ExitCode,Elapsed,Timelimit,Partition,Account,NodeList`
+for Slurm, then preserve the raw output and label any missing history as
+unknown.
+
 ## Workflow
 
 ### Step 1: Check What's Running
