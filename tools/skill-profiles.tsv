@@ -9,7 +9,6 @@ arxiv	core	implicit
 auto-paper-improvement-loop	core	implicit
 auto-review-loop	core	implicit
 auto-review-loop-llm	optional	explicit-only
-auto-review-loop-minimax	retired	retired
 citation-audit	core	implicit
 citation-crosscheck	core	explicit-only
 claims-drafting	optional	implicit
@@ -27,7 +26,6 @@ figure-description	optional	implicit
 figure-spec	core	implicit
 firecrawl-search	optional	implicit
 formula-derivation	optional	implicit
-gemini-search	retired	retired
 grant-proposal	optional	implicit
 idea-creator	core	implicit
 idea-discovery	core	implicit
@@ -52,7 +50,6 @@ paper-figure	core	implicit
 paper-illustration	optional	implicit
 paper-illustration-image2	optional	implicit
 paper-plan	core	implicit
-paper-poster	retired	retired
 paper-poster-html	optional	implicit
 paper-slides	optional	implicit
 paper-talk	optional	implicit
