@@ -21,10 +21,27 @@ submitted job (not on the login side) before trusting an image for a long run.
 
 ## Installation
 
+The upstream link returned 404 during verification. If it is unavailable, stop
+and ask the maintainer for the canonical source and a tested revision. Do not
+substitute a similarly named repository. Set `QZCLI_COMMIT` to the full SHA
+from that trusted source.
+
 ```bash
-pip install rich requests prompt_toolkit mcp
-git clone https://github.com/tianyilt/qzcli_tool
-cd qzcli_tool && pip install -e .
+git clone --no-checkout https://github.com/tianyilt/qzcli_tool &&
+    cd qzcli_tool &&
+    git switch --detach "${QZCLI_COMMIT:?Set a tested full commit SHA}" &&
+    test "$(git rev-parse HEAD)" = "$QZCLI_COMMIT"
+```
+
+If checkout or the SHA check fails, stop. Review the source at that revision,
+including the build configuration, dependencies and CLI entry points. Only
+after review, install in a fresh virtual environment and check the CLI before
+configuring credentials.
+
+```bash
+python -m pip install rich requests prompt_toolkit mcp
+python -m pip install .
+qzcli --help
 ```
 
 ### MCP Integration (optional)
@@ -318,7 +335,7 @@ qzcli ws -p "My Project"
 | Cookie expired | Session gap | Re-run `qzcli login` |
 | `未找到名称为 'xxx' 的工作空间` | Stale cache | Run `qzcli res -u` |
 | No resources in `create -i` | Cache empty | Run `qzcli login && qzcli res -u` |
-| `qzcli-mcp` not found | Not installed | `cd qzcli_tool && pip install -e .` |
+| `qzcli-mcp` not found | Not installed | Activate the reviewed installation’s virtual environment or repeat [Installation](#installation) |
 | Spec not in workspace | ID mismatch | Match spec ID to the correct workspace |
 | Silent job failure | Script `sys.exit(0)` | Check job logs directly |
 | zsh glob errors | Remote shell is zsh | Wrap commands in `bash -c` or use Python |

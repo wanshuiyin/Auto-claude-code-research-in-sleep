@@ -28,10 +28,9 @@ Task: $ARGUMENTS
 ## Authentication
 
 ```bash
-pip install modal
+python -m pip install modal==1.7.1
 modal setup          # Opens browser login, writes token to ~/.modal.toml
-# Verify:
-modal run -q 'print("ok")'
+modal profile current  # Show the selected profile
 ```
 
 - Sign up: https://modal.com (GitHub/Google login)
@@ -104,6 +103,11 @@ Same analysis as any GPU skill — determine VRAM needs from model size, pick GP
 
 ### Step 2: Generate Modal Launcher
 
+These examples use Python 3.11. Local checks covered launcher imports with
+Modal 1.7.1, a tensor operation with Torch 2.14.0 and CLI arguments with
+vLLM 0.36.0 on CPU. Verify the CUDA stack on your target GPU before a long
+run and record the resolved versions in the environment ledger.
+
 Based on the task type, generate the appropriate launcher script.
 
 #### Pattern A: One-Shot GPU Function (training, evaluation, benchmark)
@@ -114,24 +118,20 @@ The most common pattern for `run-experiment` integration. Wraps an existing trai
 import modal
 
 app = modal.App("experiment-name")
-# One .pip_install() call per SPEC PHASE (chained calls install in order, so a
-# pinned torch in the first call can't be dragged by packages in the second —
-# the rendered form of compute-env-contract.md's ordered pip_phases):
+# Keep the Torch pin in both phases so a conflicting dependency fails resolution.
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install("torch")                                        # phase 1: pins
-    .pip_install("transformers", "accelerate", "datasets", "wandb")  # phase 2
+    .pip_install("torch==2.14.0")
+    .pip_install("torch==2.14.0", "transformers", "accelerate", "datasets", "wandb")
+    .add_local_file("train.py", "/workspace/train.py")
 )
 
-# Mount local project code into the container
-local_code = modal.Mount.from_local_dir(".", remote_path="/workspace")
 # Persistent volume for checkpoints and results
 volume = modal.Volume.from_name("experiment-results", create_if_missing=True)
 
 @app.function(
     image=image,
     gpu="A100-80GB",          # Chosen based on Step 1 analysis
-    mounts=[local_code],
     volumes={"/results": volume},
     timeout=3600 * 6,         # 6 hours max
     secrets=[modal.Secret.from_name("wandb-secret")],  # Optional
@@ -161,8 +161,8 @@ import modal
 app = modal.App("inference-api")
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install("torch")                          # phase 1: pins
-    .pip_install("transformers", "accelerate")     # phase 2
+    .pip_install("torch==2.14.0")
+    .pip_install("torch==2.14.0", "transformers", "accelerate", "fastapi[standard]")
 )
 
 @app.cls(image=image, gpu="L40S")
@@ -191,7 +191,9 @@ Deploy: `modal deploy app.py`
 import modal, subprocess
 
 app = modal.App("vllm-server")
-image = modal.Image.debian_slim(python_version="3.11").pip_install("vllm")
+image = modal.Image.debian_slim(python_version="3.11").pip_install(
+    "vllm==0.36.0", "torch==2.14.0"
+)
 VOLUME = modal.Volume.from_name("model-cache", create_if_missing=True)
 MODEL = "Qwen/Qwen3-4B"
 
@@ -199,8 +201,9 @@ MODEL = "Qwen/Qwen3-4B"
 @modal.concurrent(max_inputs=100)
 @modal.web_server(port=8000)
 def serve():
-    subprocess.Popen(["python", "-m", "vllm.entrypoints.openai.api_server",
-                      "--model", MODEL, "--download-dir", "/models", "--port", "8000"])
+    subprocess.Popen([
+        "vllm", "serve", MODEL, "--download-dir", "/models", "--port", "8000"
+    ])
 ```
 
 #### Pattern D: Batch Parallel (map over dataset)
@@ -298,7 +301,7 @@ modal secret create NAME KEY=VALUE       # Create secret
 - Volume: `modal.Volume.from_name("x", create_if_missing=True)` for persistent storage
 - `@modal.enter()` loads model once per container | `@modal.concurrent()` for concurrent requests
 - Long training: set `timeout=3600 * N` (default is 5 min)
-- Local code: `modal.Mount.from_local_dir(".", remote_path="/workspace")`
+- Local code: `image.add_local_file("train.py", "/workspace/train.py")`
 - W&B integration: `secrets=[modal.Secret.from_name("wandb-secret")]` + `wandb.init()` in your script
 
 ## Composing with Other Skills
@@ -323,7 +326,7 @@ modal secret create NAME KEY=VALUE       # Create secret
 - modal_volume: my-results   # optional: named volume for results persistence
 ```
 
-No SSH keys, no Docker images, no instance management needed. Just `pip install modal && modal setup`.
+No SSH keys, no Docker images, no instance management needed. Just `python -m pip install modal==1.7.1 && modal setup`.
 
 > **Cost protection**: After `modal setup`, go to https://modal.com/settings in your browser (NEVER through CLI) → bind a payment method to unlock $30/month free tier (without card: only $5/month). Then set a **workspace spending limit** equal to your free tier amount — Modal will auto-pause workloads when the limit is reached, preventing any surprise charges.
 
