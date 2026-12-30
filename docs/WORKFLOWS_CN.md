@@ -113,7 +113,7 @@
 3. **跨模型审码** — 烧卡前先抓逻辑 bug（默认 `CODE_REVIEW=true`）
 4. **M0 — Sanity Check** — 语法/dry-run 及最小可运行检查（确认形状与指标计算正常）
 5. **M1 — Directional Smoke** — 公平基线对照（或复用可比 Pilot）；高方差单种子下降记为 `UNCERTAIN`；必须给出明确 **`GO`** 才会自主扩到 M2
-6. **M2 — 主实验部署与收集** — 经 `/run-experiment` 部署（上游卡死自动将下游标 `blocked` 避免偷跑烧卡），监控并汇入 `/result-to-claim`
+6. **M2 — 主实验部署与收集** — 经 `/run-experiment` 部署（大批次/依赖任务使用 `/experiment-queue`，上游卡死自动将下游标 `blocked` 避免偷跑烧卡），监控并汇入 `/result-to-claim`
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -158,7 +158,7 @@
 > **"审阅论文、修复问题、按证据循环到真正达标。"**
 
 1. **深度评审** — GPT-6-Astra `xhigh` 审读当前草稿/声明/实验，定位弱点
-2. **修复** — 改写章节、补 baseline，或通过 `/run-experiment` 跑实验；预估超过 `4 GPU-小时` 的实验自动跳过并标记需人工跟进
+2. **修复** — 改写章节、补 baseline，或通过 `/run-experiment` 跑实验；算力成本过高的修复跳过并标记需人工跟进（无硬编码小时阈值）
 3. **再评估** — `/monitor-experiment` 收结果、改稿并再次喂回 reviewer
 4. **循环与停止条件** — 仅当 **`score ≥ 6 AND verdict ∈ {ready, almost}`** 时判定正向通过；默认 `MAX_ROUNDS = 4` 是安全上限（撞到上限**不代表通过**）。中途上下文压缩后可从 `REVIEW_STATE.json` 自动恢复
 
@@ -177,7 +177,7 @@
 | 难度 | 变化 | 适用场景 |
 |------|------|---------|
 | `medium`（默认） | 标准跨模型审阅 | 日常迭代 |
-| `hard` | + 精简 `review-stage/REVIEWER_MEMORY.md`（未决问题、Memory Update、追踪指针）+ 辩论协议 | 需要更严反馈 |
+| `hard` | + 辩论协议；精简 `review-stage/REVIEWER_MEMORY.md` 在所有难度档位均默认启用 | 需要更严反馈 |
 | `nightmare` | + 审稿人经 `codex exec` 直接读仓库 + 对抗性核验 | 投顶会前极限压测 |
 
 ```bash
@@ -190,7 +190,7 @@
 
 **关键安全机制：**
 - **MAX_ROUNDS = 4** — 防止无限循环（达上限 ≠ 通过）
-- **> 4 GPU-小时自动跳过** — 标记需人工跟进
+- **算力成本过高的实验跳过** — 标记需人工跟进
 - **优先改叙事而非盲目加实验** — 同等效力走更省成本路径
 - **不隐藏弱点** — 严禁为了刷分掩盖缺陷
 - **先修后审** — 实际落地修复后再送下一轮
@@ -222,7 +222,7 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
     (研究叙事)          (矩阵+大纲)     (数据图+矢量图)    (逐节LaTeX)      (PDF+字体检查)    (×2 内容+格式)
 ```
 
-**插图模式（替换旧版“40% 需手画”说明）：**
+**插图模式：**
 - **`illustration: figurespec`（默认）：** 确定性 FigureSpec JSON → 可编辑矢量 SVG（`/figure-spec`）。
 - **`illustration: html`：** 离线 HTML/CSS + SVG → 矢量 PDF（+ PNG 预览），在禁用联网/ServiceWorker/WebSocket 的沙箱 Chromium 中渲染；缺浏览器时保留 HTML 源文件并明确标记 PDF 未验证。
 - **`illustration: codex-image2`：** 使用 ChatGPT Plus/Pro 额度的 Codex 原生生图桥接（无需 Gemini Key）。
@@ -257,7 +257,7 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 | Round 2 | 7/10（内容） | 添加合成验证、强化局限性 |
 | Round 3 | 5 → 8.5/10（格式） | 移除多余图、拆附录、压缩结论、修 overfull hbox |
 
-最终：正文 8 页（ICLR 限 9 页），0 个 overfull hbox，格式合规（3 轮共涨 4.5 分）。
+最终：正文 8 页（ICLR 限 9 页），0 个 overfull hbox，格式合规（内容 4 → 7/10；格式 5 → 8.5/10）。
 
 <details>
 <summary>Round 1 修复细节（6 项）</summary>
@@ -309,8 +309,8 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 4. **证据补跑**（可选）— `auto experiment: true` 时经 `/experiment-bridge` 补跑实验
 5. **起草** — 全局开场 + 逐审稿人编号回复 + meta-reviewer 收尾
 6. **安全检查** — 6 道 lint（覆盖率、出处、承诺、语气、一致性、字符限制）
-7. **压力测试** — 跨模型怀疑式终审（基础 1 轮，关键审稿人可追加，总计最多 5 轮）
-8. **定稿** — 输出 `PASTE_READY.txt`（支持统一回复与逐审稿人回复两种模式）+ `REBUTTAL_DRAFT_rich.md`
+7. **压力测试** — 跨模型怀疑式终审（Claude 主线：基础 1 轮，关键审稿人可追加，总计最多 5 轮；Codex 镜像：1 轮）
+8. **定稿** — 由 `VENUE_MODE` 控制：`single_document` 输出 `PASTE_READY.txt` + `REBUTTAL_DRAFT_rich.md`；`per_reviewer_thread` 输出独立 `Reviewer_<ID>_response.md`（跳过 `PASTE_READY.txt`）
 9. **Follow-up 回合** — 追问阶段的 delta 回复
 
 ```text
@@ -346,8 +346,8 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 | `character limit` | — | **必填。** 字符上限 |
 | `quick mode` | `false` | 仅跑解析 + 策略（Phase 0–3），先看审稿人关切再决定是否起草 |
 | `auto experiment` | `false` | 经 `/experiment-bridge` 自动补跑补充实验 |
-| `stress test rounds` | `基础 1 轮` | 基础 1 轮跨模型压测，关键审稿人可追加，总计最多 5 轮 |
-| `output mode` | 统一 / 逐人 | 支持统一回复与逐 reviewer 回复两种输出模式 |
+| `stress test rounds` | `1`（基础） | Claude 主线可对关键审稿人追加至最多 5 轮；Codex 镜像为 1 轮 |
+| `VENUE_MODE` | `single_document` | `single_document` 输出 `PASTE_READY.txt` + `REBUTTAL_DRAFT_rich.md`；`per_reviewer_thread` 输出 `Reviewer_<ID>_response.md` |
 | `max followup rounds` | `3` | 每个 reviewer 的 follow-up 回合上限 |
 
 **三道安全门（任一失败则不定稿）：**
@@ -446,15 +446,15 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 | `/research-lit` 找到论文 | 自动入库 | 创建 `papers/<slug>.md`、加关系边、重建 `query_pack.md` |
 | `/idea-creator` 运行 | 先读 Wiki | 调出失败/混合尝试的**条件与重试规则**、gap 种子及用户品味 |
 | `/idea-creator` 完成 | 全部写回 | 推荐 / mixed / negative 想法均写入 `ideas/<id>.md` |
-| `/result-to-claim` 判定 | 结果写回 | 创建实验页、写入 6 字段 `## Conditional Evidence`、更新 claim 状态 |
+| `/result-to-claim`（独立调用） | 实验挂边 | 创建实验页并添加 `supports`/`invalidates` 边（claim 证明状态仍由 `/proof-checker` 管理）；在 `/research-pipeline` 内部，Direction Check 跳过 Wiki 写入，转向时由父流程写回 `## Conditional Evidence` |
 | 3+ idea 失败 | 提示重思 | 建议带条件教训重新运行 `/idea-creator` |
 
-**四种实体与有向边（`graph/edges.jsonl`）：** 📄 论文（`paper:`）、💡 想法（`idea:`，状态含 `proposed` / `mixed` / `negative` / `succeeded`）、🧪 实验（`exp:`）、📋 声明（`claim:`）。
+**四种实体与有向边（`graph/edges.jsonl`）：** 📄 论文（`paper:`）、💡 想法（`idea:`，状态含 `proposed` / `mixed` / `negative` / `positive`）、🧪 实验（`exp:`）、📋 声明（`claim:`）。
 
 **Conditional Evidence 与个人科研品味（Research Taste）：**
 - **`## Conditional Evidence`（6 字段）：** *预测 · 条件 · 观察 · 解释 · 重试条件 · 证据*。有正有负的尝试不再被粗暴塞进黑名单。
 - **个人科研品味：** 区分*显式表达的偏好*（直接记录）与*推断出的候选偏好*（待你确认）。品味只影响选题排序、简洁度与探索风险——**负结果事实与证明标准始终独立**。
-- **`query_pack.md` 预算保护：** 为失败/混合尝试、未解 Gap 与研究品味预留专属字符预算，避免长背景截断关键教训。
+- **`query_pack.md` 预算保护：** 为 `negative` 想法与未解 Gap 预留专属字符预算，避免长背景截断失败教训（个人科研品味保存在 research brief 中）。
 
 **螺旋上升示例：**
 ```text
@@ -486,8 +486,9 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 **一次性设置（普通终端）：**
 ```bash
 mkdir -p .claude .aris/meta tools/meta_opt
-cp Auto-claude-code-research-in-sleep/templates/claude-hooks/meta_logging.json .claude/settings.json
-cp Auto-claude-code-research-in-sleep/tools/meta_opt/*.sh tools/meta_opt/
+# 仅在不存在时复制 settings.json；已有配置请手动合并 `hooks` 字段，避免覆盖
+[ -e .claude/settings.json ] || cp Auto-claude-code-research-in-sleep/templates/claude-hooks/meta_logging.json .claude/settings.json
+cp -n Auto-claude-code-research-in-sleep/tools/meta_opt/*.sh tools/meta_opt/ || true
 chmod +x tools/meta_opt/*.sh
 claude   # hooks 立即生效
 ```
@@ -539,7 +540,7 @@ claude   # hooks 立即生效
 
 与 effort 正交（显式 `— assurance:` 始终优先）：
 - `lite` / `balanced` ⇒ `draft`（审计非阻塞，产出已审草稿）。
-- `max` / `beast` ⇒ `submission`（Phase 6 强制在独立线程跑完**四项**审计：`/proof-checker`、`/paper-claim-audit`、`/citation-audit`、`/kill-argument`，允许有依据的 `NOT_APPLICABLE`）。
+- `max` / `beast` ⇒ `submission`（Phase 6 汇总校验**四项**强制独立线程审计：`/proof-checker`、`/paper-claim-audit`、`/citation-audit` 及 Phase 5.6 产出的 `/kill-argument`，允许有依据的 `NOT_APPLICABLE`）。
 - **重要（`tools/verify_paper_audits.sh`）：** 校验器退出码 `0` 仍可能是 `provisional`（如同家族审阅或旧格式产物）；标 `Submission-ready: yes` 必须同时满足 `assurance: submission`、校验通过、**`overall_assurance=accepted`** 且其余适用门控通过。投稿前 `integrity-forensics` 在 Claude 主线投稿模式默认开启，在 Codex 原生版按需开启。
 - 逃生口：`— effort: beast, assurance: draft`。完整规范 → [`assurance-contract.md`](../skills/shared-references/assurance-contract.md)。
 

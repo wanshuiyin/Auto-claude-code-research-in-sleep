@@ -154,7 +154,7 @@ Outputs: `IDEA_REPORT.md`, `refine-logs/FINAL_PROPOSAL.md`, and `refine-logs/EXP
 3. **Cross-model code review** — catches logic bugs before burning GPU hours (`CODE_REVIEW=true` by default)
 4. **M0 — Sanity Check** — syntax/dry-run plus a minimal runnable check confirming code execution, shapes, and metrics
 5. **M1 — Directional Smoke** — fair baseline comparison (or reuse an equivalent Pilot). Record high-variance single-seed drops as `UNCERTAIN`, not dead. Require explicit `GO` before autonomously expanding to M2
-6. **M2 — Main Runs & Collection** — deploy full suite via `/run-experiment` (upstream stuck jobs block dependents cleanly instead of burning GPUs), monitor, and collect results for `/result-to-claim`
+6. **M2 — Main Runs & Collection** — deploy full suite via `/run-experiment` (for large batched/dependent sweeps, use `/experiment-queue` so stuck upstream jobs cleanly mark dependents `blocked` instead of burning GPUs), monitor, and collect results for `/result-to-claim`
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -201,7 +201,7 @@ Outputs: `IDEA_REPORT.md`, `refine-logs/FINAL_PROPOSAL.md`, and `refine-logs/EXP
 > **"Review my paper, fix what's wrong, repeat until the evidence supports stopping."**
 
 1. **Deep review** — GPT-6-Astra `xhigh` reviews the current draft / claims / experiments and identifies weaknesses
-2. **Fix** — implement fixes (rewrite sections, add baselines, or run new experiments via `/run-experiment`); experiments estimated `> 4 GPU-hours` are skipped and flagged for manual follow-up
+2. **Fix** — implement fixes (rewrite sections, add baselines, or run new experiments via `/run-experiment`); cost-prohibitive fixes are skipped and flagged for manual follow-up (no hardcoded hour threshold)
 3. **Re-evaluate** — collect results via `/monitor-experiment`, update draft, feed back to the reviewer
 4. **Repeat** — stops positively only when **`score ≥ 6 AND verdict ∈ {ready, almost}`**. Default `MAX_ROUNDS = 4` is a safety cap (hitting the cap does **not** mean passed). Auto-resumes from `REVIEW_STATE.json` after context compaction
 
@@ -240,7 +240,7 @@ Outputs: `IDEA_REPORT.md`, `refine-logs/FINAL_PROPOSAL.md`, and `refine-logs/EXP
 | Level | What changes | Use when |
 |-------|-------------|----------|
 | `medium` (default) | Standard cross-model review | Daily iteration |
-| `hard` | + compact `review-stage/REVIEWER_MEMORY.md` (unresolved issues, Memory Update, and trace pointers) + Debate Protocol (executor rebuts, reviewer rules) | Tougher feedback |
+| `hard` | + Debate Protocol (executor rebuts, reviewer rules); compact `review-stage/REVIEWER_MEMORY.md` is active across all difficulty levels | Tougher feedback |
 | `nightmare` | + reviewer reads the repo directly via `codex exec` + adversarial verification | Top-venue stress test |
 
 ```bash
@@ -253,7 +253,7 @@ Outputs: `IDEA_REPORT.md`, `refine-logs/FINAL_PROPOSAL.md`, and `refine-logs/EXP
 
 **Key safety features:**
 - **MAX_ROUNDS = 4** — prevents runaway loops (cap hit ≠ positive verdict)
-- **> 4 GPU-hour experiments skipped** — flagged for manual follow-up
+- **Cost-prohibitive experiments skipped** — flagged for manual follow-up
 - **Prefer reframing over unnecessary new experiments** — lower-cost path when both resolve the weakness
 - **No hiding weaknesses** — explicit rule against gaming scores
 - **Fix before re-review** — implement actual fixes before resubmitting
@@ -342,7 +342,7 @@ After drafting, `/auto-paper-improvement-loop` runs 2 rounds of GPT-6-Astra `xhi
 | Round 2 | 7/10 (content) | Added synthetic validation, stronger limitations |
 | Round 3 | 5 → 8.5/10 (format) | Removed hero fig, split appendix, compressed conclusion, float spacing |
 
-Final: 8 pages main body (ICLR limit: 9), 0 overfull hbox, ICLR-compliant (+4.5 points across 3 rounds).
+Final: 8 pages main body (ICLR limit: 9), 0 overfull hbox, ICLR-compliant (content 4 → 7/10; format 5 → 8.5/10).
 
 <details>
 <summary>Round 1 fixes (6 items)</summary>
@@ -394,8 +394,8 @@ Final: 8 pages main body (ICLR limit: 9), 0 overfull hbox, ICLR-compliant (+4.5 
 4. **Evidence sprint** (optional) — if `auto experiment: true`, run supplementary experiments via `/experiment-bridge`
 5. **Draft** — global opener + numbered per-reviewer responses + meta-reviewer closing
 6. **Safety check** — 6 lints: coverage, provenance, commitment, tone, consistency, character limit
-7. **Stress test** — internal skeptical cross-model review (1 base round + targeted escalation for critical reviewers, up to 5 rounds total)
-8. **Finalize** — outputs `PASTE_READY.txt` (exact char count; supports unified and per-reviewer response modes) + `REBUTTAL_DRAFT_rich.md`
+7. **Stress test** — internal skeptical cross-model review (Claude mainline: 1 base round + targeted escalation for critical reviewers, up to 5 total; Codex mirror: 1 round)
+8. **Finalize** — controlled by `VENUE_MODE`: `single_document` emits `PASTE_READY.txt` (exact char count) + `REBUTTAL_DRAFT_rich.md`; `per_reviewer_thread` emits separate `Reviewer_<ID>_response.md` files (skipping `PASTE_READY.txt`)
 9. **Follow-up rounds** — delta replies for reviewer discussions
 
 ```text
@@ -431,8 +431,8 @@ Final: 8 pages main body (ICLR limit: 9), 0 overfull hbox, ICLR-compliant (+4.5 
 | `character limit` | — | **Required.** Hard character limit for rebuttal text |
 | `quick mode` | `false` | Stop after parsing + strategy (Phase 0–3) before full drafting |
 | `auto experiment` | `false` | Auto-run supplementary experiments via `/experiment-bridge` |
-| `stress test rounds` | `1 base` | 1 base cross-model stress test, escalating for critical reviewers up to 5 total |
-| `output mode` | unified / per-reviewer | Supports either a single unified rebuttal or per-reviewer replies |
+| `stress test rounds` | `1` (base) | Claude mainline escalates for critical reviewers up to 5 rounds total; Codex mirror runs 1 round |
+| `VENUE_MODE` | `single_document` | `single_document` emits `PASTE_READY.txt` + `REBUTTAL_DRAFT_rich.md`; `per_reviewer_thread` emits `Reviewer_<ID>_response.md` files |
 | `max followup rounds` | `3` | Per-reviewer follow-up round limit |
 
 **Three safety gates — rebuttal will NOT finalize if any fails:**
@@ -533,7 +533,7 @@ Initialize once with `/research-wiki init` (creates `research-wiki/`; pure Pytho
 | `/research-lit` finds papers | Papers auto-ingested | `papers/<slug>.md` created, edges added, `query_pack.md` rebuilt |
 | `/idea-creator` runs | Reads wiki first | Failed/mixed ideas surface **conditions & retry rules**, gaps seed search, Taste steers ranking |
 | `/idea-creator` finishes | ALL ideas written back | Recommended, mixed, and negative ideas → `ideas/<id>.md` |
-| `/result-to-claim` judges | Results written back | Experiment page created, 6-field `## Conditional Evidence` recorded, claim status updated |
+| `/result-to-claim` (standalone) | Experiment linked | Adds experiment page & `supports`/`invalidates` edges (claim proof status stays owned by `/proof-checker`); inside `/research-pipeline`, Direction Check skips Wiki writes and the parent pipeline writes `## Conditional Evidence` on pivots |
 | 3+ ideas fail | Re-ideation suggested | Prompts re-running `/idea-creator` with accumulated failure conditions |
 
 **Four entities & typed edges (`graph/edges.jsonl`):**
@@ -541,7 +541,7 @@ Initialize once with `/research-wiki init` (creates `research-wiki/`; pure Pytho
 | Entity | What it stores | Example |
 |--------|---------------|---------|
 | **Paper** | Thesis, method, limitations, reusable ingredients | `paper:chen2025_factorized_gap` |
-| **Idea** | Hypothesis, status (`proposed` / `mixed` / `negative` / `succeeded`), retry conditions | `idea:001` |
+| **Idea** | Hypothesis, status (`proposed` / `mixed` / `negative` / `positive`), retry conditions | `idea:001` |
 | **Experiment** | Metrics, verdict, hardware, duration | `exp:001` |
 | **Claim** | Testable statement + evidence status (`reported` / `supported` / `invalidated`) | `claim:C1` |
 
@@ -555,7 +555,7 @@ paper --supersedes--> paper           experiment --invalidates--> claim
 **Conditional Evidence & Personal Research Taste:**
 - **`## Conditional Evidence` (6 fields):** *prediction · conditions · observations · interpretation · retry conditions · evidence*. Mixed results are never lumped into a blind banlist.
 - **Personal Research Taste:** Separates *explicit preferences* (recorded directly) from *candidate preferences* (inferred from choices, awaiting confirmation). Taste influences topic selection, simplicity, and exploration risk — **facts, negative results, and proof standards always remain independent**.
-- **`query_pack.md` budget protection:** Reserves dedicated character budget for failed/mixed ideas, open gaps, and Research Taste so long background text never truncates past lessons.
+- **`query_pack.md` budget protection:** Reserves dedicated character budget for `negative` ideas and open gaps so long background text never truncates failure lessons (`Personal Research Taste` lives in the research brief).
 
 **Spiral learning example:**
 ```text
@@ -591,8 +591,9 @@ Inspired by [Meta-Harness](https://arxiv.org/abs/2603.28052) (Lee et al., 2026).
 **One-time setup (normal terminal):**
 ```bash
 mkdir -p .claude .aris/meta tools/meta_opt
-cp Auto-claude-code-research-in-sleep/templates/claude-hooks/meta_logging.json .claude/settings.json
-cp Auto-claude-code-research-in-sleep/tools/meta_opt/*.sh tools/meta_opt/
+# Only copy settings.json if it does not exist yet; otherwise merge the `hooks` block manually
+[ -e .claude/settings.json ] || cp Auto-claude-code-research-in-sleep/templates/claude-hooks/meta_logging.json .claude/settings.json
+cp -n Auto-claude-code-research-in-sleep/tools/meta_opt/*.sh tools/meta_opt/ || true
 chmod +x tools/meta_opt/*.sh
 claude   # hooks active immediately
 ```
@@ -646,7 +647,7 @@ Every skill accepts `— effort: lite | balanced | max | beast`, scaling breadth
 
 Orthogonal to effort (explicit `— assurance:` always wins):
 - `lite` / `balanced` ⇒ `draft` (audits non-blocking — output is a reviewed draft).
-- `max` / `beast` ⇒ `submission` (Phase 6 runs **four** mandatory fresh-thread audits: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, and `/kill-argument`, with justified `NOT_APPLICABLE` allowed).
+- `max` / `beast` ⇒ `submission` (Phase 6 aggregates and verifies **four** mandatory fresh-thread audits: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, plus Phase 5.6 `/kill-argument`, with justified `NOT_APPLICABLE` allowed).
 - **Important (`tools/verify_paper_audits.sh`):** Exit code `0` alone can still represent a `provisional` verdict (e.g., same-family or legacy artifacts). `Submission-ready: yes` requires `assurance: submission`, verifier exit `0`, **`overall_assurance=accepted`**, and all other applicable gates passing. Pre-submission `integrity-forensics` is enabled by default on Claude submission mode and opt-in on Codex.
 - Escape hatch: `— effort: beast, assurance: draft`. Full spec → [`assurance-contract.md`](../skills/shared-references/assurance-contract.md).
 

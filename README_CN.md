@@ -106,10 +106,11 @@
 **🎤 录用后准备展示** —— 讲稿、可编辑 PPTX、逐页视觉审（可选 `assurance: conference-ready`）与测量门控 HTML/CSS 海报：
 
 ```text
-/paper-talk "paper/" · /paper-poster-html "paper/"
+/paper-talk "paper/"
+/paper-poster-html "paper/"
 ```
 
-> 功能实现、证明、Lean、演讲、重投与海报属于可选安装项（不在 `--profile core` 内）。每个工作流也可单独使用——见[快速开始](#quick-start)与[工作流](#workflows)。
+> 功能实现、证明、Lean、演讲与海报属于可选安装项（不在 `--profile core` 内；`/resubmit-pipeline` 位于 `core`）。每个工作流也可单独使用——见[快速开始](#quick-start)与[工作流](#workflows)。
 
 <a id="whats-new"></a>
 
@@ -329,7 +330,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 
 ## 8. 🔄 工作流
 
-所有技能均可单独使用，也可通过 `/research-pipeline` 串联（默认 **`AUTO_WRITE=false`**，交付 `NARRATIVE_REPORT.md` 后停止；追加 `— auto_write: true, venue: <VENUE>` 才会续写进入 W3）。
+每个工作流均可单独使用；`/research-pipeline` 负责串联 W1 → W1.5 → Direction Check → W2（默认 **`AUTO_WRITE=false`**，交付 `NARRATIVE_REPORT.md` 后停止；追加 `— auto_write: true, venue: <VENUE>` 才会续写进入 W3）。
 
 > ⚠️ **重要提醒：** ARIS 加速科研，但不替代你的判断。生成的 idea、假设和实验结论请务必用你的领域知识把关。
 
@@ -376,13 +377,13 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 | **W1.5 实验桥接** | `/experiment-bridge` | Base Repo 优先实现 → 跨模型审码 → M0 Sanity → M1 冒烟（明确 `GO`）→ M2 GPU 队列 | [W1.5](docs/WORKFLOWS_CN.md#workflow-1-5) |
 | **W2 自动科研循环** | `/auto-review-loop "topic"` | 仅当 `score ≥ 6` 且 `ready/almost` 正向停止（`medium`/`hard`/`nightmare`；trace 索引记忆） | [W2](docs/WORKFLOWS_CN.md#workflow-2) |
 | **W3 论文写作** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-Evidence 矩阵 → Okabe-Ito/Type-42 图 + `figurespec`/`html` 矢量图 → 发布会叙事 PDF + 2 轮润色 | [W3](docs/WORKFLOWS_CN.md#workflow-3) |
-| **W4 审稿回复** | `/rebuttal "paper/ + reviews"` | 三道安全门 + 压测（最多 5 轮）→ `PASTE_READY.txt`（统一或逐人模式） | [W4](docs/WORKFLOWS_CN.md#workflow-4) |
+| **W4 审稿回复** | `/rebuttal "paper/ + reviews"` | 三道安全门 + 压测（Claude 最多 5 轮；Codex 1 轮）→ 按 `VENUE_MODE` 输出 | [W4](docs/WORKFLOWS_CN.md#workflow-4) |
 | **W5 跨会重投** | `/resubmit-pipeline` | 纯文本跨会移植：零新实验、冻结 bib、物理隔离、5 层匿名、`/kill-argument` | [W5 指南](docs/RESUBMIT_AND_TALK_CN.md) |
 | **W6 会议演讲** | `/paper-talk "paper/"` | 提纲 → Beamer/PPTX + 讲稿 → `/slides-polish` → 可选 `assurance: conference-ready` | [W6 指南](docs/RESUBMIT_AND_TALK_CN.md) |
 | **W7 定理攻坚** | `/proof-orchestrator` | 多日有状态证明战役 · 记号/结构门 · GPT Pro 交接包 · 可选 `/lean-formalize` | [W7](docs/WORKFLOWS_CN.md#workflow-7) |
 | **功能实现 / 专利** | `/research-implement-feature` · `/patent-pipeline` | 假设台账逐级实现 · CN/US/EP 专利全流程 | [目录](docs/SKILLS_CATALOG.md) |
 
-> 实战博客：[Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR 4→8.5/10 润色实录 → [W3 润色循环](docs/WORKFLOWS_CN.md#auto-paper-improvement-loop)。
+> 实战博客：[Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR 内容 4→7/10、格式 5→8.5/10 润色实录 → [W3 润色循环](docs/WORKFLOWS_CN.md#auto-paper-improvement-loop)。
 
 <a id="-research-wiki--persistent-research-memory"></a>
 
@@ -406,7 +407,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 
 ### Assurance Gate (effort: max | beast)
 
-与 effort 正交：`lite`/`balanced` ⇒ `draft`（已审草稿）；`max`/`beast` ⇒ `submission`（独立线程强制跑完**四项**审计：`/proof-checker`、`/paper-claim-audit`、`/citation-audit`、`/kill-argument`，允许有依据的 `NOT_APPLICABLE`）。`tools/verify_paper_audits.sh` 退出码 `0` 仍可能是 `provisional`——标 `Submission-ready: yes` 需同时满足 `submission`、`overall_assurance=accepted` 及其他适用门控通过（`integrity-forensics` 在 Claude 主线投稿模式默认开启，Codex 按需开启）。**规范 → [`assurance-contract.md`](skills/shared-references/assurance-contract.md)**
+与 effort 正交：`lite`/`balanced` ⇒ `draft`（已审草稿）；`max`/`beast` ⇒ `submission`（Phase 6 汇总校验**四项**强制独立线程审计：`/proof-checker`、`/paper-claim-audit`、`/citation-audit` 及 Phase 5.6 产出的 `/kill-argument`，允许有依据的 `NOT_APPLICABLE`）。`tools/verify_paper_audits.sh` 退出码 `0` 仍可能是 `provisional`——标 `Submission-ready: yes` 需同时满足 `submission`、`overall_assurance=accepted` 及其他适用门控通过（`integrity-forensics` 在 Claude 主线投稿模式默认开启，Codex 按需开启）。**规范 → [`assurance-contract.md`](skills/shared-references/assurance-contract.md)**
 
 <a id="-optional-gpt-54-pro-via-oracle"></a>
 

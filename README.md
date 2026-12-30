@@ -106,10 +106,11 @@
 **🎤 Accepted! Prepare the presentation** — slides, editable PPTX, speaker notes, per-page polish (optional `assurance: conference-ready`), plus measurement-gated HTML/CSS poster:
 
 ```text
-/paper-talk "paper/" · /paper-poster-html "paper/"
+/paper-talk "paper/"
+/paper-poster-html "paper/"
 ```
 
-> Feature building, proofs, Lean, talks, resubmission, and posters are optional installs (not included in `--profile core`). Every workflow runs standalone too — see [Quick Start](#quick-start) and [Workflows](#workflows).
+> Feature building, proofs, Lean, talks, and posters are optional installs (not included in `--profile core`; `/resubmit-pipeline` is in `core`). Every workflow runs standalone too — see [Quick Start](#quick-start) and [Workflows](#workflows).
 
 <a id="whats-new"></a>
 
@@ -333,7 +334,7 @@ Domain-specific skills and external projects contributed by the community. PRs w
 
 ## 8. 🔄 Workflows
 
-These skills compose into an end-to-end research lifecycle. Every workflow can run independently or chain through `/research-pipeline` (default `AUTO_WRITE=false` — delivers `NARRATIVE_REPORT.md`; pass `— auto_write: true, venue: <VENUE>` to continue into W3).
+These skills compose into an end-to-end research lifecycle. Every workflow can run independently; `/research-pipeline` chains W1 → W1.5 → Direction Check → W2 (default `AUTO_WRITE=false` — delivers `NARRATIVE_REPORT.md`; pass `— auto_write: true, venue: <VENUE>` to continue into W3).
 
 > ⚠️ **Human judgement stays in charge:** ARIS accelerates discovery, experiments, and auditing — always inspect assumptions, results, and novelty with your domain expertise.
 
@@ -380,13 +381,13 @@ These skills compose into an end-to-end research lifecycle. Every workflow can r
 | **W1.5 Experiment bridge** | `/experiment-bridge` | Base-repo-first code → cross-model review → M0 Sanity → M1 Smoke (explicit `GO`) → M2 GPUs | [W1.5](docs/WORKFLOWS.md#workflow-1-5) |
 | **W2 Auto review loop** | `/auto-review-loop "topic"` | Stops positively only when `score ≥ 6` AND `ready/almost` (`medium`/`hard`/`nightmare`; trace-indexed memory) | [W2](docs/WORKFLOWS.md#workflow-2) |
 | **W3 Paper writing** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-evidence matrix → Okabe-Ito/Type-42 plots + `figurespec`/`html` vectors → Launch Mindset PDF + 2 polish rounds | [W3](docs/WORKFLOWS.md#workflow-3) |
-| **W4 Rebuttal** | `/rebuttal "paper/ + reviews"` | 3 safety gates + stress test (up to 5 rounds) → `PASTE_READY.txt` (unified or per-reviewer) | [W4](docs/WORKFLOWS.md#workflow-4) |
+| **W4 Rebuttal** | `/rebuttal "paper/ + reviews"` | 3 safety gates + stress test (Claude up to 5 rounds; Codex 1) → `VENUE_MODE` outputs | [W4](docs/WORKFLOWS.md#workflow-4) |
 | **W5 Resubmit** | `/resubmit-pipeline` | Text-only venue port: no new experiments, frozen bib, physical isolation, 5-layer anonymity, `/kill-argument` | [W5 Guide](docs/RESUBMIT_AND_TALK.md) |
 | **W6 Conference talk** | `/paper-talk "paper/"` | Outline → Beamer/PPTX + notes → `/slides-polish` → optional `assurance: conference-ready` | [W6 Guide](docs/RESUBMIT_AND_TALK.md) |
 | **W7 Proof campaign** | `/proof-orchestrator` | Multi-day stateful proof runs · notation/structure gates · GPT Pro handoff · optional `/lean-formalize` | [W7](docs/WORKFLOWS.md#workflow-7) |
 | **Feature / Patent** | `/research-implement-feature` · `/patent-pipeline` | Assumption-ledger incremental build · CN/US/EP patent drafting pipeline | [Catalog](docs/SKILLS_CATALOG.md) |
 
-> Field notes: [Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR 4→8.5/10 polish benchmark → [W3 Improvement Loop](docs/WORKFLOWS.md#auto-paper-improvement-loop).
+> Field notes: [Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR content 4→7/10 & format 5→8.5/10 benchmark → [W3 Improvement Loop](docs/WORKFLOWS.md#auto-paper-improvement-loop).
 
 <a id="-research-wiki--persistent-research-memory"></a>
 
@@ -410,7 +411,7 @@ Every skill accepts `— effort: lite | balanced | max | beast` (~0.4× to ~5–
 
 ### Assurance Gate (effort: max | beast)
 
-Orthogonal to effort: `lite`/`balanced` ⇒ `draft` (reviewed draft); `max`/`beast` ⇒ `submission` (**four** mandatory fresh-thread audits: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, `/kill-argument`, with justified `NOT_APPLICABLE` allowed). `tools/verify_paper_audits.sh` exit `0` can still be `provisional` — `Submission-ready: yes` requires `submission`, `overall_assurance=accepted`, and all applicable gates passing (`integrity-forensics` default-on in Claude submission mode, opt-in in Codex). **Spec → [`assurance-contract.md`](skills/shared-references/assurance-contract.md)**
+Orthogonal to effort: `lite`/`balanced` ⇒ `draft` (reviewed draft); `max`/`beast` ⇒ `submission` (**four** mandatory fresh-thread audits aggregated in Phase 6: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, plus Phase 5.6 `/kill-argument`; justified `NOT_APPLICABLE` allowed). `tools/verify_paper_audits.sh` exit `0` can still be `provisional` — `Submission-ready: yes` requires `submission`, `overall_assurance=accepted`, and all applicable gates passing (`integrity-forensics` default-on in Claude submission mode, opt-in in Codex). **Spec → [`assurance-contract.md`](skills/shared-references/assurance-contract.md)**
 
 <a id="-optional-gpt-54-pro-via-oracle"></a>
 
