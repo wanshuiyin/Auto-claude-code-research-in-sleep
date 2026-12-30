@@ -19,12 +19,51 @@ visible to the user, whereas a silent measure PASS isn't).
 """
 from __future__ import annotations
 
+import os
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .textutil import ascii_safe
+
+
+def _system_chrome_candidates() -> list[str]:
+    """Return existing local Chrome/Chromium binaries for fallback launch."""
+    raw: list[str] = []
+    if env_path := os.environ.get("CHROME_PATH"):
+        raw.append(env_path)
+    raw.extend([
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome") or "",
+        shutil.which("chromium") or "",
+        shutil.which("chromium-browser") or "",
+    ])
+    seen: set[str] = set()
+    out: list[str] = []
+    for c in raw:
+        if c and c not in seen and Path(c).is_file():
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def _launch_chromium(p):
+    """Launch Playwright Chromium, falling back to local Chrome/Chromium if bundled binary is missing."""
+    try:
+        return p.chromium.launch()
+    except Exception as bundled_err:
+        for exe in _system_chrome_candidates():
+            try:
+                return p.chromium.launch(executable_path=exe)
+            except Exception:
+                continue
+        raise RuntimeError(
+            f"Playwright Chromium unavailable ({bundled_err}) and no working system Chrome/Chromium found "
+            "(set CHROME_PATH or run `playwright install chromium`)."
+        ) from bundled_err
 
 
 def _eprint(*args: Any, **kw: Any) -> None:
@@ -66,7 +105,7 @@ def open_print_emulated_page(p, viewport_px: tuple[int, int]):
     leaks in and measurement is unreliable.
     """
     w, h = viewport_px
-    browser = p.chromium.launch()
+    browser = _launch_chromium(p)
     ctx = browser.new_context(viewport={"width": w, "height": h})
     page = ctx.new_page()
     page.emulate_media(media="print")

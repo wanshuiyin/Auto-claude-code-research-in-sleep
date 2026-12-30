@@ -244,7 +244,8 @@ reasoning, a fresh agent) and take the union — the two models fail differently
 as generators, and the union keeps either model's taste from capping the pool.
 This is another GPT model, not cross-family acceptance; if it equals the chosen
 primary model, skip the duplicate second spawn. Save the IDs of agents actually
-created; Phase 4's `send_input` follow-ups go to the default-model agent. Tag each
+created for provenance; Phase 4 spawns its own fresh reviewer agent (do not send
+Phase 4 review to the Phase 2 generator agents). Tag each
 candidate with
 the model that produced it; merge both sets by mechanical dedup only — never
 drop a candidate for being "weak" (that is the Phase-4 verdict). If the second

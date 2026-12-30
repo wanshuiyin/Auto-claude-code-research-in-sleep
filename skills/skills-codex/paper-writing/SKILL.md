@@ -49,7 +49,7 @@ Writer choice is independent of reviewer routing. Accept user/project preference
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via Codex MCP for plan review, figure review, writing review, and improvement loop.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause and wait for user approval after each phase.
 - **HUMAN_CHECKPOINT = false** — When `true`, the improvement loop (Phase 5) pauses after each round's review to let you see the score and provide custom modification instructions. When `false` (default), the loop runs fully autonomously. Passed through to `/auto-paper-improvement-loop`.
-- **ILLUSTRATION = `figurespec`** — Architecture/illustration generator for Phase 2b: `figurespec` (default, deterministic JSON→SVG via `/figure-spec`, best for architecture/workflow/topology), `gemini` (AI-generated via `/paper-illustration`, best for qualitative method illustrations; needs `GEMINI_API_KEY`), `mermaid` (Mermaid syntax via `/mermaid-diagram`, free, best for flowcharts), or `false` (skip Phase 2b, manual only).
+- **ILLUSTRATION = `figurespec`** — Architecture/illustration generator for Phase 2b: `figurespec` (default, deterministic JSON→SVG via `/figure-spec`, best for architecture/workflow/topology), `html` (offline HTML/CSS+SVG→cropped vector PDF via `figure_renderer.py render-html`, optional Playwright/Chrome), `gemini` (AI-generated via `/paper-illustration`, best for qualitative method illustrations; needs `GEMINI_API_KEY`), `codex-image2` (AI-generated via `/paper-illustration-image2` through the local Codex native image bridge — experimental), `mermaid` (Mermaid syntax via `/mermaid-diagram`, free, best for flowcharts), or `false` (skip Phase 2b, manual only).
 
 > Override inline: `/paper-writing "NARRATIVE_REPORT.md" — venue: NeurIPS, illustration: gemini, human checkpoint: true`
 > IEEE example: `/paper-writing "NARRATIVE_REPORT.md" — venue: IEEE_JOURNAL`
@@ -232,6 +232,14 @@ If the paper plan includes architecture diagrams, pipeline figures, audit cascad
 - Output: `figures/*.svg` + `figures/*.pdf` (via rsvg-convert) + `figures/specs/*.json`
 - No external API, runs fully local
 
+**When `illustration: html`** — invoke `/figure-spec` in offline HTML/CSS+SVG mode:
+```bash
+python3 "$FIGURE_RENDERER" render-html figures/<name>.html --pdf figures/<name>.pdf --png figures/<name>.png --width-px 960 --height-px 420
+```
+- CSS Grid/Flexbox cards, CJK/EN wrapping, and DOM-measured `<svg>` arrows via `getScreenCTM().inverse()` (see `skills/skills-codex/figure-spec/references/html-illustration.md`)
+- External network requests are blocked; if Playwright/Chromium is unavailable, keep `.html`, report `pdf_verified: false`, and never silently swap backends
+- Optional user-requested AI draft → HTML/SVG re-implementation applies to concept/architecture diagrams only (never data plots); all labels, math, and arrows come strictly from the paper and verified code
+
 **When `illustration: gemini`** — invoke `/paper-illustration`:
 ```
 /paper-illustration "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
@@ -250,11 +258,20 @@ If the paper plan includes architecture diagrams, pipeline figures, audit cascad
 - Output: `figures/*.mmd` + `figures/*.png`
 - Free, no API key needed
 
+**When `illustration: codex-image2`** — invoke `/paper-illustration-image2`:
+```
+/paper-illustration-image2 "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
+```
+- Uses the local Codex native image bridge (`mcp-servers/codex-image2/README.md`, experimental; no external API key required)
+- Output: `figures/ai_generated/*.png`
+
 **When `illustration: false`** — skip entirely. All non-data figures must be created manually (draw.io, Figma, TikZ) and placed in `figures/` before Phase 3.
 
 **Choosing the right mode:**
 - Formal architecture / workflow / topology figures → `figurespec` (default)
+- Multi-card CSS Grid/Flexbox + CJK/math architecture figures → `html` (offline Playwright/Chrome)
 - Method concept illustrations with natural style → `gemini`
+- Method concept illustrations via local Codex image bridge → `codex-image2` (experimental)
 - Quick flowchart / state machine → `mermaid`
 - Full manual control → `false`
 

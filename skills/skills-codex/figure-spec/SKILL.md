@@ -81,9 +81,12 @@ fi
 }
 
 python3 "$FIGURE_RENDERER" render <spec.json> --output <out.svg>
+python3 "$FIGURE_RENDERER" render-html <arch.html> --pdf <out.pdf> --png <out.png> --width-px 960 --height-px 420
 python3 "$FIGURE_RENDERER" validate <spec.json>
 python3 "$FIGURE_RENDERER" schema
 ```
+
+For offline HTML/CSS+SVG vector architecture figures (`illustration: html`), see [`references/html-illustration.md`](references/html-illustration.md).
 
 ## Workflow
 
