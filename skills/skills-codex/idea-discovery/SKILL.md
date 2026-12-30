@@ -299,7 +299,7 @@ then end the turn.
 
 ### Phase 3: Deep Novelty Verification
 
-For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check:
+For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check. **Reuse a valid pre-pilot novelty receipt** when the core mechanism, primary claim, closest prior work, and method identity are unchanged (re-run only when one of those changed or the receipt is missing):
 
 ```
 /novelty-check "[top idea 1 description]"
@@ -459,7 +459,7 @@ recovery reloads the ACTIVE idea from it instead of the full idea pool.
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Render HTML view (auto, when `RENDER_HTML = true`)

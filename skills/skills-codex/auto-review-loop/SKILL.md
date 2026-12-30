@@ -40,9 +40,9 @@ Check completion and primary-file coverage on every call. Missing tools or
 unreadable required evidence gives `REVIEW_UNAVAILABLE`, never self-review.
 Forward invocation reviewer/model/effort directives to child review skills.
 
-Maintain `review-stage/REVIEWER_MEMORY.md` in all difficulty modes. Phase B.5 appends the reviewer's raw response and memory update regardless of `REVIEWER_DIFFICULTY`.
+Maintain `review-stage/REVIEWER_MEMORY.md` as a compact reviewer-owned unresolved-concerns index + trace pointers in all difficulty modes (raw verbatim responses are archived in `.aris/traces/` when `trace: full`). When `trace: meta` or `trace: off` (no `.response.md` written), keep verbatim responses inline in `REVIEWER_MEMORY.md` so nothing is lost.
 
-- Before each reviewer call, prepend the full `REVIEWER_MEMORY.md` contents under `## Your Reviewer Memory (persistent across rounds)`.
+- Before each reviewer call, prepend `REVIEWER_MEMORY.md` under `## Your Reviewer Memory (compact index — raw responses in .aris/traces/)`.
 - Tell the reviewer to check whether prior suspicions were genuinely addressed or merely sidestepped.
 - Require a `Memory update` section in the reviewer response.
 - After Phase B, copy the `Memory update` into `REVIEWER_MEMORY.md` before writing `REVIEW_STATE.json`.
@@ -192,40 +192,19 @@ spawn_agent:
     Be brutally honest. If, after genuinely trying to break it, the work holds
     up and is ready, say so clearly.
 
-    === SCOPE LIMITS (these bound what you PROPOSE, never what you look for) ===
-    Report anything that is actually wrong here — including a rare-looking case, if
-    this repo actually produces it. Then keep the fix in scope:
-    1. This is a RESEARCH-WORKFLOW tool, not a security paper. Verification is
-       welcome; over-defense is not. Assume a cooperating operator on their own
-       machine — a malicious local user is NOT in the threat model.
-    2. Do NOT propose SHA / hash / content-fingerprint / digest-binding schemes.
-       Reporting a real defect in hashing code that already exists is fine.
-    3. NO speculative machinery: do not add feature flags, migration frameworks,
-       compat layers, wrappers, pins, or similar mechanisms unless evidence shows
-       a current repo defect they fix or an explicit existing invariant they must
-       preserve. "Load-bearing", "compatibility", and "not scaffolding" are labels,
-       not evidence. Point to the failing path/artifact or invariant, and check the
-       proposal's factual premises, such as whether a named package version exists.
-    4. NO corner-case obsession: exotic encodings, symlink races, RTL text and
-       millisecond races are out of scope unless you can show the case arises here.
-    5. Where a rubric or checklist is genuinely needed, do not over-mechanize
-       judgement. A clear sentence a human reads beats a scored table nobody
-       maintains.
-    Exception: code that runs remote commands, starts a network service, or installs
-    an MCP server runs on the user's machine with their credentials — trust-boundary
-    findings there are in scope and the default is strict.
-    Say plainly when something is correct. Do not manufacture findings.
+    === REVIEW SCOPE ===
+    Report real scientific, experimental, or logical defects; do not manufacture findings, demand non-decision-bearing experiments, or propose speculative defensive machinery. Say plainly when something holds up.
 ```
 
 If this is round 2+, use the saved route's continuation tool (`send_input` for native Codex) to maintain continuity.
 
 ##### Hard — Codex Review + Reviewer Memory
 
-Use the same selected reviewer route as medium, but prepend the full `review-stage/REVIEWER_MEMORY.md` contents under `## Your Reviewer Memory (persistent across rounds)` and require a `Memory update` section in the reviewer response.
+Use the same selected reviewer route as medium, but prepend the compact `review-stage/REVIEWER_MEMORY.md` unresolved-concerns index (with `.aris/traces/` pointers) under `## Your Reviewer Memory` and require a `Memory update` section in the reviewer response.
 
 ##### Nightmare — Independent Repository Review
 
-Use everything in hard mode, then ask an additional fresh adversarial reviewer to verify claims against repository files, logs, result files, and paper drafts instead of trusting executor summaries. Preserve the fresh review as a separate raw response and trace. That reviewer is fresh, so it does not inherit the scope limits from the medium/hard prompt — repeat the block from [`review-scope-limits.md`](../shared-references/review-scope-limits.md) in its prompt. This is the mode with the widest repository access and the one most likely to propose defensive scaffolding.
+Use everything in hard mode, then ask an additional fresh adversarial reviewer to verify claims against repository files, logs, result files, and paper drafts instead of trusting executor summaries. Preserve the fresh review as a separate raw response and trace. That reviewer is fresh, so repeat the 2-line scientific `=== REVIEW SCOPE ===` rule from [`review-scope-limits.md`](../shared-references/review-scope-limits.md) in its prompt (use the full repo-maintenance block only for code/harness/remote-execution reviews).
 
 #### Phase B: Parse Assessment
 
@@ -262,9 +241,9 @@ Rules:
 - Append each round; never delete prior rounds.
 - If the reviewer response includes a `Memory update` section, copy it verbatim.
 - If the score REGRESSES round-to-round, don't just write a new memory line:
-  diff the two rounds' raw `.response.md` files in `.aris/traces/` first and
+  diff the two rounds' raw `.response.md` files in `.aris/traces/` first when `trace: full` (or the inline verbatim sections in `REVIEWER_MEMORY.md` when `trace: meta|off`) and
   find the exact criterion that flipped (see `shared-references/review-tracing.md`
-  § *Debugging With Traces*). The memory file is a summary; the trace is evidence.
+  § *Debugging With Traces*). The memory index is a summary; the verbatim response is evidence.
 - This file is passed back to the reviewer in the next round's Phase A.
 
 #### Phase B.5.1: Stop-Evaluation Gate
@@ -471,7 +450,7 @@ When loop ends (positive assessment or max rounds):
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Key Rules
@@ -505,29 +484,8 @@ send_input:
     Please re-score and re-assess. Are the remaining concerns addressed?
     Same format: Score, Verdict, Remaining Weaknesses, Minimum Fixes.
 
-    === SCOPE LIMITS (these bound what you PROPOSE, never what you look for) ===
-    Report anything that is actually wrong here — including a rare-looking case, if
-    this repo actually produces it. Then keep the fix in scope:
-    1. This is a RESEARCH-WORKFLOW tool, not a security paper. Verification is
-       welcome; over-defense is not. Assume a cooperating operator on their own
-       machine — a malicious local user is NOT in the threat model.
-    2. Do NOT propose SHA / hash / content-fingerprint / digest-binding schemes.
-       Reporting a real defect in hashing code that already exists is fine.
-    3. NO speculative machinery: do not add feature flags, migration frameworks,
-       compat layers, wrappers, pins, or similar mechanisms unless evidence shows
-       a current repo defect they fix or an explicit existing invariant they must
-       preserve. "Load-bearing", "compatibility", and "not scaffolding" are labels,
-       not evidence. Point to the failing path/artifact or invariant, and check the
-       proposal's factual premises, such as whether a named package version exists.
-    4. NO corner-case obsession: exotic encodings, symlink races, RTL text and
-       millisecond races are out of scope unless you can show the case arises here.
-    5. Where a rubric or checklist is genuinely needed, do not over-mechanize
-       judgement. A clear sentence a human reads beats a scored table nobody
-       maintains.
-    Exception: code that runs remote commands, starts a network service, or installs
-    an MCP server runs on the user's machine with their credentials — trust-boundary
-    findings there are in scope and the default is strict.
-    Say plainly when something is correct. Do not manufacture findings.
+    === REVIEW SCOPE ===
+    Report real scientific, experimental, or logical defects; do not manufacture findings, demand non-decision-bearing experiments, or propose speculative defensive machinery. Say plainly when something holds up.
 ```
 
 ## Acquittal Gate Test Specifications

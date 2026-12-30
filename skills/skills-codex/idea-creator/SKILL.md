@@ -284,22 +284,23 @@ quality/novelty narrowing.
 
 ### Phase 4: Deep Validation (for top ideas)
 
-For each surviving idea, run a deeper evaluation:
+Run the steps in this order so the cheap reviewer triage gates the expensive per-idea novelty search (matching the Claude mainline):
 
-1. **Novelty check**: Use the `/novelty-check` workflow (multi-source search + GPT-6-Astra cross-verification) for each idea
-
-2. **Critical review**: Use GPT-6-Astra via `send_input` (same agent):
+1. **Triage & ranking (devil's advocate) — ranks ALL candidates first.** Spawn a **fresh** reviewer agent via `spawn_agent` (do NOT reuse a Phase-2 generator thread; save its returned ID for any Phase-4 follow-up):
    ```text
-   send_input:
-     target: [saved reviewer id from the earlier idea review]
+   spawn_agent:
+     model: REVIEWER_MODEL
+     reasoning_effort: xhigh
+     fork_turns: "none"
      message: |
-       Here are our top ideas after filtering:
-       [paste surviving ideas with novelty check results]
+       Here is the full annotated candidate set (deduped, budget-feasible):
+       [paste surviving candidates with prior_work / so_what notes]
 
        For each, make the strongest case both ways:
        - What is the best case FOR it — what would make this the paper people cite?
        - What's the strongest objection a reviewer would raise?
        - What's the most likely failure mode?
+       - Is the prior_work note a real novelty problem, or differentiable?
        - Rank by expected information and upside within the pilot budget — which results would matter most, whichever way they come out?
        - Which 2-3 would you actually work on?
 
@@ -312,7 +313,9 @@ For each surviving idea, run a deeper evaluation:
        deserves a pilot slot and what result would convince you.
    ```
 
-3. **Combine rankings**: Merge your assessment with GPT-6-Astra's ranking. Select top 2-3 ideas for pilot experiments.
+2. **Novelty check — on the reviewer's top picks only.** Use the `/novelty-check` workflow (multi-source search + GPT-6-Astra cross-verification) on the ideas ranked worth pursuing.
+
+3. **Select for pilots**: Merge your assessment with GPT-6-Astra's ranking and take the top 2-3 ideas that survive triage and novelty check forward to Phase 5.
 
 ### Phase 5: Parallel Pilot Experiments (for top 2-3 ideas)
 
