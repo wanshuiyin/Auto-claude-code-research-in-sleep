@@ -6,6 +6,10 @@
   </a>
 </p>
 
+<p align="center">
+  <img src="docs/aris_logo.svg" alt="ARIS — Claude Code × Codex · speed × rigor" width="640">
+</p>
+
 [![Quick Start](https://img.shields.io/badge/🚀_Quick_Start-3_commands-2E7D32?style=flat)](#quick-start) · [![How to run](https://img.shields.io/badge/🎯_How_to_run-by_scenario-orange?style=flat)](#how-to-run) · [![Technical Report](https://img.shields.io/badge/Technical%20Report-arXiv%3A2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![ARIS Intro (HTML)](https://img.shields.io/badge/ARIS%20Intro-HTML%20%C2%B7%20by%20%2Frender--html-1a4a8c?style=flat&logo=html5&logoColor=white)](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/ARIS_INTRO.html) · [![ARIS Intro Slides — VALSE 2026](https://img.shields.io/badge/Slides%20%40%20VALSE%202026-PDF%20%C2%B7%20by%20%2Fpaper--talk-EC1C24?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/aris_intro_slides.pdf) · [![AI Agents](https://img.shields.io/badge/AI%20Agents-AGENT__GUIDE.md-4B2E83?style=flat&logo=readthedocs&logoColor=white)](AGENT_GUIDE.md) · [![Featured on PaperWeekly](https://img.shields.io/badge/Featured%20on-PaperWeekly-red?style=flat)](https://mp.weixin.qq.com/s/tDniVryVGjDkkkWl-5sTkQ) · [![GitHub stars](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [💬 Join Community](#community) · [![Cite](https://img.shields.io/badge/📖_Cite_Us-BibTeX-green?style=flat)](#citation)
 
 > 🎆 **Happy 2027!** Year-end update: an ever-heavier harness is a Bitter Lesson — less scaffolding, sharper research taste · **[See what we observed and the five upgrades →](#whats-new)**
@@ -24,12 +28,9 @@
 
 [中文版 README](README_CN.md) | English
 
-<details>
-<summary><b>Historical workflow diagram</b> (earlier GPT-5.5 xhigh illustration)</summary>
-
-![Hero](docs/hero_combined.svg)
-
-</details>
+<p align="center">
+  <img src="docs/hero_combined.svg" alt="ARIS research workflows — from ideas to papers" width="850">
+</p>
 
 > 🌙 **Let Claude Code do research while you sleep.** Wake up to find your paper scored, weaknesses identified, experiments run, and narrative rewritten — autonomously.
 >
@@ -182,6 +183,10 @@ These skills compose into an end-to-end research lifecycle. Every workflow can r
 > ⚠️ **Human judgement stays in charge:** ARIS accelerates discovery, experiments, and auditing — always inspect assumptions, results, and novelty with your domain expertise.
 
 ### Full Pipeline 🚀
+
+<p align="center">
+  <img src="docs/aris_full_pipeline.svg" alt="ARIS 2.0 End-to-End Research Architecture" width="880">
+</p>
 
 ```text
 /research-pipeline  |  Stages 1-4

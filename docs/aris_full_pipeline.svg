@@ -1,0 +1,315 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 847" width="1180" height="847" role="img" aria-label="ARIS 2.0 End-to-End Research Architecture">
+<defs>
+<clipPath id="c1"><rect x="41.00" y="178.06" width="340.66" height="188.23" rx="8.00"/></clipPath>
+<clipPath id="c2"><rect x="419.66" y="178.06" width="340.67" height="188.23" rx="8.00"/></clipPath>
+<clipPath id="c3"><rect x="798.33" y="178.06" width="340.66" height="188.23" rx="8.00"/></clipPath>
+<clipPath id="c4"><rect x="41.00" y="402.30" width="340.66" height="150.17" rx="8.00"/></clipPath>
+<clipPath id="c5"><rect x="419.66" y="402.30" width="340.67" height="150.17" rx="8.00"/></clipPath>
+<clipPath id="c6"><rect x="798.33" y="402.30" width="340.66" height="150.17" rx="8.00"/></clipPath>
+<clipPath id="c7"><rect x="38.00" y="601.19" width="562.41" height="60.52" rx="6.00"/></clipPath>
+<clipPath id="c8"><rect x="611.41" y="601.19" width="530.58" height="60.52" rx="6.00"/></clipPath>
+<marker id="arr-teal" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse"><path d="M 1 1.4 L 9 5 L 1 8.6 L 2.8 5 Z" fill="#236e68"></path></marker><marker id="arr-amber" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse"><path d="M 1 1.4 L 9 5 L 1 8.6 L 2.8 5 Z" fill="#9a6a1a"></path></marker><marker id="arr-wine" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse"><path d="M 1 1.4 L 9 5 L 1 8.6 L 2.8 5 Z" fill="#853c37"></path></marker>
+</defs>
+<g id="layer-bg">
+<rect x="0.50" y="0.50" width="1179.00" height="846.00" rx="12.00" fill="#fbfaf6" stroke="#d8d4c8" stroke-width="1.00"/>
+</g>
+<g id="layer-underlay">
+<path d="M 41.69994354248047 169.48179626464844 L 1138.284423828125 169.48179626464844 Q 1148.284423828125 169.48179626464844 1148.284423828125 179.48179626464844 L 1148.284423828125 386.2045440673828 Q 1148.284423828125 396.2045440673828 1138.284423828125 396.2045440673828 L 778.7314453125 396.2045440673828 Q 768.7314453125 396.2045440673828 768.7314453125 406.2045440673828 L 768.7314453125 550.774658203125 Q 768.7314453125 560.774658203125 758.7314453125 560.774658203125 L 41.69994354248047 560.774658203125 Q 31.69994354248047 560.774658203125 31.69994354248047 550.774658203125 L 31.69994354248047 179.48179626464844 Q 31.69994354248047 169.48179626464844 41.69994354248047 169.48179626464844 Z" fill="rgba(35, 110, 104, 0.045)" stroke="#236e68" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="5 4"></path>
+</g>
+<g id="layer-boxes">
+<line x1="25.00" y1="88.84" x2="1155.00" y2="88.84" stroke="#2b2c27" stroke-width="1.00"/>
+<rect x="25.00" y="63.52" width="123.88" height="14.00" rx="3.00" fill="#e5efea"/>
+<rect x="847.30" y="49.09" width="11.00" height="11.00" rx="3.00" fill="#e5efea" stroke="#236e68" stroke-width="1.00"/>
+<rect x="1024.38" y="49.09" width="11.00" height="11.00" rx="3.00" fill="#fbf2de" stroke="#9a6a1a" stroke-width="1.00"/>
+<rect x="847.30" y="64.92" width="11.00" height="11.00" rx="3.00" fill="#f5eae3" stroke="#853c37" stroke-width="1.00" stroke-dasharray="5 3.5"/>
+<rect x="1024.38" y="64.92" width="11.00" height="11.00" rx="3.00" fill="#ebf2f6" stroke="#2d5f7e" stroke-width="1.00"/>
+<rect x="25.00" y="100.34" width="1130.00" height="466.13" rx="10.00" fill="#f3f0e7" fill-opacity="0.720" stroke="#dfdace" stroke-width="1.00"/>
+<rect x="41.00" y="178.06" width="340.66" height="188.23" rx="8.00" fill="#fffefa" stroke="#c2d4cd" stroke-width="1.00"/>
+<rect x="41.00" y="178.06" width="340.66" height="3.00" fill="#236e68" clip-path="url(#c1)"/>
+<rect x="53.00" y="189.06" width="81.22" height="13.45" rx="3.00" fill="#e5efea"/>
+<rect x="53.00" y="232.77" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="53.00" y="249.33" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="53.00" y="265.89" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="53.00" y="282.45" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<line x1="53.00" y1="297.52" x2="369.66" y2="297.52" stroke="#e1ddd2" stroke-width="1.00" stroke-dasharray="4 3"/>
+<rect x="53.00" y="303.02" width="106.14" height="15.72" rx="4.00" fill="#e5efea" stroke="#9abcb0" stroke-width="1.00"/>
+<rect x="163.14" y="303.02" width="111.63" height="15.72" rx="4.00" fill="#e5efea" stroke="#9abcb0" stroke-width="1.00"/>
+<rect x="419.66" y="178.06" width="340.67" height="188.23" rx="8.00" fill="#fffefa" stroke="#c2d4cd" stroke-width="1.00"/>
+<rect x="419.66" y="178.06" width="340.67" height="3.00" fill="#236e68" clip-path="url(#c2)"/>
+<rect x="431.66" y="189.06" width="93.08" height="13.45" rx="3.00" fill="#e5efea"/>
+<rect x="431.66" y="232.77" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="431.66" y="249.33" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="431.66" y="262.89" width="316.67" height="39.16" rx="5.00" fill="#f1f6f3" stroke="#c7dad2" stroke-width="1.00"/>
+<rect x="438.66" y="268.39" width="91.53" height="28.16" rx="4.00" fill="#fffefa" stroke="#a9c6bb" stroke-width="1.00"/>
+<rect x="544.22" y="268.39" width="91.55" height="28.16" rx="4.00" fill="#fffefa" stroke="#a9c6bb" stroke-width="1.00"/>
+<rect x="649.80" y="268.39" width="91.53" height="28.16" rx="4.00" fill="#236e68" stroke="#184e49" stroke-width="1.00"/>
+<line x1="431.66" y1="311.55" x2="748.33" y2="311.55" stroke="#e1ddd2" stroke-width="1.00" stroke-dasharray="4 3"/>
+<rect x="431.66" y="317.05" width="122.58" height="15.72" rx="4.00" fill="#e5efea" stroke="#9abcb0" stroke-width="1.00"/>
+<rect x="558.23" y="317.05" width="122.58" height="15.72" rx="4.00" fill="#eeece5" stroke="#cbc7bc" stroke-width="1.00"/>
+<rect x="798.33" y="178.06" width="340.66" height="188.23" rx="8.00" fill="#fffdf8" stroke="#dec99d" stroke-width="1.00"/>
+<rect x="798.33" y="178.06" width="340.66" height="3.00" fill="#9a6a1a" clip-path="url(#c3)"/>
+<rect x="810.33" y="189.06" width="81.22" height="13.45" rx="3.00" fill="#fbf2de"/>
+<rect x="810.33" y="228.27" width="316.66" height="31.16" rx="4.00" fill="#fffefa" stroke="#e7decb" stroke-width="1.00"/>
+<rect x="816.33" y="231.27" width="70.00" height="14.34" rx="3.00" fill="#fbf2de" stroke="#d7b778" stroke-width="1.00"/>
+<rect x="810.33" y="262.42" width="316.66" height="20.34" rx="4.00" fill="#fffefa" stroke="#e7decb" stroke-width="1.00"/>
+<rect x="816.33" y="265.42" width="70.00" height="14.34" rx="3.00" fill="#f5eae3" stroke="#cca69e" stroke-width="1.00"/>
+<rect x="810.33" y="285.77" width="316.66" height="31.16" rx="4.00" fill="#fffefa" stroke="#e7decb" stroke-width="1.00"/>
+<rect x="816.33" y="288.77" width="70.00" height="14.34" rx="3.00" fill="#efeeea" stroke="#ccc9c0" stroke-width="1.00"/>
+<rect x="810.33" y="319.92" width="316.66" height="20.34" rx="4.00" fill="#fffefa" stroke="#e7decb" stroke-width="1.00"/>
+<rect x="816.33" y="322.92" width="70.00" height="14.34" rx="3.00" fill="#e5efea" stroke="#9abcb0" stroke-width="1.00"/>
+<line x1="810.33" y1="340.77" x2="1126.98" y2="340.77" stroke="#e1ddd2" stroke-width="1.00" stroke-dasharray="4 3"/>
+<rect x="41.00" y="402.30" width="340.66" height="150.17" rx="8.00" fill="#fffefa" stroke="#c2d4cd" stroke-width="1.00"/>
+<rect x="41.00" y="402.30" width="340.66" height="3.00" fill="#236e68" clip-path="url(#c4)"/>
+<rect x="53.00" y="413.30" width="164.28" height="13.45" rx="3.00" fill="#e5efea"/>
+<rect x="53.00" y="457.00" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="53.00" y="473.56" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="53.00" y="491.13" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<line x1="53.00" y1="522.25" x2="369.66" y2="522.25" stroke="#e1ddd2" stroke-width="1.00" stroke-dasharray="4 3"/>
+<rect x="53.00" y="527.75" width="226.67" height="15.72" rx="4.00" fill="#e5efea" stroke="#9abcb0" stroke-width="1.00"/>
+<rect x="419.66" y="402.30" width="340.67" height="150.17" rx="8.00" fill="#fffefa" stroke="#c2d4cd" stroke-width="1.00"/>
+<rect x="419.66" y="402.30" width="340.67" height="3.00" fill="#236e68" clip-path="url(#c5)"/>
+<rect x="431.66" y="413.30" width="110.88" height="13.45" rx="3.00" fill="#e5efea"/>
+<rect x="431.66" y="457.00" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="431.66" y="473.56" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<rect x="431.66" y="490.13" width="4.50" height="4.50" rx="2.25" fill="#236e68"/>
+<line x1="431.66" y1="505.19" x2="748.33" y2="505.19" stroke="#e1ddd2" stroke-width="1.00" stroke-dasharray="4 3"/>
+<rect x="431.66" y="510.69" width="171.89" height="15.72" rx="4.00" fill="#e5efea" stroke="#9abcb0" stroke-width="1.00"/>
+<rect x="607.55" y="510.69" width="78.75" height="15.72" rx="4.00" fill="#eeece5" stroke="#cbc7bc" stroke-width="1.00"/>
+<rect x="798.33" y="402.30" width="340.66" height="150.17" rx="8.00" fill="#fffbfa" stroke="#cca69e" stroke-width="1.00" stroke-dasharray="5 3.5"/>
+<rect x="798.33" y="402.30" width="340.66" height="3.00" fill="#853c37" clip-path="url(#c6)"/>
+<rect x="810.33" y="413.30" width="223.63" height="13.45" rx="3.00" fill="#f5eae3"/>
+<rect x="810.33" y="457.00" width="4.50" height="4.50" rx="2.25" fill="#853c37"/>
+<rect x="810.33" y="474.56" width="4.50" height="4.50" rx="2.25" fill="#853c37"/>
+<line x1="810.33" y1="489.63" x2="1126.98" y2="489.63" stroke="#e1ddd2" stroke-width="1.00" stroke-dasharray="4 3"/>
+<rect x="810.33" y="495.13" width="156.33" height="31.45" rx="4.00" fill="#f9f5f2" stroke="#e0cec9" stroke-width="1.00"/>
+<rect x="970.66" y="495.13" width="156.33" height="31.45" rx="4.00" fill="#f9f5f2" stroke="#e0cec9" stroke-width="1.00"/>
+<rect x="25.00" y="576.47" width="1130.00" height="94.23" rx="9.00" fill="#eef4f7" stroke="#a4bfd0" stroke-width="1.00"/>
+<rect x="38.00" y="601.19" width="562.41" height="60.52" rx="6.00" fill="#fffefa" stroke="#c2d4df" stroke-width="1.00"/>
+<rect x="38.00" y="601.19" width="3.00" height="60.52" fill="#2d5f7e" clip-path="url(#c7)"/>
+<rect x="472.98" y="610.19" width="116.42" height="11.41" rx="3.00" fill="#ebf2f6"/>
+<rect x="611.41" y="601.19" width="530.58" height="60.52" rx="6.00" fill="#fffefa" stroke="#c2d4df" stroke-width="1.00"/>
+<rect x="611.41" y="601.19" width="3.00" height="60.52" fill="#2d5f7e" clip-path="url(#c8)"/>
+<rect x="991.95" y="610.19" width="139.03" height="11.41" rx="3.00" fill="#ebf2f6"/>
+<rect x="25.00" y="679.70" width="1130.00" height="149.88" rx="9.00" fill="#f9f8f3" stroke="#d8d4c8" stroke-width="1.00"/>
+<rect x="38.00" y="704.42" width="214.39" height="92.27" rx="6.00" fill="#fffefa"/>
+<line x1="38.00" y1="705.42" x2="252.39" y2="705.42" stroke="#2d5f7e" stroke-width="2.00"/>
+<line x1="38.00" y1="796.19" x2="252.39" y2="796.19" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="38.50" y1="704.42" x2="38.50" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="251.89" y1="704.42" x2="251.89" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<rect x="260.39" y="704.42" width="214.41" height="92.27" rx="6.00" fill="#fffefa"/>
+<line x1="260.39" y1="705.42" x2="474.80" y2="705.42" stroke="#2d5f7e" stroke-width="2.00"/>
+<line x1="260.39" y1="796.19" x2="474.80" y2="796.19" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="260.89" y1="704.42" x2="260.89" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="474.30" y1="704.42" x2="474.30" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<rect x="482.80" y="704.42" width="214.39" height="92.27" rx="6.00" fill="#fffefa"/>
+<line x1="482.80" y1="705.42" x2="697.19" y2="705.42" stroke="#2d5f7e" stroke-width="2.00"/>
+<line x1="482.80" y1="796.19" x2="697.19" y2="796.19" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="483.30" y1="704.42" x2="483.30" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="696.69" y1="704.42" x2="696.69" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<rect x="705.19" y="704.42" width="214.41" height="92.27" rx="6.00" fill="#fffefa"/>
+<line x1="705.19" y1="705.42" x2="919.59" y2="705.42" stroke="#2d5f7e" stroke-width="2.00"/>
+<line x1="705.19" y1="796.19" x2="919.59" y2="796.19" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="705.69" y1="704.42" x2="705.69" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="919.09" y1="704.42" x2="919.09" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<rect x="927.59" y="704.42" width="214.39" height="92.27" rx="6.00" fill="#fffefa"/>
+<line x1="927.59" y1="705.42" x2="1141.98" y2="705.42" stroke="#853c37" stroke-width="2.00"/>
+<line x1="927.59" y1="796.19" x2="1141.98" y2="796.19" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="928.09" y1="704.42" x2="928.09" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="1141.48" y1="704.42" x2="1141.48" y2="796.69" stroke="#d4d8da" stroke-width="1.00"/>
+<line x1="38.00" y1="804.19" x2="1142.00" y2="804.19" stroke="#d8d4c8" stroke-width="1.00"/>
+<rect x="75.36" y="809.69" width="24.50" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="102.16" y="809.69" width="43.41" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="147.86" y="809.69" width="19.78" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="169.94" y="809.69" width="29.23" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="259.05" y="809.69" width="29.23" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="290.13" y="809.69" width="52.86" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="381.36" y="809.69" width="43.41" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="508.36" y="809.69" width="29.23" height="11.00" rx="3.00" fill="#eceae2"/>
+<rect x="705.73" y="809.69" width="85.94" height="11.00" rx="3.00" fill="#eceae2"/>
+</g>
+<g id="layer-text">
+<text x="25.00" y="27.11" fill="#236e68" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.00" font-weight="700" letter-spacing="0.90px">ARIS 2.0 · END-TO-END RESEARCH ARCHITECTURE</text>
+<text x="25.00" y="52.59" fill="#1c1d19" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="23.50" font-weight="700" letter-spacing="-0.35px">ARIS — Full Research Pipeline</text>
+<text x="29.50" y="73.28" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.60" font-weight="700">/research-pipeline</text>
+<text x="152.03" y="72.89" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11.40" font-weight="400">chains Stages 1–4 with explicit compute &amp; evidence gates; Stage 5 paper writing is optional or manual.</text>
+<text x="863.30" y="56.36" fill="#3f403b" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.30" font-weight="700">Automated Spine (Stages 1–4)</text>
+<text x="1040.38" y="56.36" fill="#3f403b" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.30" font-weight="700">Decision Gate</text>
+<text x="863.30" y="72.19" fill="#3f403b" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.30" font-weight="700">Optional / Manual (Stage 5)</text>
+<text x="1040.38" y="72.19" fill="#3f403b" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.30" font-weight="700">Memory &amp; Independent</text>
+<text x="41.00" y="118.56" fill="#3f433d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.00" font-weight="700" letter-spacing="0.80px">ZONE 1 · MAIN PIPELINE</text>
+<text x="783.02" y="117.92" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.20" font-weight="400">Dashed teal contour marks </text>
+<text x="908.86" y="118.40" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.80" font-weight="700">/research-pipeline</text>
+<text x="1017.89" y="117.92" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.20" font-weight="400">default scope (Stages 1–4)</text>
+<text x="58.00" y="197.94" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700" letter-spacing="0.46px">STAGE 1 · W1</text>
+<text x="282.95" y="198.27" fill="#5d5e58" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">/idea-discovery</text>
+<text x="53.00" y="217.54" fill="#1d1e1a" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="14.80" font-weight="700" letter-spacing="-0.15px">Idea Discovery</text>
+<text x="63.00" y="236.95" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Literature survey &amp; open-gap mapping</text>
+<text x="63.00" y="253.52" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Generate candidates &amp; run parallel pilots</text>
+<text x="63.00" y="270.08" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Novelty / Necessity / Insight check &amp; review</text>
+<text x="63.00" y="286.64" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Subtract extra modules; lock claim-driven plan</text>
+<text x="59.50" y="312.89" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">FINAL_PROPOSAL.md</text>
+<text x="169.64" y="312.89" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">EXPERIMENT_PLAN.md</text>
+<text x="436.66" y="197.94" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700" letter-spacing="0.46px">STAGE 2 · W1.5</text>
+<text x="644.28" y="198.27" fill="#5d5e58" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">/experiment-bridge</text>
+<text x="431.66" y="217.54" fill="#1d1e1a" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="14.80" font-weight="700" letter-spacing="-0.15px">Experiment Bridge</text>
+<text x="441.66" y="236.95" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Base-repo-first code &amp; cross-model review</text>
+<text x="441.66" y="253.52" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Value-of-Information (VoI) compute funnel:</text>
+<text x="478.77" y="278.84" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.40" font-weight="700">M0</text>
+<text x="472.61" y="289.85" fill="#4f6660" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.50" font-weight="400">Sanity</text>
+<text x="534.19" y="284.58" fill="#236e68" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.00" font-weight="700">→</text>
+<text x="584.33" y="278.84" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.40" font-weight="700">M1</text>
+<text x="568.42" y="289.85" fill="#4f6660" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.50" font-weight="400">Fair Smoke</text>
+<text x="639.77" y="284.58" fill="#236e68" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.00" font-weight="700">→</text>
+<text x="689.91" y="278.84" fill="#ffffff" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.40" font-weight="700">M2</text>
+<text x="673.91" y="289.85" fill="#d8ebe5" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.50" font-weight="400">Main GPUs</text>
+<text x="438.16" y="326.92" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">M0 pass + M1 GO → M2</text>
+<text x="564.73" y="326.92" fill="#3e403a" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">Ablations: plan-only</text>
+<text x="815.33" y="197.94" fill="#6e4a0d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700" letter-spacing="0.46px">STAGE 2 GATE</text>
+<text x="1034.50" y="198.27" fill="#5d5e58" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">/result-to-claim</text>
+<text x="810.33" y="217.54" fill="#1d1e1a" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="14.80" font-weight="700" letter-spacing="-0.15px">Direction Check </text>
+<text x="934.14" y="218.24" fill="#8a6219" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.50" font-weight="700" letter-spacing="-0.15px">(checkpoint)</text>
+<text x="824.23" y="240.61" fill="#6e4a0d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.00" font-weight="700">Supplement</text>
+<text x="891.33" y="240.26" fill="#3d3b34" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.90" font-weight="400">Run one targeted test per idea in W1.5, then</text>
+<text x="891.33" y="252.34" fill="#3d3b34" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.90" font-weight="400">reassess</text>
+<text x="837.78" y="274.77" fill="#612520" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.00" font-weight="700">Pivot</text>
+<text x="891.33" y="274.42" fill="#3d3b34" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.90" font-weight="400">Fair test refuted prediction → reselect in W1 or stop</text>
+<text x="840.48" y="298.11" fill="#4b4c46" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.00" font-weight="700">Stop</text>
+<text x="891.33" y="297.76" fill="#3d3b34" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.90" font-weight="400">Report blocker or evidence gap without forcing</text>
+<text x="891.33" y="309.84" fill="#3d3b34" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.90" font-weight="400">claims</text>
+<text x="829.64" y="332.27" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.00" font-weight="700">Continue</text>
+<text x="891.33" y="331.92" fill="#3d3b34" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.90" font-weight="400">Only when evidence supports the original objective</text>
+<text x="810.33" y="354.05" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">Pre-check: opportunity cost &amp; </text>
+<text x="933.89" y="354.41" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">/analyze-results</text>
+<text x="1015.41" y="354.05" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">anomaly triage</text>
+<text x="58.00" y="422.17" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700" letter-spacing="0.46px">STAGE 3 · W2 · ↻ ≤4 ROUNDS</text>
+<text x="271.39" y="422.51" fill="#5d5e58" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">/auto-review-loop</text>
+<text x="53.00" y="441.77" fill="#1d1e1a" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="14.80" font-weight="700" letter-spacing="-0.15px">Auto Review Loop</text>
+<text x="63.00" y="461.19" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Adversarial review → fix → re-review cycle</text>
+<text x="63.00" y="477.75" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Up to 4 rounds default (</text>
+<text x="175.47" y="477.61" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">medium</text>
+<text x="216.78" y="477.75" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">/ </text>
+<text x="223.30" y="477.61" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">hard</text>
+<text x="251.83" y="477.75" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">/ </text>
+<text x="258.34" y="477.61" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">nightmare</text>
+<text x="315.88" y="477.75" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">)</text>
+<text x="63.00" y="495.31" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Open-issue index in memory; raw reviews in </text>
+<text x="276.05" y="495.17" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">.aris/traces/</text>
+<text x="63.00" y="510.38" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">(</text>
+<text x="65.77" y="510.23" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">trace: full</text>
+<text x="136.08" y="510.38" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">)</text>
+<text x="59.50" y="537.62" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">Gate: score ≥ 6/10 AND (ready | almost)</text>
+<text x="436.66" y="422.17" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700" letter-spacing="0.46px">STAGE 4 · HANDOFF</text>
+<text x="655.84" y="422.51" fill="#5d5e58" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">/result-to-claim</text>
+<text x="431.66" y="441.77" fill="#1d1e1a" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="14.80" font-weight="700" letter-spacing="-0.15px">Claim Check &amp; Delivery</text>
+<text x="441.66" y="461.19" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Full verification of main claims against raw results</text>
+<text x="441.66" y="477.75" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Records experiment nodes &amp; support/invalidate edges</text>
+<text x="441.66" y="494.31" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Delivers structured report for writing or review</text>
+<text x="438.16" y="520.56" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">NARRATIVE_REPORT.md (+ .html)</text>
+<text x="614.05" y="520.56" fill="#3e403a" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700">Default Stop</text>
+<text x="431.66" y="537.55" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">AUTO_WRITE=false</text>
+<text x="513.17" y="537.19" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">· pass </text>
+<text x="540.00" y="537.55" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">auto_write: true, venue: &lt;V&gt;</text>
+<text x="680.75" y="537.19" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">→ W3</text>
+<text x="815.33" y="422.17" fill="#612520" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.10" font-weight="700" letter-spacing="0.46px">STAGE 5 · OPTIONAL · W3 · ↻ 2 ROUNDS</text>
+<text x="1046.06" y="422.51" fill="#5d5e58" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">/paper-writing</text>
+<text x="810.33" y="441.77" fill="#1d1e1a" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="14.80" font-weight="700" letter-spacing="-0.15px">Paper Writing</text>
+<text x="820.33" y="461.19" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Plan → Type-42 Okabe-Ito plots &amp; </text>
+<text x="985.86" y="461.05" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">figurespec</text>
+<text x="1049.78" y="461.19" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">/</text>
+<text x="1053.33" y="461.05" fill="#383934" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.65" font-weight="400">html</text>
+<text x="1081.86" y="461.19" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">vectors</text>
+<text x="820.33" y="478.75" fill="#383934" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.65" font-weight="400">Launch Mindset LaTeX draft → compile → 2 polish rounds</text>
+<text x="816.33" y="506.42" fill="#612520" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.80" font-weight="900">lite / balanced → draft</text>
+<text x="816.33" y="518.47" fill="#5c4440" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.10" font-weight="400">Reviewed draft</text>
+<text x="976.66" y="506.42" fill="#612520" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.80" font-weight="900">max / beast → submission</text>
+<text x="976.66" y="518.47" fill="#5c4440" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.10" font-weight="400">4 fresh-thread audits*</text>
+<text x="810.33" y="537.36" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">*</text>
+<text x="813.52" y="537.72" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">proof-checker</text>
+<text x="880.22" y="537.36" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">· </text>
+<text x="885.27" y="537.72" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">paper-claim-audit</text>
+<text x="971.72" y="537.36" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">· </text>
+<text x="976.77" y="537.72" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">citation-audit</text>
+<text x="1048.41" y="537.36" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.05" font-weight="400">· </text>
+<text x="1053.45" y="537.72" fill="#3f3834" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.20" font-weight="700">kill-argument</text>
+<text x="38.00" y="592.69" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.00" font-weight="700" letter-spacing="0.80px">ZONE 2 · SHARED CONTEXT (OPTIONAL SUBSTRATE ACROSS ALL STAGES)</text>
+<text x="923.02" y="592.04" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.20" font-weight="400">Zero overhead when absent · pure Python stdlib</text>
+<text x="51.00" y="618.04" fill="#1c2830" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="12.00" font-weight="700">Research Wiki</text>
+<text x="477.48" y="618.14" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.40" font-weight="700">/research-wiki init</text>
+<text x="51.00" y="634.19" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">Tracks Papers, Ideas, Experiments &amp; Claims plus 6-field </text>
+<text x="311.92" y="634.26" fill="#1b2830" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="700">Conditional Evidence</text>
+<text x="419.23" y="634.19" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">— distinguishes </text>
+<text x="495.92" y="634.07" fill="#364148" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.35" font-weight="400">negative</text>
+<text x="548.50" y="634.19" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">vs</text>
+<text x="51.00" y="649.13" fill="#364148" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.35" font-weight="400">mixed</text>
+<text x="84.94" y="649.25" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">outcomes with explicit retry conditions, never a blind banlist.</text>
+<text x="624.41" y="618.04" fill="#1c2830" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="12.00" font-weight="700">Research Brief &amp; Contract</text>
+<text x="996.45" y="618.14" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.40" font-weight="700">Personal Research Taste</text>
+<text x="624.41" y="634.19" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">Explicit vs candidate user preferences (simplicity, theory, risk budget) guide topic selection and pruning —</text>
+<text x="624.41" y="648.25" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">while </text>
+<text x="651.05" y="648.33" fill="#1b2830" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="700">facts, negative results, and proof standards stay evidence-bound</text>
+<text x="970.98" y="648.25" fill="#364148" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.35" font-weight="400">.</text>
+<text x="38.00" y="695.92" fill="#3f433d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="10.00" font-weight="700" letter-spacing="0.80px">ZONE 3 · INDEPENDENT WORKFLOWS</text>
+<text x="557.84" y="695.28" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.20" font-weight="400">85 skills (38 core) · Also standalone: </text>
+<text x="723.73" y="695.76" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.80" font-weight="700">/research-refine-pipeline</text>
+<text x="874.08" y="695.28" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.20" font-weight="400">· </text>
+<text x="879.77" y="695.76" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.80" font-weight="700">/research-implement-feature</text>
+<text x="1041.91" y="695.28" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="10.20" font-weight="400">· </text>
+<text x="1047.59" y="695.76" fill="#184e49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.80" font-weight="700">/patent-pipeline</text>
+<text x="47.00" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">W4</text>
+<text x="179.81" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">Post-Review</text>
+<text x="47.00" y="733.67" fill="#1e201c" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="11.40" font-weight="700">Rebuttal</text>
+<text x="47.00" y="747.48" fill="#3e5b6e" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.95" font-weight="700">/rebuttal</text>
+<text x="47.00" y="766.82" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">3 safety gates (no fabrication / no empty</text>
+<text x="47.00" y="785.23" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">promises / full coverage) + stress test</text>
+<text x="269.39" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">W5</text>
+<text x="408.00" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">Venue Port</text>
+<text x="269.39" y="733.67" fill="#1e201c" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="11.40" font-weight="700">Resubmit</text>
+<text x="269.39" y="747.48" fill="#3e5b6e" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.95" font-weight="700">/resubmit-pipeline</text>
+<text x="269.39" y="766.82" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">Text-only port: frozen bib, isolated copy, 5-</text>
+<text x="269.39" y="785.23" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">layer anonymity &amp; /kill-argument</text>
+<text x="491.80" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">W6</text>
+<text x="618.83" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">Presentation</text>
+<text x="491.80" y="733.67" fill="#1e201c" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="11.40" font-weight="700">Talk &amp; Poster</text>
+<text x="491.80" y="747.48" fill="#3e5b6e" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.95" font-weight="700">/paper-talk · /paper-poster-html</text>
+<text x="491.80" y="766.82" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">Beamer/PPTX slides + script, or offline</text>
+<text x="491.80" y="785.23" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">HTML/CSS → PDF academic poster</text>
+<text x="714.19" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">W7</text>
+<text x="875.91" y="719.93" fill="#1f445c" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">Theory</text>
+<text x="714.19" y="733.67" fill="#1e201c" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="11.40" font-weight="700">Proof Campaign</text>
+<text x="714.19" y="747.48" fill="#3e5b6e" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.95" font-weight="700">/proof-orchestrator</text>
+<text x="714.19" y="766.82" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">Multi-day stateful runs, notation/structure</text>
+<text x="714.19" y="785.23" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">gates &amp; optional /lean-formalize</text>
+<text x="936.59" y="719.93" fill="#612520" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">WM</text>
+<text x="1069.41" y="719.93" fill="#612520" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="9.60" font-weight="700">Human-Gated</text>
+<text x="936.59" y="733.67" fill="#1e201c" font-family="Georgia, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, serif" font-size="11.40" font-weight="700">Self-Evolution</text>
+<text x="936.59" y="747.48" fill="#853c37" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.95" font-weight="700">/meta-optimize → /meta-apply</text>
+<text x="936.59" y="766.82" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">Read-only log scan stages patches; only</text>
+<text x="936.59" y="785.23" fill="#5d5e58" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.70" font-weight="400">explicit human /meta-apply lands edits</text>
+<text x="38.00" y="817.29" fill="#20221d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.05" font-weight="700" letter-spacing="0.16px">EFFORT:</text>
+<text x="78.16" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">lite</text>
+<text x="99.86" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">·</text>
+<text x="104.95" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">balanced</text>
+<text x="145.56" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">·</text>
+<text x="150.66" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">max</text>
+<text x="167.64" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">·</text>
+<text x="172.73" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">beast</text>
+<text x="206.67" y="817.29" fill="#20221d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.05" font-weight="700" letter-spacing="0.16px">ASSURANCE:</text>
+<text x="261.84" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">draft</text>
+<text x="288.28" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">|</text>
+<text x="292.92" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">submission</text>
+<text x="345.27" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">(4 audits, </text>
+<text x="384.16" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">accepted</text>
+<text x="424.77" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">)</text>
+<text x="434.41" y="817.29" fill="#20221d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.05" font-weight="700" letter-spacing="0.16px">REVIEWER:</text>
+<text x="481.77" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">Codex </text>
+<text x="511.16" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">xhigh</text>
+<text x="537.59" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">·Gemini·Claude·Grok·Oracle Pro</text>
+<text x="663.38" y="817.29" fill="#20221d" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.05" font-weight="700" letter-spacing="0.16px">RUNTIME:</text>
+<text x="708.53" y="817.24" fill="#2d4c49" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="7.85" font-weight="700">— resume &lt;run_id&gt;</text>
+<text x="793.95" y="816.77" fill="#454640" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="8.25" font-weight="400">· Heartbeat pivot</text>
+<text x="1010.33" y="817.10" fill="#7c7970" font-family="Menlo, Consolas, ui-monospace, SFMono-Regular, &quot;PingFang SC&quot;, &quot;STHeiti&quot;, monospace" font-size="8.10" font-weight="700">ARIS 2.0 · Offline HTML/SVG</text>
+</g>
+<g id="layer-links">
+<path d="M 382.2 268.0 L 416.3 268.0" fill="none" stroke="#236e68" stroke-width="2.1" marker-end="url(#arr-teal)"></path><path d="M 761.7 268.0 L 795.8 268.0" fill="none" stroke="#236e68" stroke-width="2.1" marker-end="url(#arr-teal)"></path><path d="M 901.3 176.5 L 901.3 166.5 Q 901.3 160.5 895.3 160.5 L 671.1 160.5 Q 665.1 160.5 665.1 166.5 L 665.1 174.5" fill="none" stroke="#9a6a1a" stroke-width="1.8" stroke-dasharray="5 3.5" marker-end="url(#arr-amber)"></path><g><rect x="696.1" y="152.5" width="174.2" height="16.0" rx="8.0" ry="8.0" fill="#fbf2de" stroke="#d7b778" stroke-width="1.25"></rect><text x="783.1889007568359" y="163.68" text-anchor="middle" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.4" font-weight="700" fill="#6e4a0d">Supplement  (≤ 1 test / idea → W1.5)</text></g><path d="M 1051.5 176.5 L 1051.5 142.5 Q 1051.5 136.5 1045.5 136.5 L 216.4 136.5 Q 210.4 136.5 210.4 142.5 L 210.4 174.5" fill="none" stroke="#853c37" stroke-width="1.8" stroke-dasharray="5 3.5" marker-end="url(#arr-wine)"></path><g><rect x="511.2" y="128.5" width="155.5" height="16.0" rx="8.0" ry="8.0" fill="#f5eae3" stroke="#cca69e" stroke-width="1.25"></rect><text x="588.9677321624756" y="139.68" text-anchor="middle" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.4" font-weight="700" fill="#612520">Pivot  (refuted → reselect in W1)</text></g><path d="M 969.6 367.2 L 969.6 377.2 Q 969.6 384.2 962.6 384.2 L 217.4 384.2 Q 210.4 384.2 210.4 391.2 L 210.4 399.2" fill="none" stroke="#236e68" stroke-width="2.1" marker-end="url(#arr-teal)"></path><g><rect x="472.2" y="375.9" width="235.5" height="16.6" rx="8.3" ry="8.3" fill="#e5efea" stroke="#89b3a4" stroke-width="1.25"></rect><text x="589.9921779632568" y="387.50" text-anchor="middle" font-family="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;STHeiti&quot;, &quot;Microsoft YaHei&quot;, sans-serif" font-size="9.7" font-weight="700" fill="#184e49">Continue  (evidence supports original objective)</text></g><path d="M 382.2 474.5 L 416.3 474.5" fill="none" stroke="#236e68" stroke-width="2.1" marker-end="url(#arr-teal)"></path><path d="M 761.7 474.5 L 795.8 474.5" fill="none" stroke="#853c37" stroke-width="2.1" stroke-dasharray="5 3.5" marker-end="url(#arr-wine)"></path>
+</g>
+</svg>

@@ -474,7 +474,7 @@ Port a polished paper from venue A → B under **hard, non-overridable guardrail
 
 > **"This proof will take a week and three tools. Keep every attempt, audit, and escalation on the record."**
 
-Standalone theory track for multi-day theorem campaigns (`/proof-orchestrator`, with optional `/lean-formalize` for formal obligations):
+Standalone theory track for multi-day theorem campaigns (`/proof-orchestrator`, distinct from single-pass drafting via `/proof-writer` and optional formal obligations via `/lean-formalize`):
 
 1. **Freeze target** — exact theorem, assumptions, quantifiers, allowed sources; new run or continuation
 2. **Maintain local evidence** — run directory with `task.md`, `materials.md`, stable source snapshots
