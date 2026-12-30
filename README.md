@@ -353,701 +353,90 @@ Domain-specific skills and external projects contributed by the community. PRs w
 
 ## 8. 🔄 Workflows
 
-These skills compose into a full research lifecycle. Each workflow can be used independently or chained together:
+These skills compose into an end-to-end research lifecycle. Every workflow can run independently or chain through `/research-pipeline` (default `AUTO_WRITE=false` — delivers `NARRATIVE_REPORT.md`; pass `— auto_write: true, venue: <VENUE>` to continue into W3).
 
-- **Exploring a new area (e.g., writing a survey)?** Start with Workflow 1 → `/idea-discovery`
-- **Have a plan, need to implement and run?** Workflow 1.5 → `/experiment-bridge`
-- **Already have results, need iterative improvement?** Workflow 2 → `/auto-review-loop`
-- **Ready to write the paper?** Workflow 3 → `/paper-writing` (or step by step: `/paper-plan` → `/paper-figure` → `/paper-write` → `/paper-compile` → `/auto-paper-improvement-loop`)
-- **Got reviews back? Need to rebuttal?** Workflow 4 → `/rebuttal` — parse reviews, draft safe rebuttal, follow-up rounds
-- **Full pipeline?** Workflow 1 → 1.5 → 2 → 3 → submit → 4 → `/research-pipeline` + `/rebuttal` — from idea through submission and rebuttal
-- **Need a multi-session proof campaign?** Workflow 7 → `/proof-orchestrator` — run-directory proof runs, GPT Pro handoff packages, cross-run continuation
-- **Want ARIS to remember and learn?** 📚 `/research-wiki init` — persistent memory across sessions. Papers, ideas, failed experiments compound over time
-- **Want ARIS to improve itself?** Workflow M → `/meta-optimize` — analyze usage logs, propose skill improvements, reviewer-gated
-
-> ⚠️ **Important:** These tools accelerate research, but they don't replace your own critical thinking. Always review generated ideas with your domain expertise, question the assumptions, and make the final call yourself. The best research comes from human insight + AI execution, not full autopilot.
+> ⚠️ **Human judgement stays in charge:** ARIS accelerates discovery, experiments, and auditing — always inspect assumptions, results, and novelty with your domain expertise.
 
 ### Full Pipeline 🚀
 
-```
-/research-lit → /idea-creator → /novelty-check → /research-refine → /experiment-bridge → /auto-review-loop → /paper-writing → submit → /rebuttal → accept! 🎉
-  (survey)      (brainstorm)    (verify novel)   (refine method)   (implement+deploy)  (review & fix)      (write paper)   (send)   (reply to reviewers)
-  ├────────────── Workflow 1: Idea Discovery ──────────────┤ ├ Workflow 1.5 ─┤ ├── Workflow 2 ──┤ ├── Workflow 3 ──┤         ├── Workflow 4 ──┤
+```text
+                     /research-pipeline
+                            |
+                    W1   Idea Discovery
+                            v
+                    W1.5 Experiment Bridge
+                         M0 -> M1 -> M2
+                            |
+                     /result-to-claim
+             +--------------+--------------+
+           Pivot         Continue       Supplement
+        back to W1          |           back to W1.5
+         or Stop            v
+                    W2   Review & Fix
+                            |
+                    NARRATIVE_REPORT.md
+                            | optional (auto_write: true, venue: ...)
+                    W3   Paper Writing
+                            | submission + external reviews
+                    W4   Rebuttal
 
-                                     📚 research-wiki (persistent memory — papers, ideas, experiments, claims)
-                                        ↕ reads before ideation, writes after every stage, failed ideas = anti-repetition memory
+  Change venue -> W5 Resubmit    Accepted -> W6 Talk / Poster
 
-                                              /meta-optimize (Workflow M — runs independently, improves ARIS itself)
-                                                 ↑ reads .aris/meta/events.jsonl (accumulated from all runs above)
-```
+  ==============================================================
+  Research Wiki | Conditional Evidence | Personal Research Taste
+  ==============================================================
 
-### Workflow 1: Idea Discovery & Method Refinement 🔍
-
-> **"What's the state of the art? Where are the gaps? How do we solve it?"**
-
-Don't have a concrete idea yet? Just give a research direction — `/idea-discovery` handles the rest:
-
-1. 📚 **Survey** the landscape (recent papers, open problems, recurring limitations)
-2. 🧠 **Brainstorm** 8-12 concrete ideas via GPT-6-Astra xhigh
-3. 🔍 **Filter** by feasibility, compute cost, and quick novelty search
-4. 🛡️ **Validate** top ideas with deep novelty check + devil's advocate review
-5. 🧪 **Pilot** top 2-3 ideas in parallel on different GPUs (30 min - 2 hr each)
-6. 🏆 **Rank** by empirical signal — ideas with positive pilot results rise to the top
-7. 🔬 **Refine** the top idea into a problem-anchored proposal via iterative GPT-6-Astra review
-8. 🧪 **Plan** claim-driven experiments with ablations, budgets, and run order
-
-The output is a ranked `IDEA_REPORT.md` plus a refined proposal (`refine-logs/FINAL_PROPOSAL.md`) and experiment plan (`refine-logs/EXPERIMENT_PLAN.md`) for the top idea. Dead-end ideas are documented too, saving future exploration.
-
-<details>
-<summary><b>Show W1 flow diagram and example command sequence</b> — research-lit → idea-creator → novelty-check → research-refine → experiment-plan</summary>
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│              Idea Discovery & Method Refinement                  │
-│                                                                  │
-│   /research-lit    /idea-creator    /novelty-check               │
-│   (find papers)    (brainstorm)     (verify novelty)             │
-│         │               │                │                       │
-│         ▼               ▼                ▼                       │
-│   ┌──────────┐    ┌──────────┐     ┌──────────┐                │
-│   │ Scan     │───▶│ Generate │────▶│ Check if │                │
-│   │ local    │    │ 8-12     │     │ idea is  │                │
-│   │ papers + │    │ ideas    │     │ novel    │                │
-│   │ search   │    │ + rank   │     │          │                │
-│   └──────────┘    └──────────┘     └──────────┘                │
-│                         │                │                       │
-│                         ▼                ▼                       │
-│                   ┌──────────┐     ┌──────────┐                │
-│                   │ Filter   │────▶│ External │                │
-│                   │ by cost, │     │ LLM      │                │
-│                   │ novelty  │     │ evaluates│                │
-│                   └──────────┘     └──────────┘                │
-│                                          │                       │
-│                   /research-refine       ▼                       │
-│                   (refine method)   ┌──────────┐                │
-│                         │          │ Freeze   │                │
-│                         ▼          │ problem  │                │
-│                   ┌──────────┐     │ anchor + │                │
-│                   │ Iterate  │◀───▶│ refine   │                │
-│                   │ until    │     │ method   │                │
-│                   │ score≥9  │     └──────────┘                │
-│                   └──────────┘          │                       │
-│                         │               ▼                       │
-│                   /experiment-plan  ┌──────────┐                │
-│                         │          │ Claim-   │                │
-│                         ▼          │ driven   │                │
-│                   ┌──────────┐     │ experiment│               │
-│                   │ Plan     │────▶│ roadmap  │                │
-│                   │ runs     │     └──────────┘                │
-│                   └──────────┘                                  │
-│                                                                  │
-│   Typical flow:                                                  │
-│   1. /research-lit "discrete diffusion models"                   │
-│   2. /idea-creator "DLLMs post training"                         │
-│   3. Review ranked ideas, pick top 2-3                           │
-│   4. /novelty-check "top idea" (deep verification)               │
-│   5. /research-review "top idea" (critical feedback)             │
-│   6. /research-refine "top idea" (problem anchor + method)       │
-│   7. /experiment-plan (claim-driven roadmap)                     │
-│   8. /run-experiment → /auto-review-loop                         │
-└─────────────────────────────────────────────────────────────────┘
+  W7 Proof     /proof-orchestrator -> optional /lean-formalize
+  WM Meta      /meta-optimize -> human approval -> /meta-apply
 ```
 
-</details>
-
-**Skills involved:** `research-lit` + `idea-creator` + `novelty-check` + `research-review` + `research-refine-pipeline`
-
-> 💡 **One-command shortcut:** `/idea-discovery "your research direction"` runs this entire workflow automatically.
-
-> 🔄 **Human-in-the-loop:** At each `AUTO_PROCEED`-controlled selection checkpoint, `true` reports results and continues in the same turn; `false` asks for your feedback before continuing. If you request changes, tell it what's missing — it refines the prompt and regenerates. Explicit gates such as Feishu interactive approval remain user-controlled.
-
-> ⚙️ Pilot experiment budgets (max hours, timeout, GPU budget) are configurable — see [Customization](#customization).
-
-📝 **Blog post:** [Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA)
-
-### Workflow 1.5: Experiment Bridge 🔗
-
-> **"I have a plan. Now implement it, deploy it, and get me initial results."**
-
-Already have an experiment plan (from Workflow 1 or your own)? `/experiment-bridge` turns it into running code:
-
-1. 📋 **Parse** the experiment plan (`refine-logs/EXPERIMENT_PLAN.md`)
-2. 💻 **Implement** experiment scripts (reuse existing code, add proper argparse/logging/seeds)
-3. 🔍 **GPT-6-Astra code review** — cross-model review catches logic bugs before wasting GPU hours (`code review: true` by default)
-4. ✅ **Sanity check** — run the smallest experiment first to catch runtime bugs
-5. 🚀 **Deploy** full experiment suite to GPU via `/run-experiment`
-6. 📊 **Collect** initial results and update the experiment tracker
-
-<details>
-<summary><b>Show W1.5 flow diagram</b> — experiment plan → Claude implements → GPT-6-Astra code review → sanity check → GPU deploy → monitor → results</summary>
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                Workflow 1.5: Experiment Bridge                    │
-│                                                                  │
-│   EXPERIMENT_PLAN.md                                             │
-│         │                                                        │
-│         ▼                                                        │
-│   ┌──────────┐     ┌──────────┐     ┌──────────┐               │
-│   │ Claude   │────▶│ GPT-6-Astra  │────▶│ Sanity   │               │
-│   │ Code     │     │ xhigh    │     │ Check    │               │
-│   │ writes   │     │ reviews  │     │ (1 GPU)  │               │
-│   │ code     │     │ code     │     │          │               │
-│   └──────────┘     └──────────┘     └──────────┘               │
-│                                          │                       │
-│                                          ▼                       │
-│   ┌──────────┐     ┌──────────┐     ┌──────────┐               │
-│   │ Collect  │◀────│ Monitor  │◀────│ Deploy   │               │
-│   │ results  │     │ progress │     │ to GPUs  │               │
-│   │          │     │ (+ W&B)  │     │          │               │
-│   └──────────┘     └──────────┘     └──────────┘               │
-│         │                                                        │
-│         ▼                                                        │
-│   Ready for /auto-review-loop                                    │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-</details>
-
-**Skills involved:** `experiment-bridge` + `run-experiment` + `monitor-experiment`
-
-> 💡 **One-command shortcut:** `/experiment-bridge` reads `refine-logs/EXPERIMENT_PLAN.md` automatically. Or point it to any plan: `/experiment-bridge "my_plan.md"`.
-
-> ⚙️ `CODE_REVIEW`, `AUTO_DEPLOY`, `SANITY_FIRST`, `MAX_PARALLEL_RUNS` are configurable — see [Customization](#customization).
-
-### Workflow 2: Auto Research Loop 🔁 (sleep & wake up to results)
-
-> **"Review my paper, fix what's wrong, repeat until it's good."**
->
-> GPT-6-Astra reviews → identifies weaknesses → suggests experiments → Claude Code writes scripts, deploys to GPU, monitors results, rewrites the paper — all while you sleep. Just add your [GPU server config](#gpu-server-setup) to `CLAUDE.md`.
-
-1. 🔍 **Deep review** — GPT-6-Astra xhigh reviews the current paper / claims / experiments and identifies weaknesses
-2. 🩹 **Fix** — Claude implements the fixes (rewrites sections, adds baselines, or runs new experiments via `/run-experiment`); skips any experiment estimated > 4 GPU-hours and flags it for manual follow-up
-3. 📊 **Re-evaluate** — collect results via `/monitor-experiment`, update paper, feed back to the reviewer
-4. 🔁 **Repeat** — until score ≥ `POSITIVE_THRESHOLD` (default 6/10) or `MAX_ROUNDS` (default 4) is hit; if context window fills mid-loop, the workflow auto-resumes from `REVIEW_STATE.json`
-
-<details>
-<summary><b>Show W2 loop diagram</b> — external review → implement fixes / run experiments → monitor results → repeat until threshold</summary>
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Auto Review Loop                          │
-│                                                              │
-│   /research-review          /auto-review-loop                │
-│   (single deep review)      (autonomous loop)                │
-│         │                         │                          │
-│         ▼                         ▼                          │
-│   ┌──────────┐   ┌──────────┐   ┌──────────┐               │
-│   │ External  │──▶│ Implement│──▶│ Monitor  │──▶ repeat     │
-│   │ LLM      │   │ fixes    │   │ results  │    until       │
-│   │ reviews  │   │ & run    │   │          │    score ≥ 6   │
-│   └──────────┘   │ experiments│  └──────────┘               │
-│                   └──────────┘                               │
-│                                                              │
-│   When reviewer suggests a new method direction:             │
-│   /novelty-check — verify idea isn't already published       │
-│                                                              │
-│   Supporting skills:                                         │
-│   /run-experiment    — deploy to local/remote/vast.ai GPU     │
-│   /analyze-results   — interpret experiment outputs          │
-│   /monitor-experiment — check progress, collect results      │
-└─────────────────────────────────────────────────────────────┘
-```
-
-</details>
-
-**Skills involved:** `auto-review-loop` + `research-review` + `novelty-check` + `run-experiment` + `analyze-results` + `monitor-experiment`
-
-> 💡 **One-command shortcut:** `/auto-review-loop "your paper topic"` runs this entire workflow automatically.
-
-<details>
-<summary><b>Show W2 usage examples, reviewer difficulty levels, and full safety guarantees</b> — topic/scope arguments, medium/hard/nightmare, 6 safety rules</summary>
-
-**What to pass as argument?** A short topic or scope is enough — the skill automatically reads your project's narrative docs (`NARRATIVE_REPORT.md`), memory files, experiment results, and prior reviews to build the full context for GPT-6-Astra. Examples:
-- `/auto-review-loop "factorized gap in discrete diffusion LMs"` — broad topic, skill finds everything
-- `/auto-review-loop "focus on Section 3-5, our CRF results are weak"` — targeted scope with hints
-- `/auto-review-loop` — also works: skill reads project files and infers the topic
-
-**🎮 Reviewer Difficulty** — control how adversarial the reviewer is:
-
-| Level | What changes | Use when |
-|-------|-------------|----------|
-| `medium` (default) | Standard MCP review — same as before | Normal workflow |
-| `hard` | + Reviewer Memory (GPT tracks suspicions across rounds) + Debate Protocol (Claude rebuts, GPT rules) | Want tougher feedback |
-| `nightmare` | + GPT reads repo directly via `codex exec` (Claude can't filter what it sees) + adversarial verification | Preparing for top venue, want maximum stress test |
-
-```bash
-/auto-review-loop "topic" — difficulty: nightmare    # GPT reads your code and verifies claims itself
-```
-
-**🛡️ Key safety features:**
-
-- 🔒 **MAX_ROUNDS = 4** — prevents infinite loops; stops early if score threshold is met
-- ⏱️ **> 4 GPU-hour experiments skipped** — won't launch massive jobs; flags them for manual follow-up
-- 🧠 **Prefer reframing over new experiments** — when both can address a weakness, chooses the cheaper path
-- 🪞 **No hiding weaknesses** — explicit rule: "Do NOT hide weaknesses to game a positive score"
-- 🔧 **Fix before re-review** — must actually implement fixes before resubmitting; no empty promises
-- 💾 **Compact recovery** — persists state (`REVIEW_STATE.json`) after each round. If the context window fills up and auto-compacts mid-loop, the workflow reads the state file and resumes from where it left off — no human intervention needed
-
-</details>
-
-> ⚙️ MAX_ROUNDS, score threshold, and GPU limits are configurable — see [Customization](#customization).
-
-📝 **Blog post:** [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz)
-
-### Workflow 3: Paper Writing Pipeline 📝
-
-> **"Turn my research narrative into a submission-ready PDF."** Requires a local LaTeX environment — see [Prerequisites](#prerequisites).
-
-1. 📝 **Narrate** — write `NARRATIVE_REPORT.md` (claims, experiments, results, figure descriptions); see [`templates/NARRATIVE_REPORT_TEMPLATE.md`](templates/NARRATIVE_REPORT_TEMPLATE.md)
-2. 🧭 **Plan** — `/paper-plan` builds the claims-evidence matrix + section plan
-3. 📊 **Figures** — `/paper-figure` generates data-driven plots and comparison tables from JSON/CSV
-4. ✍️ **Write** — `/paper-write` produces section-by-section LaTeX
-5. 🔧 **Compile** — `/paper-compile` builds the PDF, fixes errors, runs the page-limit check
-6. ✨ **Improve** — `/auto-paper-improvement-loop` runs 2 rounds of GPT-6-Astra content review + final format check
-
-To review a paper against local source files, run [`/citation-audit --local-sources <manifest.json>`](skills/citation-audit/SKILL.md#step-25-build-local-citation-evidence-packets-opt-in). The preflight pairs citation contexts with source identity findings and file hashes before the reviewer checks each claim.
-
-<details>
-<summary><b>Show W3 architecture diagram and exact writing flow</b> — NARRATIVE_REPORT → /paper-plan → /paper-figure → /paper-write → /paper-compile → improvement loop</summary>
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   Paper Writing Pipeline                      │
-│                                                               │
-│   /paper-plan      /paper-figure     /paper-write             │
-│   (outline)        (plots & tables)  (LaTeX draft)            │
-│        │                │                 │                   │
-│        ▼                ▼                 ▼                   │
-│   ┌──────────┐    ┌──────────┐     ┌──────────┐              │
-│   │ Claims-  │───▶│ Generate │────▶│ Section  │──┐           │
-│   │ Evidence │    │ figures, │     │ by       │  │           │
-│   │ Matrix + │    │ tables,  │     │ section  │  │           │
-│   │ Section  │    │ LaTeX    │     │ LaTeX    │  │           │
-│   │ Plan     │    │ includes │     │ draft    │  │           │
-│   └──────────┘    └──────────┘     └──────────┘  │           │
-│        │                                          │           │
-│        │         /paper-compile                   │           │
-│        │         (build PDF)                      │           │
-│        │              │                           │           │
-│        ▼              ▼                           ▼           │
-│   ┌──────────────────────────────────────────────────┐       │
-│   │ NARRATIVE_REPORT.md ──► PAPER_PLAN.md ──► paper/ │       │
-│   │    (input)             (outline)      (LaTeX+PDF)│       │
-│   └──────────────────────────────────────────────────┘       │
-│                                                               │
-│   Typical flow:                                               │
-│   1. Write NARRATIVE_REPORT.md (from Workflow 2 results)      │
-│   2. /paper-plan (claims-evidence matrix + section plan)      │
-│   3. /paper-figure (comparison tables, training curves, etc.) │
-│   4. /paper-write (section-by-section LaTeX generation)       │
-│   5. /paper-compile (build PDF, fix errors, page check)       │
-│   6. /auto-paper-improvement-loop (review ×2 + format check)  │
-└─────────────────────────────────────────────────────────────┘
-```
-
-</details>
-
-**Skills involved:** `paper-plan` + `paper-figure` + `paper-write` + `paper-compile` + `auto-paper-improvement-loop` + (post-acceptance) `paper-poster-html` + `paper-slides`
-
-> **One-command shortcut:** `/paper-writing "NARRATIVE_REPORT.md"` runs this entire workflow automatically.
-
-**Input:** A `NARRATIVE_REPORT.md` describing the research: claims, experiments, results, figures. The more detailed the narrative (especially figure descriptions and quantitative results), the better the output.
-
-**Output:** A `paper/` directory with LaTeX source, clean `.bib` (only cited entries), and compiled PDF. The PDF is labelled `submission-ready` **only when** run at `— effort: max | beast` (or explicit `— assurance: submission`) **and** `tools/verify_paper_audits.sh` reports green on the three mandatory audits (`proof-checker`, `paper-claim-audit`, `citation-audit`); see [Assurance Gate](#assurance-gate-effort-max--beast) below. At the default `balanced` level, the output is a reviewed draft.
-
-<details>
-<summary><b>Show W3 feature details</b> — Claims-Evidence Matrix, figure modes, clean bib, Gemini API setup, ICLR end-to-end test</summary>
-
-**Key features:**
-- 📐 **Claims-Evidence Matrix** — every claim maps to evidence, every experiment supports a claim
-- 📊 **Auto figure generation** — line plots, bar charts, comparison tables from JSON data
-- 🧹 **Clean bib** — automated filtering removes uncited entries (948→215 lines in testing). Real BibTeX from [DBLP](https://dblp.org)/[CrossRef](https://www.crossref.org) instead of LLM-generated entries
-- 📄 **Flexible sections** — 5-8 sections depending on paper type (theory papers often need 7)
-- 🔍 **GPT-6-Astra review** — each step optionally reviewed by external LLM
-- ✂️ **De-AI polish** — removes AI writing patterns (delve, pivotal, landscape...)
-- 🎯 **Page verification** — `pdftotext`-based precise check that main body fits page limit
-
-> ⚠️ **Figure generation scope:** `/paper-figure` auto-generates **data-driven plots** (training curves, bar charts, heatmaps) and **comparison tables** from JSON/CSV. For **architecture diagrams and method figures**: `illustration: gemini` (default) uses Claude→Gemini→Nano Banana Pro for publication-quality diagrams; `illustration: mermaid` generates Mermaid diagrams for free; `illustration: false` skips AI figures entirely.
->
-> **Gemini API setup** (for `illustration: gemini`): Get your API key at [Google AI Studio](https://aistudio.google.com/apikey), then set it as an environment variable: `export GEMINI_API_KEY="your-key"`. Or add to your shell profile (`~/.zshrc` / `~/.bashrc`). No other dependencies needed.
-
-**Tested end-to-end:** Generated a 9-page ICLR 2026 theory paper (7 sections, 29 citations, 4 figures, 2 comparison tables) from a single NARRATIVE_REPORT.md — zero compilation errors, zero undefined references.
-
-</details>
-
-#### Auto Paper Improvement Loop ✨
-
-After Workflow 3 generates the paper, `/auto-paper-improvement-loop` runs 2 rounds of GPT-6-Astra xhigh content review → fix → recompile, plus a final format compliance check, autonomously polishing the paper from rough draft to a reviewer-scored draft. Whether the result is tagged `submission-ready` is decided separately by the Phase 6 assurance gate (see [Assurance Gate](#assurance-gate-effort-max--beast)).
-
-<details>
-<summary><b>Show auto-paper-improvement benchmark</b> — Score Progression on a real ICLR 2026 theory paper (4/10 → 8.5/10), plus Round 1/2/3 fix details</summary>
-
-**Score Progression (Real Test — ICLR 2026 theory paper):**
-
-| Round | Score | Key Changes |
-|-------|-------|-------------|
-| Round 0 | 4/10 (content) | Baseline |
-| Round 1 | 6/10 (content) | Fixed assumptions, softened claims, renamed notation |
-| Round 2 | 7/10 (content) | Added synthetic validation, stronger limitations |
-| Round 3 | 5→8.5/10 (format) | Removed hero fig, appendix, compressed conclusion, float spacing |
-
-**Final: 8 pages main body (ICLR limit: 9), 0 overfull hbox, ICLR-compliant.** +4.5 points across 3 rounds.
-
-<details>
-<summary>Round 1 fixes (6 items)</summary>
-
-1. **CRITICAL — Assumption-model mismatch**: A boundedness assumption contradicted the model's distributional family. Replaced with a tail-compatible assumption and added formal truncation bridge.
-2. **CRITICAL — Theory-practice gap**: Theory assumes idealized encoders, experiments use learned nonlinear encoders. Softened "validate" → "demonstrate practical relevance" and added explicit disclaimer.
-3. **MAJOR — Missing quantitative metrics**: Added parameter count table (latent vs total) with honest accounting of system cost.
-4. **MAJOR — Theorem not self-contained**: Added "Interpretation" paragraph listing all dependencies explicitly.
-5. **MAJOR — Overclaim in novelty statement**: Scoped a broad "first convergence guarantee" to precise conditions under which it holds.
-6. **MAJOR — Notation confusion**: Renamed a symbol that clashed with another key variable. Added Notation paragraph.
-
-</details>
-
-<details>
-<summary>Round 2 fixes (4 items)</summary>
-
-1. **MAJOR — Missing theory-aligned experiments**: Added a synthetic validation subsection directly testing the two main theoretical predictions under controlled conditions.
-2. **MAJOR — Overclaim softening**: Replaced strong equivalence claims with appropriately hedged language across all files.
-3. **MAJOR — Informal theoretical argument**: Formalized an informal justification into a proper proposition with explicit error bounds.
-4. **MINOR — Weak limitations**: Expanded to explicitly list all assumptions and acknowledge missing standard evaluations.
-
-</details>
-
-<details>
-<summary>Round 3 format fixes (8 items)</summary>
-
-1. Removed hero figure block (saved ~0.7 pages)
-2. Compressed conclusion from 15→9 lines
-3. Moved synthetic validation to Appendix A
-4. Moved comparison tables to Appendix B
-5. Fixed overfull hbox (85pt) with `\resizebox`
-6. Added compact float spacing (`\captionsetup`, `\textfloatsep`)
-7. Inlined centered question block in introduction
-8. Tightened `itemize` environments
-
-</details>
-
-</details>
-
-### Workflow 4: Rebuttal 📝 (reply to reviewers safely)
-
-> **"Reviews are in. Help me draft a safe, grounded rebuttal."**
-
-Got reviews back? `/rebuttal` parses them, builds a strategy, and drafts a venue-compliant response:
-
-1. 📋 **Parse** — normalize reviews, validate venue rules (character limit, text-only, etc.)
-2. 🔍 **Atomize** — split each review into issue cards (type, severity, reviewer stance)
-3. 🗺️ **Strategize** — global themes, per-reviewer priorities, character budget, blocked claims
-4. 🧪 **Evidence sprint** — if `auto experiment: true`, auto-run supplementary experiments via `/experiment-bridge`
-5. ✍️ **Draft** — global opener + numbered per-reviewer responses + closing for meta-reviewer
-6. 🛡️ **Safety check** — 6 lints: coverage, provenance, commitment, tone, consistency, limit
-7. 🔬 **GPT-6-Astra stress test** — internal skeptical review of the draft
-8. 📄 **Finalize** — two outputs: `PASTE_READY.txt` (exact character count) + `REBUTTAL_DRAFT_rich.md` (extended version for manual editing)
-9. 🔄 **Follow-up rounds** — delta replies for reviewer discussions, technically escalating
-
-<details>
-<summary><b>Show W4 rebuttal flow diagram</b> — parse reviews → strategy → optional evidence sprint → draft → GPT-6-Astra stress test → finalize 2 versions → follow-up rounds</summary>
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                   Workflow 4: Rebuttal                            │
-│                                                                  │
-│   Reviews arrive                                                 │
-│         │                                                        │
-│         ▼                                                        │
-│   ┌──────────┐     ┌──────────┐     ┌──────────┐               │
-│   │ Parse &  │────▶│ Strategy │────▶│ Evidence  │               │
-│   │ atomize  │     │ plan     │     │ sprint    │               │
-│   │ reviews  │     │          │     │ (optional)│               │
-│   └──────────┘     └──────────┘     └──────────┘               │
-│                                          │                       │
-│                                          ▼                       │
-│   ┌──────────┐     ┌──────────┐     ┌──────────┐               │
-│   │ Finalize │◀────│ GPT-6-Astra  │◀────│ Draft    │               │
-│   │ 2 versions│    │ stress   │     │ rebuttal │               │
-│   │          │     │ test     │     │          │               │
-│   └──────────┘     └──────────┘     └──────────┘               │
-│         │                                                        │
-│         ▼                                                        │
-│   PASTE_READY.txt (strict) + RICH.md (extended)                  │
-│         │                                                        │
-│         ▼                                                        │
-│   Follow-up rounds (delta replies, per-reviewer threads)         │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-</details>
-
-**Skills involved:** `rebuttal`
-
-> 💡 **Quick mode:** `/rebuttal — quick mode: true` stops after parsing + strategy (Phase 0-3). See what reviewers want before committing to a full draft.
-
-> ⚙️ `VENUE`, `AUTO_EXPERIMENT`, `QUICK_MODE`, `MAX_STRESS_TEST_ROUNDS` are configurable — see [Customization](#customization).
-
-**Three safety gates — rebuttal will NOT finalize if any fails:**
-- 🔒 **Provenance** — every claim maps to paper/review/user-confirmed result. No fabrication.
-- 🔒 **Commitment** — every promise is user-approved. No overpromising.
-- 🔒 **Coverage** — every reviewer concern is tracked. Nothing disappears.
-
-### Workflow 5: Resubmit Pipeline 🔁 (port a paper to a new venue, text-only)
-
-Port a polished paper from venue A → B under **hard, non-overridable guardrails** — no new experiments · no bib edits · no framework changes · never overwrites prior submissions — via physical isolation, a 5-layer anonymity check, soft-only audits, whitelist microedits, and a `/kill-argument` adversarial gate. **Full flow + constraints → [docs/RESUBMIT_AND_TALK.md](docs/RESUBMIT_AND_TALK.md)**
-
-### Workflow 6: Conference Talk Pipeline 🎤 (paper → slides → polish → audits)
-
-`/paper-talk` turns an accepted paper into a talk: outline → `/paper-slides` (Beamer + PPTX + speaker notes + Q&A) → `/slides-polish` (per-page Codex visual pass) → optional conference-ready audit gate. Sister to `/paper-writing` / `/paper-poster-html`. **Full flow → [docs/RESUBMIT_AND_TALK.md](docs/RESUBMIT_AND_TALK.md)**
-
-### Workflow 7: Proof Orchestrator 🧭 (standalone theory track — attack a theorem across days, not turns)
-
-> **"This proof will take a week and three tools. Keep every attempt, audit, and escalation on the record."**
-
-Hard theorems are campaigns, not chat turns. `/proof-orchestrator` runs proof work as a stateful, local-first pipeline — each run gets its own directory, completed runs become append-only evidence, and every new run records which prior claims were proved, conjectural, or rejected:
-
-1. 🎯 **Freeze the target** — exact theorem, assumptions, quantifiers, allowed sources; new run or continuation
-2. 🧱 **Maintain local evidence** — run directory with `task.md` / `materials.md` / stable source snapshots
-3. 🧠 **Attempt locally** — full proof, disproof, counterexample, or diagnosis; a stall isolates the smallest hard obligation
-4. 🔍 **Audit correctness** — every lemma, bound, and quantifier checked against assumptions; claims labeled proved / imported / conjectural / repaired / unsupported
-5. ✒️ **Edit for exposition** — two gates: the 7-line notation scorecard (100% core-object retention, zero undefined symbols, zero collisions) and the top-down derivation-structure gate (acyclic dependency graph, no subgoal silently assuming the target — a bug-catcher in disguise: a proof that resists a clean target-first rewrite is usually hiding a gap, and circular reasoning surfaces the moment you try)
-6. 📦 **GPT Pro handoff** — a stalled proof becomes a package: `browser-prompt.md` (copy-paste ready), `source-manifest.md` (source roles), `handoff.md` (upload order + return instructions)
-7. 🧾 **Re-audit the returned proof** — format repair only, then the full correctness audit and exposition edit produce `final.md`
-
-<details>
-<summary><b>Show W7 flow diagram</b> — freeze target → local attempt → audit → notation/structure gates → GPT Pro handoff (when stalled) → re-audit → final.md, plus the optional DeepSeek branch</summary>
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│              Workflow 7: Proof Orchestrator                     │
-│                                                                 │
-│   Theorem arrives (new run, or continuation of a prior run)     │
-│         │                                                       │
-│         ▼                                                       │
-│   ┌──────────┐     ┌──────────┐     ┌──────────┐               │
-│   │ Freeze   │────▶│ Local    │────▶│ Correct- │               │
-│   │ target + │     │ proof    │     │ ness     │               │
-│   │ evidence │     │ attempt  │     │ audit    │               │
-│   └──────────┘     └──────────┘     └──────────┘               │
-│                         │                │                      │
-│                  LOCAL_BLOCKED     ┌──────────┐                │
-│                         │          │ Notation │                │
-│                         │          │ + struct │──▶ final.md    │
-│                         │          │ gates    │                │
-│                         │          └──────────┘                │
-│                         ▼                                       │
-│   ┌───────────────────────────────────────────┐                │
-│   │ GPT Pro handoff package                   │                │
-│   │ browser-prompt.md · source-manifest.md ·  │                │
-│   │ handoff.md — you drive the browser        │                │
-│   └───────────────────────────────────────────┘                │
-│                         │                                       │
-│                         ▼                                       │
-│   gpt-pro-output.md → format repair → re-audit → gates → final │
-│                                                                 │
-│   Optional on request: DeepSeek adversarial audit via llm-chat  │
-│   → validated locally → run-local provisional evidence          │
-│                                                                 │
-│   State: prompts/<run-id>/ — completed runs are append-only;    │
-│   a new run reuses only audited claims                          │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-</details>
-
-**Skills involved:** `proof-orchestrator` (+ `llm-chat` MCP for the optional DeepSeek branch)
-
-> ⚖️ **Optional DeepSeek second opinion:** request it at the audit stage for a verified cross-family adversarial pass — findings are validated locally and recorded as run-local provisional evidence. An installed `call-gpt-pro` skill can likewise automate the GPT Pro dispatch when you ask for it on a run.
-
-> 🧭 **Standalone by design.** Workflow 7 is theory work's own track — no Workflow 1–6 stage calls it, and `/proof-checker` keeps the submission gate in Workflow 3. Reach for it when a theorem outgrows single-shot `/proof-writer` drafting: multi-day campaigns, cross-run continuation, or when the strongest available prover lives in a browser tab.
-
-> 💡 **Continuation:** point it at a prior run (`next.md` / `redo.md`) — it reads `final.md` / `audit.md`, reuses only audited claims, and opens a fresh run directory with full provenance.
+### Workflow Navigation
+
+| Stage / Use case | Entry command | Core mechanism & key output | Deep guide |
+|---|---|---|---|
+| **Full pipeline** | `/research-pipeline "topic"` | W1 → W1.5 → Direction Check → W2 (`AUTO_WRITE=false` stops at `NARRATIVE_REPORT.md`; base-repo-first) | [Full Pipeline](docs/WORKFLOWS.md#full-pipeline) |
+| **W1 Idea discovery** | `/idea-discovery "topic"` | Survey → Novelty/Necessity/Insight → parallel pilots (diagnostic negatives) → `FINAL_PROPOSAL.md` + `EXPERIMENT_PLAN.md` | [W1](docs/WORKFLOWS.md#workflow-1) |
+| **Method & plan only** | `/research-refine-pipeline` | Problem anchor + minimal subtraction refinement → claim-driven VoI plan | [W1](docs/WORKFLOWS.md#workflow-1) |
+| **W1.5 Experiment bridge** | `/experiment-bridge` | Base-repo-first code → cross-model review → M0 Sanity → M1 Smoke (explicit `GO`) → M2 GPUs | [W1.5](docs/WORKFLOWS.md#workflow-1-5) |
+| **W2 Auto review loop** | `/auto-review-loop "topic"` | Stops positively only when `score ≥ 6` AND `ready/almost` (`medium`/`hard`/`nightmare`; trace-indexed memory) | [W2](docs/WORKFLOWS.md#workflow-2) |
+| **W3 Paper writing** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-evidence matrix → Okabe-Ito/Type-42 plots + `figurespec`/`html` vectors → Launch Mindset PDF + 2 polish rounds | [W3](docs/WORKFLOWS.md#workflow-3) |
+| **W4 Rebuttal** | `/rebuttal "paper/ + reviews"` | 3 safety gates + stress test (up to 5 rounds) → `PASTE_READY.txt` (unified or per-reviewer) | [W4](docs/WORKFLOWS.md#workflow-4) |
+| **W5 Resubmit** | `/resubmit-pipeline` | Text-only venue port: no new experiments, frozen bib, physical isolation, 5-layer anonymity, `/kill-argument` | [W5 Guide](docs/RESUBMIT_AND_TALK.md) |
+| **W6 Conference talk** | `/paper-talk "paper/"` | Outline → Beamer/PPTX + notes → `/slides-polish` → optional `assurance: conference-ready` | [W6 Guide](docs/RESUBMIT_AND_TALK.md) |
+| **W7 Proof campaign** | `/proof-orchestrator` | Multi-day stateful proof runs · notation/structure gates · GPT Pro handoff · optional `/lean-formalize` | [W7](docs/WORKFLOWS.md#workflow-7) |
+| **Feature / Patent** | `/research-implement-feature` · `/patent-pipeline` | Assumption-ledger incremental build · CN/US/EP patent drafting pipeline | [Catalog](docs/SKILLS_CATALOG.md) |
+
+> Field notes: [Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR 4→8.5/10 polish benchmark → [W3 Improvement Loop](docs/WORKFLOWS.md#auto-paper-improvement-loop).
 
 <a id="-research-wiki--persistent-research-memory"></a>
 
 ### 📚 Research Wiki — Persistent Research Memory
 
-> **"Stop re-deriving. Start compounding."** — inspired by [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
-
-Without the wiki, ARIS is stateless — every `/idea-discovery` starts from scratch. With the wiki, ARIS accumulates knowledge across the entire research lifecycle: papers read, ideas tested, experiments run, claims verified or invalidated.
-
-**The key insight:** failed ideas are the most valuable memory. A researcher who knows what doesn't work generates better ideas than one starting from zero.
-
-**Setup:**
-```
-> /research-wiki init     # one-time, creates research-wiki/ in your project
-```
-
-**That's it.** Once initialized, the wiki works automatically.
-
-<details>
-<summary><b>Show the automatic wiki hooks</b> — what fires at /research-lit, /idea-creator, /result-to-claim, plus the re-ideation nudge</summary>
-
-| When | What happens | Wiki action |
-|------|-------------|-------------|
-| `/research-lit` finds papers | Papers auto-ingested | `papers/<slug>.md` created, edges added, query_pack rebuilt |
-| `/idea-creator` runs | Reads wiki first | Failed ideas = banlist, gaps = search seeds, papers = known prior work |
-| `/idea-creator` finishes | ALL ideas written back | Both recommended AND eliminated ideas → `ideas/<id>.md` |
-| `/result-to-claim` judges | Results written back | Experiment page created, claim status updated (supported/invalidated) |
-| 3+ ideas fail | Re-ideation suggested | "💡 Consider re-running /idea-creator — the wiki now knows what doesn't work" |
-
-</details>
-
-<details>
-<summary><b>Show Research Wiki data model</b> — Paper / Idea / Experiment / Claim entities and the typed graph edges that connect them</summary>
-
-**Four entity types:**
-
-| Entity | What it stores | Example |
-|--------|---------------|---------|
-| 📄 **Paper** | Structured summary: thesis, method, limitations, reusable ingredients | `paper:chen2025_factorized_gap` |
-| 💡 **Idea** | Hypothesis, status (proposed/failed/succeeded), failure notes, lessons | `idea:001` |
-| 🧪 **Experiment** | Metrics, verdict, hardware, duration | `exp:001` |
-| 📋 **Claim** | Testable statement + evidence status (reported/supported/invalidated) | `claim:C1` |
-
-**Typed relationships** (stored in `graph/edges.jsonl`):
-```
-paper --extends--> paper              idea --inspired_by--> paper
-paper --contradicts--> paper          idea --tested_by--> experiment
-paper --addresses_gap--> gap          experiment --supports--> claim
-paper --supersedes--> paper           experiment --invalidates--> claim
-```
-
-</details>
-
-<details>
-<summary><b>Show Research Wiki spiral-learning example and manual subcommands</b> — failed ideas → better ideas across 3 rounds; ingest / query / update / lint / stats</summary>
-
-**Spiral learning in action:**
-```
-Round 1: read 15 papers → wiki remembers → idea A → experiment → FAIL
-         wiki records: "A fails because OOM at batch>32, loss diverges"
-
-Round 2: /idea-creator reads wiki → sees A failed → generates idea D (avoids A's trap)
-         → experiment → PARTIAL SUCCESS
-         wiki records: "D works on small models, fails on large"
-
-Round 3: /idea-creator reads wiki → knows A failed + D partial → generates idea F
-         (combines D's success with new approach) → experiment → SUCCESS 🎉
-```
-
-**Subcommands:**
-```
-/research-wiki init                              # initialize wiki
-/research-wiki ingest "paper title" — arxiv: xxx  # manually add a paper
-/research-wiki query "topic"                      # rebuild query_pack.md
-/research-wiki update idea:001 — outcome: negative # update entity
-/research-wiki lint                               # health check (orphans, contradictions, stale claims)
-/research-wiki stats                              # overview (paper/idea/experiment/claim counts)
-```
-
-</details>
-
-> 🔒 **Safe by design:** All workflow hooks are guarded by `if research-wiki/ exists`. No wiki = no impact. Zero dependencies (pure Python stdlib). You choose when to enable it.
-
----
+Initialize once with `/research-wiki init` (pure Python stdlib; zero impact when absent). Records **Papers / Ideas / Experiments / Claims** plus 6-field **`## Conditional Evidence`** (distinguishing `negative` vs `mixed` outcomes with retry conditions — never a blind banlist) and **Personal Research Taste** (explicit vs candidate preferences; facts & proof standards remain independent). Auto-hooks, typed edges, spiral-learning example & subcommands → **[docs/WORKFLOWS.md#research-wiki](docs/WORKFLOWS.md#research-wiki)**.
 
 <a id="workflow-m-meta-optimize--aris-optimizes-itself"></a>
 
-### Workflow M: Meta-Optimize 🧬 (ARIS optimizes itself)
+### Workflow M: Meta-Optimize → Meta-Apply
 
-> **"Analyze my usage patterns and improve your own skills."**
+Separate read-only analysis from privileged skill edits: `/meta-optimize` scans `.aris/meta/events.jsonl` and stages minimal candidate patches, and **only explicit human-invoked `/meta-apply <id>`** re-reviews the staged diff and lands it. Hook setup, diagram & optimization scope → **[docs/WORKFLOWS.md#workflow-m](docs/WORKFLOWS.md#workflow-m)**.
 
-Unlike Workflows 1–4 which optimize *research artifacts* (papers, code, experiments), Workflow M optimizes the *harness itself* — the SKILL.md instructions, default parameters, and convergence rules that govern how ARIS operates. Inspired by [Meta-Harness](https://arxiv.org/abs/2603.28052) (Lee et al., 2026).
-
-<details>
-<summary><b>Show Workflow M one-time setup and usage commands</b> — Claude Code hook install, /meta-optimize variants (project / per-skill / --global / apply)</summary>
-
-**Setup (one-time, in normal terminal):**
-```bash
-mkdir -p .claude .aris/meta tools/meta_opt
-cp Auto-claude-code-research-in-sleep/templates/claude-hooks/meta_logging.json .claude/settings.json
-cp Auto-claude-code-research-in-sleep/tools/meta_opt/*.sh tools/meta_opt/
-chmod +x tools/meta_opt/*.sh
-claude   # hooks active immediately
-```
-
-**Usage (after 5+ workflow runs):**
-```
-> /meta-optimize                        # analyze current project
-> /meta-optimize "auto-review-loop"     # focus on one skill
-> /meta-optimize --global               # analyze trends across ALL projects
-> /meta-optimize apply 1                # apply recommended change #1
-```
-
-</details>
-
-**How it works:**
-
-1. 📊 **Passive logging** — Claude Code hooks silently record every skill invocation, tool call, failure, parameter override, and user prompt. Events are written to **both** project-level (`.aris/meta/events.jsonl`) and global (`~/.aris/meta/events.jsonl`, with a `"project"` tag) logs. Zero user effort.
-2. 🔍 **Pattern analysis** — `/meta-optimize` reads the log and identifies:
-   - Parameters users override most often (bad defaults)
-   - Tools that fail repeatedly in specific skills (missing error handling)
-   - Review score plateaus (convergence rules too loose/tight)
-   - Manual corrections users make (skill gaps)
-3. 🩹 **Patch proposal** — generates minimal diffs to target SKILL.md files with data-backed justifications
-4. 🔬 **Reviewer gate** — GPT-6-Astra xhigh reviews each patch: does the evidence support it? could it hurt other users?
-5. ✅ **User approval** — only applied with explicit user consent. All changes are logged and reversible.
-
-<details>
-<summary><b>Show Workflow M diagram and "what gets optimized" component table</b> — event logs → SKILL.md patches → GPT-6-Astra review → user approval; prompts / defaults / convergence / error handling</summary>
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                  Workflow M: Meta-Optimize                        │
-│                                                                  │
-│   Normal ARIS usage (W1-W4)                                      │
-│         │ (hooks log events passively)                           │
-│         ▼                                                        │
-│   .aris/meta/events.jsonl                                        │
-│         │                                                        │
-│         ▼                                                        │
-│   ┌──────────┐     ┌──────────┐     ┌──────────┐               │
-│   │ Analyze  │────▶│ Propose  │────▶│ GPT-6-Astra  │               │
-│   │ patterns │     │ SKILL.md │     │ reviews  │               │
-│   │          │     │ patches  │     │ patch    │               │
-│   └──────────┘     └──────────┘     └──────────┘               │
-│                                          │                       │
-│                                          ▼                       │
-│                                    User approves?                 │
-│                                     Yes → Apply                  │
-│                                     No  → Skip                   │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-**What gets optimized (harness components):**
-| Component | Example |
-|-----------|---------|
-| Skill prompts | Reviewer instructions, quality gates, step descriptions |
-| Default parameters | `difficulty`, `MAX_ROUNDS`, `threshold` |
-| Convergence rules | When to stop the review loop, retry counts |
-| Error handling | Auto-debug patterns, failure recovery steps |
-
-</details>
-
-**What does NOT get optimized:** research artifacts (papers, code, experiments) — that's what W1–W4 do.
-
-**Skills involved:** `meta-optimize`
-
-> 💡 This is a **maintenance workflow**, not part of the W1→W1.5→W2→W3→W4 research pipeline. Run it periodically, like `git gc` for your research harness.
-
----
+<a id="-effort-levels"></a>
 
 ### ⚡ Effort Levels
 
-Every skill takes `— effort: lite | balanced | max | beast` — scaling breadth/depth (papers · ideas · pilots · rounds · seeds · audit depth) from ~0.4× to ~5–8×; **`balanced` is the default** (zero change for existing users). What **never** changes at any level: Codex reasoning stays at its tier floor (regular `xhigh`; deep audits `ultra`), DBLP/CrossRef citations on, reviewer independence on, experiment integrity on. **📖 Full spec + per-skill counts → [`effort-contract.md`](skills/shared-references/effort-contract.md)**
+Every skill accepts `— effort: lite | balanced | max | beast` (~0.4× to ~5–8× breadth/depth; default `balanced`). Reviewer tier floors (regular `xhigh`, deep audits `ultra`), DBLP/CrossRef checks, reviewer independence, and integrity never drop. **Spec → [`effort-contract.md`](skills/shared-references/effort-contract.md)**
+
+<a id="assurance-gate-effort-max--beast"></a>
 
 ### Assurance Gate (effort: max | beast)
 
-A second axis, orthogonal to effort: **assurance** decides whether mandatory audits are load-bearing. `lite`/`balanced` ⇒ `draft` (audits non-blocking — current behavior, zero change); `max`/`beast` ⇒ `submission` (paper-writing Phase 6 force-runs `/proof-checker` + `/paper-claim-audit` + `/citation-audit` in fresh threads and refuses the Final Report if `tools/verify_paper_audits.sh` exits non-zero). Escape hatch: `— effort: beast, assurance: draft`. **📖 Full spec → [`assurance-contract.md`](skills/shared-references/assurance-contract.md)**
+Orthogonal to effort: `lite`/`balanced` ⇒ `draft` (reviewed draft); `max`/`beast` ⇒ `submission` (**four** mandatory fresh-thread audits: `/proof-checker`, `/paper-claim-audit`, `/citation-audit`, `/kill-argument`, with justified `NOT_APPLICABLE` allowed). `tools/verify_paper_audits.sh` exit `0` can still be `provisional` — `Submission-ready: yes` requires `submission`, `overall_assurance=accepted`, and all applicable gates passing (`integrity-forensics` default-on in Claude submission mode, opt-in in Codex). **Spec → [`assurance-contract.md`](skills/shared-references/assurance-contract.md)**
 
 <a id="-optional-gpt-54-pro-via-oracle"></a>
 
-### 🧿 Optional: GPT-5.5 Pro via Oracle
+### 🧿 Optional: Oracle Pro (`— reviewer: oracle-pro`)
 
-Add `— reviewer: oracle-pro` to any reviewer-aware skill (`/proof-checker`, `/research-review`, `/experiment-audit`, `/rebuttal`, …) to route review through **GPT-5.5 Pro** — strongest reasoning for deep proof / code / experiment-design critique. Default stays Codex xhigh; Oracle not installed ⇒ graceful fallback + warning (zero impact). **📖 Setup + per-skill examples → [`reviewer-routing.md`](skills/shared-references/reviewer-routing.md)**
-
----
+Route reviewer-aware skills (`/proof-checker`, `/research-review`, `/experiment-audit`, `/rebuttal`, …) through **GPT-5.5 Pro** via [Oracle](https://github.com/steipete/oracle). Default stays Codex `xhigh`; falls back gracefully with a warning if Oracle is not installed. **Setup → [`reviewer-routing.md`](skills/shared-references/reviewer-routing.md)**
 
 <a id="setup"></a>
 <a id="-setup"></a>
