@@ -145,10 +145,10 @@ If `RESEARCH_BRIEF.md` exists in the project root, it will be automatically load
 Invoke the idea discovery pipeline (use a distinct child run ID such as `<slug>-<date>-w1` when `RESUMABLE=true` so it never collides with this parent run's phases):
 
 ```
-/idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED
+/idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED, base repo: $BASE_REPO
 ```
 
-This internally runs: `/research-lit` → `/idea-creator` → `/novelty-check` → `/research-review`
+This internally runs: `/research-lit` → `/idea-creator` → `/novelty-check` → `/research-review` (when `BASE_REPO` is set, read the real task-relevant execution chain of official/reproducible baseline code before proposing changes; never rank repos by GitHub stars alone).
 
 **Output:** `idea-stage/IDEA_REPORT.md` with ranked, validated, pilot-tested ideas.
 
@@ -166,7 +166,7 @@ immediately in the same turn. Do not phrase the update as a question:
 
 1. [Idea 1 title] — Pilot: POSITIVE (+X%), Novelty: CONFIRMED
 2. [Idea 2 title] — Pilot: WEAK POSITIVE (+Y%), Novelty: CONFIRMED
-3. [Idea 3 title] — Pilot: NEGATIVE, eliminated
+3. [Idea 3 title] — Pilot: NEGATIVE / UNCERTAIN — retained with diagnostic note (not auto-eliminated if informative or underpowered)
 
 AUTO_PROCEED: selected Idea 1 — [title]. Continuing to Stage 2.
 ```
@@ -223,6 +223,7 @@ Sanity checks alone stay in Stage 2.
 First check the recovery record below. For a new decision, invoke
 [result-to-claim](../result-to-claim/SKILL.md) in **pipeline checkpoint**
 mode with those artifacts, the strongest credible comparator and its source.
+Before allocating the next batch of compute (even for a currently positive line), ask the **opportunity-cost question**: *between continuing the current idea A and testing alternative B, which run changes the important decision more?* (Keep scientific verdict separate from compute allocation; respect user method locks and `MAX_PIVOTS`.) If results show a systematic counter-directional anomaly, invoke `/analyze-results` Step 3.5 triage before concluding.
 Forward reviewer settings. Use the primary claim's judgment even if secondary
 metrics look good. On `REVIEW_UNAVAILABLE`, missing primary evidence or an
 unresolved integrity failure, record the blocker and stop before review or
@@ -247,6 +248,7 @@ writing. Missing evidence alone cannot falsify a hypothesis.
   **Stop** and report instead if the user fixed the method or requested a
   replication, the pivot limit is reached, or no authorized alternative fits
   the remaining time and compute.
+  When `research-wiki/` is active and the idea node exists, write back the abandoned or pivoted idea's conditional outcome via `research_wiki.py record-evidence` with its actual `--outcome` (prediction, tested conditions, observation, interpretation, retry-when, evidence) so future ideation learns conditions rather than blindly banning the idea. Keep `result-to-claim` pure read/judge.
 
 A post-hoc subgroup win is a lead. To pursue a diagnostic claim, state a
 new falsifiable prediction and a competing explanation. Require independent

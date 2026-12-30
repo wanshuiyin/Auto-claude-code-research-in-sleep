@@ -13,6 +13,7 @@
 - **Key papers I've read**: [3-5 papers]
 - **What I already tried**: [Prior experiments]
 - **What didn't work**: [Failed attempts and why]
+- **Base repo / official codebase** *(optional)*: [Local path or repo URL for the official/reproducible baseline implementation]
 
 ## Constraints
 - **Compute**: [e.g., 8x RTX 3090, 100 GPU-hours]
@@ -27,6 +28,11 @@
 
 ## Domain Knowledge
 [Intuitions, hypotheses, domain-specific insights]
+
+## Research Taste & Preferences *(optional)*
+- **Explicit preferences**: [Stated directly by the user — e.g., prefer simple mechanisms over stacked modules, value theoretical insight or informative negative results, willing to take higher risk for core open problems]
+- **Candidate / inferred preferences**: [Tentative patterns noticed during prior work — keep unconfirmed until the user endorses them]
+- **Taste-vs-truth firewall**: Preferences steer ranking, simplicity, and exploration risk only. They never soften evidence checks, baseline fairness, novelty facts, reviewer independence, or proof status.
 
 ## Non-Goals
 [What you do NOT want to work on]

@@ -175,6 +175,7 @@ Best next step:
 
 ## Key Rules
 
+- **Necessity check on method complexity**: Carry forward a minimal-core check (`Baseline + X` vs. `Full`) into the experiment plan so non-essential components are tested for subtraction early rather than defended post hoc.
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
 - Do not let the experiment plan override the Problem Anchor.

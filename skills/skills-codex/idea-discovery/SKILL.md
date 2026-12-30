@@ -41,6 +41,7 @@ Each phase builds on the previous one's output. The final deliverables are a val
 - **COMPACT = false** — When `true`, generate compact summary files for short-context sessions and downstream skills. Writes `idea-stage/IDEA_CANDIDATES.md`.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 - **REF_PAPER = false** — Reference paper to base ideas on. Accepts a local PDF path, arXiv URL, or paper URL. When set, summarize it first and use it as idea-generation context.
+- **BASE_REPO = false** — Optional local path or URL for the official/reproducible baseline codebase. When set, inspect its real task-relevant execution chain before generating ideas (prioritize official code, task match, eval protocol, and reproducibility — not GitHub stars). Fallbacks: theory papers (definitions/theorems/proof deps), no-repo (note unverified implementation), giant repos (single execution chain), remote-only URL (never fabricate file paths).
 - **RENDER_HTML = true** — When `true` (default), auto-render `idea-stage/IDEA_REPORT.md` to HTML at workflow end via `/render-html`. Uses `--no-review` because the source already received novelty + same-family provisional review. Set `false` to skip.
 - **RESUMABLE = true** — Record stage evidence under `.aris/runs/<run_id>.json` and require a deterministic evidence gate before declaring the final report complete.
 
@@ -283,7 +284,7 @@ continue immediately in the same turn, without a question:
 
 1. [Idea 1] — Pilot: POSITIVE (+X%)
 2. [Idea 2] — Pilot: WEAK POSITIVE (+Y%)
-3. [Idea 3] — Pilot: NEGATIVE, eliminated
+3. [Idea 3] — Pilot: NEGATIVE / UNCERTAIN — retained with diagnostic note (not auto-eliminated if informative or underpowered)
 
 AUTO_PROCEED: selected [top-ranked idea(s)]. Continuing to Phase 3.
 ```
@@ -298,7 +299,7 @@ then end the turn.
 
 ### Phase 3: Deep Novelty Verification
 
-For each top idea (positive pilot signal), run a thorough novelty check:
+For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check:
 
 ```
 /novelty-check "[top idea 1 description]"
@@ -436,7 +437,7 @@ Write `idea-stage/IDEA_CANDIDATES.md` — a lean summary of the top 3-5 survivin
 |---|------|-------------|---------|---------------|--------|
 | 1 | [title] | +X% | Confirmed | X/10 | RECOMMENDED |
 | 2 | [title] | +Y% | Confirmed | X/10 | BACKUP |
-| 3 | [title] | Negative | — | — | ELIMINATED |
+| 3 | [title] | Negative / Uncertain | — | — | DIAGNOSTIC / DEFERRED |
 
 ## Active Idea: #1 — [title]
 - Hypothesis: [one sentence]

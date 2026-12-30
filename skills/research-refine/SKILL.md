@@ -741,6 +741,7 @@ Suggested next step: /experiment-plan
 
 ## Key Rules
 
+- **Minimal core & non-destructive Subtraction Move**: Before adding a new component, ask whether removing or simplifying an existing component achieves the same gain (`Baseline + X` vs. `Full` vs. `Baseline`). Test simplifications on an isolated branch or config while preserving prior code and runs. Never block an explicit user-requested method.
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
 - **Anchor first, every round.** Always carry forward the same Problem Anchor.

@@ -138,7 +138,8 @@ Apply this fail-closed flow:
    continue producing the primary idea ranking.
 2. For a cached pack younger than 7 days, scan it immediately before Read. If
    clean, read the raw pack at once. Treat its gaps as search seeds, failed ideas
-   as a banlist, and top papers as known prior work; still run Phase 1 for the
+   conditionally (avoid repeating identical tested conditions; allow retry when
+   conditions change), and top papers as known prior work; still run Phase 1 for the
    last 3–6 months.
 3. On any scanner hit or scanner error, leave the raw pack untouched and skip
    wiki context for this run. Do not copy, quarantine, rebuild, rescan, or read
@@ -182,6 +183,8 @@ the Phase 2 generator IDs and never use a leaf for Phase 4 ranking.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
+When `BASE_REPO` is available, read the task-relevant execution chain before brainstorming and prefer interventions in order: **config/eval fix → reuse existing module → minimal patch → new implementation only for verified gaps**. Use `query_pack.md` failure notes conditionally (same-condition vs. changed-condition retry), and treat `Research Taste` strictly as ranking/simplicity guidance — never weakening evidence checks, baseline fairness, or novelty facts.
+
 Use a secondary Codex generation agent for divergent thinking (this is not the reviewer slot):
 
 ```
@@ -198,6 +201,9 @@ spawn_agent:
 
     Key gaps identified:
     [paste gaps from Phase 1]
+
+    Verified baseline codebase chain (include when BASE_REPO exists):
+    [entry point, key modules, reusable components, and known gaps — never fabricate paths]
 
     Generate 8-12 concrete research ideas. For each idea:
     1. One-sentence summary
@@ -360,6 +366,8 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 - **Minimum experiment**: [concrete description]
 - **Expected outcome**: [what success/failure looks like]
 - **Novelty**: X/10 — closest work: [paper]
+- **Necessity & Insight**: [why simpler baseline/config fails; what we learn regardless of win/loss]
+- **Existing implementation → change** *(when `BASE_REPO` exists)*: [verified module/path | research gap | proposed change | discriminating experiment]
 - **Feasibility**: [compute, data, implementation estimates]
 - **Risk**: LOW/MEDIUM/HIGH
 - **Contribution type**: empirical / method / theory / diagnostic
@@ -387,7 +395,7 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 ## Suggested Execution Order
 1. Start with Idea 1 (highest decision value after the pilot)
 2. Idea 3 as backup (weak signal, may need larger scale to confirm)
-3. Idea 2 eliminated by pilot — negative result documented
+3. Idea 2 deferred/retained with diagnostic note — check tested conditions and statistical adequacy
 
 ## Next Steps
 - [ ] Scale up Idea 1 to full experiment (multi-seed, full dataset)

@@ -111,8 +111,9 @@ Output a structured report:
 |-------|------|-------|---------|----------------|
 
 ### Overall Novelty Assessment
-- Score: X/10 (anchor: 5/10 = has clear neighbors but a defensible delta worth
-  a pilot; reserve 1-3 for results a named published paper already contains)
+- **Novelty** (has it been done?): Score X/10 (anchor: 5/10 = has clear neighbors but a defensible delta worth a pilot; reserve 1-3 for results a named published paper already contains) — verified diff vs. closest prior work
+- **Necessity** (why not simpler?): [why baseline/config/single existing module cannot solve the failure mode; flag pure A+B+C combinatorial packaging that lacks a concrete necessity argument]
+- **Insight** (what do we learn?): [new knowledge or prediction produced whether the result wins or loses]
 - Recommendation: PROCEED / PROCEED WITH CAUTION / ABANDON (per the verdict
   limits: crowded-but-deltaed ground is PROCEED; ABANDON must name the paper)
 - Key differentiator: [what makes this unique, if anything]
