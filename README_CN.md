@@ -156,68 +156,18 @@ cd ~/your-project && claude
 
 ## 4. ✨ 功能亮点
 
-ARIS 用 **85 个可组合 skill** 覆盖科研全生命周期——文献查新 → idea 发现 → GPU 实验 → 自动 review 循环 → 论文写作 → peer review——配合**跨模型对抗审**（Claude 执行 · GPT-6-Astra xhigh 审 · 可选 **GPT-5.5 Pro** via Oracle）、DBLP/CrossRef 反幻觉引用、持久化 **Research Wiki**、灵活模型后端、human-in-the-loop 检查点，以及可选的飞书 / Zotero / Obsidian / GPU 集成。
+ARIS 现有 **85+ 个 skill**，覆盖文献调研、选题构思、实验执行、跨模型审计、论文写作、演讲、专利与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
 
-🔥 *而且这套"广度 / 审 / 记忆"三角能适配任何 agent 的 **ultracode 式深度模式**：广度 pass 适配运行时暴露的能力（Claude Code 原生 ultracode / workflows + Opus 4.8、Codex `spawn_agent`，或纯顺序执行），并按层级干净降级（fan-out → agent spawn → 顺序）。三件事分得很清楚：**广度 · 跨模型对抗审 → 准确性 · research wiki → 记忆性**。无论循环由谁推进，最后都回到同一套跨模型对抗审 + research wiki：**能推进，不能定案**。*
-
-<details>
-<summary><b>完整功能清单</b></summary>
-
-- 📊 **85 个可组合 skill** — 自由混搭，或串联为完整流水线（`/idea-discovery`、`/auto-review-loop`、`/paper-writing`、`/research-pipeline`）。[完整目录 →](docs/SKILLS_CATALOG.md)
-- 🔍 **文献 & 查新** — 多源论文搜索（**[Zotero](docs/integrations/ZOTERO_CN.md)** + **[Obsidian](docs/integrations/OBSIDIAN_CN.md)** + **本地 PDF** + arXiv/Scholar）+ 跨模型查新验证
-- 💡 **Idea 发现** — 文献调研 → 头脑风暴 8-12 个 idea → 查新 → GPU pilot 实验 → 排名报告
-- 🔄 **自动 review 循环** — 4 轮自主审稿，一夜从 5/10 提升到 7.5/10，自动跑 20+ 组 GPU 实验
-- 📝 **论文写作** — 研究叙事 → 大纲 → 图表 → LaTeX → PDF → 自动审稿（4/10 → 8.5/10），一条命令。通过 [DBLP](https://dblp.org)/[CrossRef](https://www.crossref.org) 反幻觉引用
-- 🤖 **跨模型协作** — Claude Code 执行，GPT-6-Astra xhigh 审稿。对抗式而非自我博弈。可选：`— reviewer: oracle-pro` → **GPT-5.5 Pro** via [Oracle](https://github.com/steipete/oracle)
-- 📝 **Peer Review** — 以审稿人视角审阅他人论文，结构化打分 + meta-review
-- 🖥️ **审稿驱动实验** — GPT-6-Astra 说"跑个消融"，Claude 自动写脚本、rsync 到 GPU、`screen` 启动、收结果、写回论文。`CLAUDE.md` 里配服务器（[配置](#gpu-server-setup)），或用 `gpu: vast` 从 [Vast.ai](https://vast.ai) 按需租
-- 🔀 **灵活模型** — 默认 Claude × GPT-6-Astra，也支持 [GLM、MiniMax、Kimi、LongCat、DeepSeek 等](#alternative-model-combinations)——无需 Claude 或 OpenAI API
-- 🛑 **Human-in-the-loop** — 关键决策点可配置检查点。`AUTO_PROCEED=true` 全自动，`false` 逐步审批
-- 📱 **[飞书通知](docs/integrations/FEISHU_CN.md)** — 三种模式：**关闭（默认，推荐）**、仅推送（webhook → 手机）、双向交互（飞书里审批/回复）。未配置时零影响
-
-  <details>
-  <summary>预览：推送卡片（群聊）&amp; 交互对话（私聊）</summary>
-
-  **仅推送** — 群聊彩色卡片（实验完成、checkpoint、报错、流水线结束）：
-
-  <img src="assets/feishu_push.png" width="700" />
-
-  **双向交互** — 与 Claude Code 私聊（审批/拒绝、自定义指令）：
-
-  <img src="assets/feishu_interactive.jpg" width="700" />
-
-  </details>
-
-- 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — 持久化知识库，跨论文/idea/实验/claim 累积记忆。失败的 idea 成为防重复记忆——ARIS 每跑一次都更聪明。灵感来自 [Karpathy 的 LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
-- 🧩 **可扩展** — 欢迎贡献领域专用 skill！添加一个 `SKILL.md` 即可提 PR。参见[社区 skills](#awesome-community-skills)，如 [`dse-loop`](skills/dse-loop/SKILL.md)（体系结构/EDA）
-
-</details>
+- 📊 **85 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
+- 🤖 **跨模型对抗审** — 快速执行搭配独立审稿人（默认 Codex GPT-6-Astra `xhigh`；可选 `— reviewer: oracle-pro` → **GPT-5.5 Pro**），配合 DBLP/CrossRef 反幻觉引用核查。
+- 🧪 **方向判断与算力漏斗** — M0 基础检查 → M1 公平对照（明确 `GO` 才自主扩到 M2），鼓励 `Baseline + X` 减法创新，证据否定预测时触发补证 / 换向 / 停止。
+- 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — 可选零依赖长期记忆，区分 `negative` 与 `mixed` 条件证据及重试时机，并在研究简报中沉淀个人科研品味。
+- 🛑 **人在回路与灵活生态** — `AUTO_PROCEED` 控制选择检查点；**11 条替代模型路线**无需 Claude/OpenAI API；可选 [飞书 / Lark](docs/integrations/FEISHU_CN.md)、[Zotero](docs/integrations/ZOTERO_CN.md)、[Obsidian](docs/integrations/OBSIDIAN_CN.md) 与 [GPU / Vast.ai](docs/GPU_SETUP_CN.md) 未配置时零影响。
 
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-ARIS 现有 **85+ 个 skill**，覆盖文献调研、idea 生成、实验、审计、论文写作、演讲、专利、meta 工具等——完整目录（每个 skill 含 role / category / 依赖）在 **[`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md)**，独立成文以保持 README 可扫读。
-
-<details>
-<summary><b>常用入口</b> —— 场景 → 入口 skill</summary>
-
-| 场景 | 入口 skill |
-|---|---|
-| 端到端研究（idea → paper） | [`/research-pipeline`](skills/research-pipeline/SKILL.md) |
-| Idea 发现 + 方案精炼 | [`/idea-discovery`](skills/idea-discovery/SKILL.md) |
-| 按计划跑实验 | [`/experiment-bridge`](skills/experiment-bridge/SKILL.md) |
-| 自动 review → 修 → 再 review | [`/auto-review-loop`](skills/auto-review-loop/SKILL.md) |
-| 报告 → 打磨 PDF | [`/paper-writing`](skills/paper-writing/SKILL.md) |
-| 回应审稿意见 | [`/rebuttal`](skills/rebuttal/SKILL.md) |
-| 跨 venue 移植论文 | [`/resubmit-pipeline`](skills/resubmit-pipeline/SKILL.md) |
-| 论文 → 会议演讲 | [`/paper-talk`](skills/paper-talk/SKILL.md) |
-| 持久化研究记忆 | [`/research-wiki`](skills/research-wiki/SKILL.md) |
-| 专利撰写（CN / US / EP） | [`/patent-pipeline`](skills/patent-pipeline/SKILL.md) |
-| ARIS 自我优化 | [`/meta-optimize`](skills/meta-optimize/SKILL.md) |
-
-</details>
-
-→ **[按 category 浏览全部 85 个 skill →](docs/SKILLS_CATALOG.md)**
+→ **[按类别浏览全部 85 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
 
 ---
 
