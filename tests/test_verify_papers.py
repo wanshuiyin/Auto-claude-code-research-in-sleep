@@ -8,7 +8,10 @@ that really exist — as "unverified", i.e. a false fabrication signal.
 
 import importlib.util
 import sys
+import urllib.parse
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -208,3 +211,58 @@ def test_returned_entry_matches_versioned_and_legacy_ids(monkeypatch):
     result = mod._verify_arxiv_batch_with_retry(["1706.03762v5", "cs/0601001", "2501.12345"])
 
     assert result == {"1706.03762v5": "verified", "cs/0601001": "verified", "2501.12345": "verified"}
+
+
+def test_prefixed_and_linked_arxiv_ids_are_sent_bare(monkeypatch):
+    """Papers are cited as `arXiv:<id>` or by their arxiv.org link as often as
+    by the bare ID. Sent as-is, the API answers 200 with zero entries, so a
+    real paper was reported unverified and counted as a hallucination."""
+    mod = load_module()
+    urls = []
+
+    def fake_http_get(url, headers=None, timeout=30):
+        urls.append(url)
+        return 200, FOUND_FEED
+
+    monkeypatch.setattr(mod, "http_get", fake_http_get)
+    forms = [
+        "arXiv:1706.03762",
+        "arxiv: 1706.03762v5",
+        "ARXIV: 1706.03762",
+        "arXiv:1706.03762v5 [cs.CL]",
+        "https://arxiv.org/abs/1706.03762",
+        "https://www.arxiv.org/abs/1706.03762/",
+        "https://arxiv.org/abs/1706.03762?context=cs",
+        "http://arxiv.org/pdf/1706.03762v7.pdf",
+        "https://arxiv.org/html/1706.03762v5#S3",
+        "https://export.arxiv.org/abs/1706.03762",
+        "arxiv.org/abs/1706.03762v2",
+        "1706.03762v3.pdf",
+    ]
+    papers = [mod.PaperInput(id=f"p{i}", arxiv_id=form) for i, form in enumerate(forms)]
+
+    results = mod.verify_papers(papers, arxiv_batch_size=40, fuzzy_threshold=0.6,
+                                user_email="a@b.c", cache=None)
+
+    assert [r.status for r in results] == ["verified"] * len(forms)
+    assert len(urls) == 1
+    assert urllib.parse.parse_qs(urllib.parse.urlparse(urls[0]).query)["id_list"] == ["1706.03762"]
+    assert {mod.cache_key_for(p) for p in papers} == {"arxiv:1706.03762"}
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("1706.03762", ("1706.03762", None)),
+        ("1706.03762v5", ("1706.03762", "v5")),
+        ("http://arxiv.org/pdf/1706.03762v7.pdf", ("1706.03762", "v7")),
+        ("arXiv:1706.03762v5 [cs.CL]", ("1706.03762", "v5")),
+        ("arXiv:cs/0601001", ("cs/0601001", None)),
+        ("https://arxiv.org/abs/cs/0601001v1", ("cs/0601001", "v1")),
+        ("arXiv:hep-th/9901001v3 [hep-th]", ("hep-th/9901001", "v3")),
+        ("math.GT/0309136", ("math.GT/0309136", None)),
+    ],
+)
+def test_normalize_arxiv_id_unwraps_before_the_version_split(raw, expected):
+    """Old-style IDs keep their slash, and the version comes off last."""
+    assert load_module().normalize_arxiv_id(raw) == expected
