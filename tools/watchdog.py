@@ -84,15 +84,48 @@ def _clear_status(paths, name):
         write_summary(paths["status"])
 
 
+def _valid_task_name(name):
+    """A task name becomes a status filename (`status/<name>.json`), so it
+    must be a single path component: no separators, no `.`/`..`."""
+    return (
+        isinstance(name, str)
+        and bool(name)
+        and name not in (".", "..")
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+    )
+
+
+def _load_tasks(paths):
+    """Registered tasks from tasks.json; anything that is not a list of
+    task objects with a usable name is dropped rather than crashing the
+    register/unregister/daemon paths that iterate it."""
+    try:
+        tasks = json.loads(paths["tasks"].read_text())
+    except (json.JSONDecodeError, OSError):
+        return []
+    if not isinstance(tasks, list):
+        return []
+    return [t for t in tasks if isinstance(t, dict) and _valid_task_name(t.get("name"))]
+
+
 def register_task(base_dir, task_json):
     paths = get_paths(base_dir)
     paths["base"].mkdir(parents=True, exist_ok=True)
     paths["status"].mkdir(parents=True, exist_ok=True)
 
     task = json.loads(task_json)
+    if not isinstance(task, dict):
+        print("error: task must be a JSON object", file=sys.stderr)
+        sys.exit(1)
     missing = {"name", "type"} - set(task.keys())
     if missing:
         print(f"error: missing required fields: {missing}", file=sys.stderr)
+        sys.exit(1)
+
+    if not _valid_task_name(task["name"]):
+        print(f"error: invalid task name {task['name']!r} (no path separators)", file=sys.stderr)
         sys.exit(1)
 
     ttype = task["type"]
@@ -122,12 +155,7 @@ def register_task(base_dir, task_json):
         task["session_type"] = "screen"
 
     with tasks_lock(paths):
-        tasks = []
-        if paths["tasks"].exists():
-            try:
-                tasks = json.loads(paths["tasks"].read_text())
-            except (json.JSONDecodeError, OSError):
-                tasks = []
+        tasks = _load_tasks(paths) if paths["tasks"].exists() else []
 
         # Deduplicate: replace existing task with same name
         replacing = any(t["name"] == task["name"] for t in tasks)
@@ -145,14 +173,14 @@ def register_task(base_dir, task_json):
 
 def unregister_task(base_dir, name):
     paths = get_paths(base_dir)
+    if not _valid_task_name(name):
+        print(f"error: invalid task name {name!r} (no path separators)", file=sys.stderr)
+        return
     if not paths["tasks"].exists():
         print(f"no tasks file found")
         return
     with tasks_lock(paths):
-        try:
-            tasks = json.loads(paths["tasks"].read_text())
-        except (json.JSONDecodeError, OSError):
-            return
+        tasks = _load_tasks(paths)
         tasks = [t for t in tasks if t["name"] != name]
         paths["tasks"].write_text(json.dumps(tasks, indent=2))
         _clear_status(paths, name)
@@ -458,11 +486,7 @@ def run_watchdog(base_dir, interval):
             time.sleep(interval)
             continue
 
-        try:
-            tasks = json.loads(paths["tasks"].read_text())
-        except (json.JSONDecodeError, OSError):
-            time.sleep(interval)
-            continue
+        tasks = _load_tasks(paths)
 
         for task in tasks:
             # Session and filesystem probes may block. Allow registration changes
