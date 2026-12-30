@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "codex": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "./mcp-servers/codex-exec/server.py"
+      ],
+      "timeout": 600000,
+      "description": "ARIS 审稿人：经 codex exec 调用 GPT 审稿（需本机 codex CLI 并登录）"
+    },
+    "minimax-chat": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "./mcp-servers/minimax-chat/server.py"
+      ],
+      "timeout": 600000,
+      "description": "ARIS 审稿人：MiniMax Chat Completions（需 pip install httpx 与环境变量 MINIMAX_API_KEY）"
+    },
+    "manual_review": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "./mcp-servers/manual-review/server.py"
+      ],
+      "timeout": 600000,
+      "description": "ARIS 审稿人：人工审稿，零依赖"
+    },
+    "aris-env": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "./mcp-servers/aris-env/server.py"
+      ],
+      "description": "返回本插件安装路径与 skill 目录，供 aris-setup 定位 helper 脚本"
+    }
+  }
+}

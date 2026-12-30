@@ -454,6 +454,14 @@ Add `mcp__codex__codex`, `mcp__codex__codex-reply`, `Write`, `Edit`, and `Skill(
 - **GPU (optional):** Remote SSH · Local GPU · Vast.ai → **[docs/GPU_SETUP.md](docs/GPU_SETUP.md)** ([Vast.ai guide](docs/integrations/VAST_GPU_GUIDE.md)).
 - **Integrations (optional):** [Zotero](docs/integrations/ZOTERO.md) · [Obsidian + arXiv](docs/integrations/OBSIDIAN.md) · [Feishu / Lark](docs/integrations/FEISHU.md) (auto-skip silently if unconfigured).
 
+<a id="minimax-code-plugin"></a>
+
+### 🧩 MiniMax Code (MCode) Plugin (Optional)
+
+`plugin/` carries a MiniMax Code host port of ARIS: a `.minimax-plugin` manifest, `aris.mcp.json` (codex, minimax-chat, manual_review and aris-env MCP servers) and a snapshot of the skills. What the package contains and what to do after installing it → **[plugin/README.md](plugin/README.md)**; how to regenerate and check it → **[mcode-port/README.md](mcode-port/README.md)**.
+
+It is generated from `skills/` by `mcode-port/build_plugin.py`, so it does not follow later changes under `skills/` until the build is re-run. `aris.mcp.json` launches `python3`, which must be on `PATH`.
+
 <a id="customization"></a>
 <a id="-customization"></a>
 
