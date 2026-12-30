@@ -619,6 +619,30 @@ class SelectiveInstallTest(unittest.TestCase):
         self.assertEqual(self._declined(), set())
 
     def test_smart_update_shared_refs_scripts_missing_skillmd_and_archive(self):
+        import shutil
+
+        # Self-contained temp git repo so the test passes in shallow CI clones.
+        fake_repo = self.tmp / "fake_repo"
+        (fake_repo / "tools").mkdir(parents=True)
+        shutil.copy2(REPO_ROOT / "tools" / "smart_update.sh", fake_repo / "tools" / "smart_update.sh")
+        shutil.copy2(REPO_ROOT / "tools" / "retired-skills.tsv", fake_repo / "tools" / "retired-skills.tsv")
+        pristine_poster = "---\nname: paper-poster\ndescription: retired\n---\nposter body\n"
+        (fake_repo / "skills" / "paper-poster").mkdir(parents=True)
+        (fake_repo / "skills" / "paper-poster" / "SKILL.md").write_text(pristine_poster)
+        git_env = {
+            "HOME": str(self.home),
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@t",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@t",
+        }
+        subprocess.run(["git", "init", str(fake_repo)], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "add", "-A"], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "commit", "-m", "init"], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "rm", "-r", "skills/paper-poster"], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "commit", "-m", "retire"], check=True, capture_output=True, env=git_env)
+
         up = self.tmp / "up2"
         loc = self.tmp / "loc2"
         # Upstream-only script change with identical SKILL.md -> Safe update
@@ -627,6 +651,14 @@ class SelectiveInstallTest(unittest.TestCase):
             (root / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody\n")
             (root / "shared-references").mkdir(parents=True, exist_ok=True)
         (up / "alpha" / "scripts" / "tool.py").write_text("print('v2')\n")
+        # Custom symlink inside local skill dir -> Need merge (not wiped)
+        (up / "gamma").mkdir(parents=True)
+        (up / "gamma" / "SKILL.md").write_text("---\nname: gamma\ndescription: d\n---\nv1\n")
+        (loc / "gamma").mkdir(parents=True)
+        (loc / "gamma" / "SKILL.md").write_text("---\nname: gamma\ndescription: d\n---\nv1\n")
+        custom_ref = self.tmp / "custom-target.md"
+        custom_ref.write_text("custom symlink content\n")
+        (loc / "gamma" / "local-link.md").symlink_to(custom_ref)
         # Existing directory without SKILL.md -> Need merge (not New/wiped)
         (up / "beta").mkdir(parents=True)
         (up / "beta" / "SKILL.md").write_text("---\nname: beta\ndescription: d\n---\nbeta\n")
@@ -638,19 +670,15 @@ class SelectiveInstallTest(unittest.TestCase):
         (loc / "shared-references" / "custom.md").write_text("local custom\n")
         (loc / "shared-references" / "local-only.md").write_text("mine\n")
         # Retired skills: pristine historical paper-poster, customized gemini-search, repointed symlink
-        hist = subprocess.run(
-            ["git", "-C", str(REPO_ROOT), "show", "8233d971:skills/paper-poster/SKILL.md"],
-            capture_output=True, text=True, check=True,
-        )
         (loc / "paper-poster").mkdir(parents=True)
-        (loc / "paper-poster" / "SKILL.md").write_text(hist.stdout)
+        (loc / "paper-poster" / "SKILL.md").write_text(pristine_poster)
         (loc / "gemini-search").mkdir(parents=True)
         (loc / "gemini-search" / "SKILL.md").write_text("my custom gemini search\n")
         other_target = self.tmp / "other-skill"
         other_target.mkdir()
         (loc / "auto-review-loop-minimax").symlink_to(other_target)
 
-        update_script = REPO_ROOT / "tools" / "smart_update.sh"
+        update_script = fake_repo / "tools" / "smart_update.sh"
         res = subprocess.run(
             [
                 "bash", str(update_script),
@@ -663,6 +691,9 @@ class SelectiveInstallTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
         # Upstream-only script updated
         self.assertEqual((loc / "alpha" / "scripts" / "tool.py").read_text(), "print('v2')\n")
+        # Local symlink inside skill dir preserved
+        self.assertTrue((loc / "gamma" / "local-link.md").is_symlink())
+        self.assertEqual((loc / "gamma" / "local-link.md").read_text(), "custom symlink content\n")
         # Missing SKILL.md dir preserved
         self.assertEqual((loc / "beta" / "user-notes.md").read_text(), "keep me\n")
         self.assertFalse((loc / "beta" / "SKILL.md").exists())

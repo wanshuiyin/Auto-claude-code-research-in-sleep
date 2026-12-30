@@ -302,16 +302,20 @@ for d in "$UPSTREAM"/*/; do
             fi
         fi
 
-        # Also protect customized or user-added non-SKILL.md files (scripts/references/templates).
+        # Also protect customized or user-added non-SKILL.md files (scripts/references/templates) and symlinks.
         if ! $has_custom; then
-            while IFS= read -r -d '' _lf; do
-                _rel="${_lf#"$local_dir"/}"
-                [[ "$_rel" == "SKILL.md" ]] && continue
-                if [[ ! -f "$d/$_rel" ]] || ! cmp -s "$_lf" "$d/$_rel"; then
-                    has_custom=true
-                    break
-                fi
-            done < <(find "$local_dir" -type f -print0)
+            if [[ -n "$(find "$local_dir" -type l -print -quit 2>/dev/null || true)" ]]; then
+                has_custom=true
+            else
+                while IFS= read -r -d '' _lf; do
+                    _rel="${_lf#"$local_dir"/}"
+                    [[ "$_rel" == "SKILL.md" ]] && continue
+                    if [[ ! -f "$d/$_rel" ]] || ! cmp -s "$_lf" "$d/$_rel"; then
+                        has_custom=true
+                        break
+                    fi
+                done < <(find "$local_dir" -type f -print0)
+            fi
         fi
 
         if $has_custom; then
@@ -638,8 +642,12 @@ if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
                 _lh="$(file_sha256 "$_tgt/SKILL.md")"
                 _bh="$(get_baseline_hash "$BASELINE_FILE" "$_rskill")"
                 if [[ -n "$_bh" && "$_lh" == "$_bh" ]]; then
-                    _ok=true
-                    while IFS= read -r -d '' _lf; do
+                    if [[ -n "$(find "$_tgt" -type l -print -quit 2>/dev/null || true)" ]]; then
+                        _ok=false
+                    else
+                        _ok=true
+                    fi
+                    while $_ok && IFS= read -r -d '' _lf; do
                         _rel="${_lf#"$_tgt"/}"
                         [[ "$_rel" == "SKILL.md" ]] && continue
                         if [[ -f "$BASE_UPSTREAM/$_rskill/$_rel" ]] && cmp -s "$_lf" "$BASE_UPSTREAM/$_rskill/$_rel"; then
@@ -663,9 +671,13 @@ if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
                 fi
             fi
             if ! $_ok && git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 && [[ -d "$_tgt" ]]; then
-                _ok=true
+                if [[ -n "$(find "$_tgt" -type l -print -quit 2>/dev/null || true)" ]]; then
+                    _ok=false
+                else
+                    _ok=true
+                fi
                 _fcount=0
-                while IFS= read -r -d '' _lf; do
+                while $_ok && IFS= read -r -d '' _lf; do
                     _fcount=$((_fcount + 1))
                     _rel="${_lf#"$_tgt"/}"
                     _fhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"

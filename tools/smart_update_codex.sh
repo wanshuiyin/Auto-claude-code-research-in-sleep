@@ -457,9 +457,13 @@ if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
             mv "$_tgt" "$_arch_root/$_rskill"
             log "  - archived pristine retired skill: $_rskill -> $_arch_root/$_rskill"
         elif git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 && [[ -d "$_tgt" ]]; then
-            _ok=true
+            if [[ -n "$(find "$_tgt" -type l -print -quit 2>/dev/null || true)" ]]; then
+                _ok=false
+            else
+                _ok=true
+            fi
             _fcount=0
-            while IFS= read -r -d '' _lf; do
+            while $_ok && IFS= read -r -d '' _lf; do
                 _fcount=$((_fcount + 1))
                 _rel="${_lf#"$_tgt"/}"
                 _lhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"

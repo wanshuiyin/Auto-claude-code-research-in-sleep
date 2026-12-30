@@ -325,7 +325,7 @@ function Compare-SkillDirs {
         # Protect customized or user-added non-SKILL.md files (scripts/references/templates).
         $hasCustomSubfile = $false
         $localPrefix = (Resolve-Path $localSkillDir).Path.TrimEnd('\', '/')
-        foreach ($lf in Get-ChildItem -Path $localSkillDir -File -Recurse) {
+        foreach ($lf in Get-ChildItem -Path $localSkillDir -File -Recurse -Force) {
             $rel = $lf.FullName.Substring($localPrefix.Length).TrimStart('\', '/')
             if ($rel -eq 'SKILL.md') { continue }
             $relNorm = $rel -replace '\\', '/'
@@ -347,7 +347,7 @@ function Compare-SkillDirs {
         if ($upstreamContent -eq $localContent) {
             $hasUpstreamSubDiff = $false
             $upPrefix = (Resolve-Path $skillDir.FullName).Path.TrimEnd('\', '/')
-            foreach ($uf in Get-ChildItem -Path $skillDir.FullName -File -Recurse) {
+            foreach ($uf in Get-ChildItem -Path $skillDir.FullName -File -Recurse -Force) {
                 $rel = $uf.FullName.Substring($upPrefix.Length).TrimStart('\', '/')
                 if ($rel -eq 'SKILL.md') { continue }
                 $lf = Join-Path $localSkillDir $rel
@@ -498,7 +498,7 @@ function Invoke-SafeUpdate {
         $dstShared = Join-Path $DstDir 'shared-references'
         New-Item -ItemType Directory -Force -Path $dstShared | Out-Null
         $sPrefix = (Resolve-Path $SharedDir).Path.TrimEnd('\', '/')
-        foreach ($uf in Get-ChildItem -Path $SharedDir -File -Recurse) {
+        foreach ($uf in Get-ChildItem -Path $SharedDir -File -Recurse -Force) {
             $rel = $uf.FullName.Substring($sPrefix.Length).TrimStart('\', '/')
             $relNorm = $rel -replace '\\', '/'
             $lf = Join-Path $dstShared $rel
@@ -611,7 +611,7 @@ if ($Apply) {
                     }
                 } else {
                     $ok = $false
-                    $files = @(Get-ChildItem -Path $tgt -File -Recurse)
+                    $files = @(Get-ChildItem -Path $tgt -File -Recurse -Force)
                     if ($files.Count -gt 0) {
                         if (Test-Path -LiteralPath (Join-Path (Join-Path $RepoRoot 'skills') $rskill) -PathType Container) {
                             $ok = $true

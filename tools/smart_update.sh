@@ -286,6 +286,9 @@ is_pristine_historical_copy() {
 
 has_custom_non_skill_files() {  # $1=upstream_dir $2=local_dir $3=skill_name
     local up="$1" loc="$2" sname="$3" lf rel uf
+    if [[ -n "$(find "$loc" -type l -print -quit 2>/dev/null || true)" ]]; then
+        return 0
+    fi
     while IFS= read -r -d '' lf; do
         rel="${lf#"$loc"/}"
         [[ "$rel" == "SKILL.md" ]] && continue
@@ -325,7 +328,10 @@ archive_retired_skills() {
         fi
         ok=true
         fcount=0
-        while IFS= read -r -d '' lf; do
+        if [[ -n "$(find "$target" -type l -print -quit 2>/dev/null || true)" ]]; then
+            ok=false
+        fi
+        while $ok && IFS= read -r -d '' lf; do
             fcount=$((fcount + 1))
             rel="${lf#"$target"/}"
             if ! is_pristine_historical_copy "$lf" "skills/$rskill/$rel"; then
