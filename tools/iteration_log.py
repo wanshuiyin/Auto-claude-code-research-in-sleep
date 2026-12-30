@@ -84,9 +84,16 @@ def _last_stale(path: Path) -> int:
             if not line:
                 continue
             try:
-                last = int(json.loads(line).get("stale_count", last))
-            except (json.JSONDecodeError, ValueError, TypeError):
+                rec = json.loads(line)
+            except json.JSONDecodeError:
                 continue  # tolerate a partial/garbled line, keep the last good count
+            if not isinstance(rec, dict):
+                continue  # valid JSON but not a ledger record (list/str/null/...)
+            stale = rec.get("stale_count", last)
+            # Only a non-negative int is a real count; bool/float/str/negative
+            # values are corruption and must not reset or suppress the pivot.
+            if isinstance(stale, int) and not isinstance(stale, bool) and stale >= 0:
+                last = stale
     except OSError:
         return 0
     return last
