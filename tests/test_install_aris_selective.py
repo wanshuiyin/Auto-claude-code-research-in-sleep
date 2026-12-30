@@ -554,6 +554,52 @@ class SelectiveInstallTest(unittest.TestCase):
         self.assertEqual(self._installed(), {"alpha", "gamma"})
         self.assertEqual(self._declined(), {"beta", "delta"})
 
+    def test_profile_core_does_not_decline_optional_and_preserves_on_downgrade(self):
+        (self.repo / "tools" / "skill-profiles.tsv").write_text(
+            "# skill\tprofile\tinvocation\n"
+            "alpha\tcore\timplicit\n"
+            "beta\toptional\timplicit\n"
+            "gamma\toptional\timplicit\n"
+            "delta\toptional\timplicit\n"
+        )
+        res = self._run("--profile", "core")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        self.assertEqual(self._installed(), {"alpha"})
+        self.assertEqual(self._declined(), set())
+
+        # Upgrading to --profile all installs optional skills without requiring un-decline.
+        res2 = self._run("--profile", "all")
+        self.assertEqual(res2.returncode, 0, msg=res2.stdout + res2.stderr)
+        self.assertEqual(self._installed(), {"alpha", "beta", "gamma", "delta"})
+
+        # Switching back to --profile core never deletes optional skills unless --prune-to-profile.
+        res3 = self._run("--profile", "core")
+        self.assertEqual(res3.returncode, 0, msg=res3.stdout + res3.stderr)
+        self.assertEqual(self._installed(), {"alpha", "beta", "gamma", "delta"})
+
+        res4 = self._run("--profile", "core", "--prune-to-profile")
+        self.assertEqual(res4.returncode, 0, msg=res4.stdout + res4.stderr)
+        self.assertEqual(self._installed(), {"alpha"})
+
+    def test_smart_update_preserves_customized_subfiles(self):
+        up = self.tmp / "up"
+        loc = self.tmp / "loc"
+        for root in (up, loc):
+            (root / "alpha" / "references").mkdir(parents=True)
+            (root / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody\n")
+            (root / "alpha" / "references" / "note.md").write_text("upstream note\n")
+        (up / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody v2\n")
+        (loc / "alpha" / "references" / "note.md").write_text("my custom note\n")
+        update_script = REPO_ROOT / "tools" / "smart_update.sh"
+        res = subprocess.run(
+            ["bash", str(update_script), "--upstream", str(up), "--local", str(loc), "--apply"],
+            capture_output=True, text=True,
+            env={"HOME": str(self.home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"},
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        self.assertEqual((loc / "alpha" / "references" / "note.md").read_text(), "my custom note\n")
+        self.assertIn("Need merge:  1", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

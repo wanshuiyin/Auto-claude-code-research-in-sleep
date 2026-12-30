@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # ARIS Smart Skill Update (PowerShell)
 # Intelligently compares local skills with upstream, detects personal
 # customizations, and recommends safe update strategy per skill.
@@ -41,6 +41,9 @@ param(
 
     [Parameter(ParameterSetName = 'Project', Mandatory = $true)]
     [string]$ProjectPath,
+
+    [Parameter(Mandatory = $false)]
+    [switch]$ArchiveRetired,
 
     [Parameter(ParameterSetName = 'Project', Mandatory = $false)]
     [string]$TargetSubdir = '.claude/skills',
@@ -299,6 +302,25 @@ function Compare-SkillDirs {
         $upstreamContent = Get-Content -Path $upstreamFile -Raw
         $localContent = Get-Content -Path $localFile -Raw
 
+        # Protect customized or user-added non-SKILL.md files (scripts/references/templates).
+        $hasCustomSubfile = $false
+        $localPrefix = (Resolve-Path $localSkillDir).Path.TrimEnd('\', '/')
+        foreach ($lf in Get-ChildItem -Path $localSkillDir -File -Recurse) {
+            $rel = $lf.FullName.Substring($localPrefix.Length).TrimStart('\', '/')
+            if ($rel -eq 'SKILL.md') { continue }
+            $uf = Join-Path $skillDir.FullName $rel
+            if (-not (Test-Path -LiteralPath $uf -PathType Leaf)) {
+                $hasCustomSubfile = $true; break
+            }
+            if ((Get-FileHash -LiteralPath $lf.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf -Algorithm SHA256).Hash) {
+                $hasCustomSubfile = $true; break
+            }
+        }
+        if ($hasCustomSubfile) {
+            $result.Merge.Add($skillName)
+            continue
+        }
+
         if ($upstreamContent -eq $localContent) {
             $result.Identical.Add($skillName)
             continue
@@ -506,6 +528,52 @@ if ($Apply) {
         Write-Host "$($r.Merge.Count) skills have personal customizations and were NOT updated." -ForegroundColor Yellow
         Write-Host "   Review manually: $($r.Merge -join ', ')" -ForegroundColor Yellow
         Write-Host "   Tip: diff the local and upstream SKILL.md files to merge changes" -ForegroundColor Yellow
+    }
+
+    if ($ArchiveRetired) {
+        $retiredPath = Join-Path $RepoRoot 'tools/retired-skills.tsv'
+        if (Test-Path -LiteralPath $retiredPath -PathType Leaf) {
+            $ts = Get-Date -Format 'yyyyMMdd_HHmmss'
+            $archRoot = Join-Path $HOME ".aris/retired/claude/$ts"
+            foreach ($line in (Get-Content -LiteralPath $retiredPath -Encoding UTF8)) {
+                if (-not $line -or $line.StartsWith('#')) { continue }
+                $rskill = ($line -split "`t")[0]
+                if (-not $rskill) { continue }
+                $tgt = Join-Path $LocalDir $rskill
+                if (-not (Test-Path -LiteralPath $tgt)) { continue }
+                $item = Get-Item -LiteralPath $tgt -Force
+                if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                    $dest = "$($item.Target)"
+                    if ($dest.StartsWith($UpstreamDir) -or $dest.StartsWith((Join-Path $RepoRoot 'skills'))) {
+                        Remove-Item -LiteralPath $tgt -Force
+                        Write-Host "  - Unlinked retired link: $rskill" -ForegroundColor Cyan
+                    } else {
+                        Write-Host "  ! Skipped repointed retired link: $rskill" -ForegroundColor Yellow
+                    }
+                } else {
+                    $ok = $false
+                    if (Test-Path -LiteralPath (Join-Path $RepoRoot "skills/$rskill") -PathType Container) {
+                        $ok = $true
+                        $tPrefix = $item.FullName.TrimEnd('\', '/')
+                        foreach ($lf in Get-ChildItem -Path $tgt -File -Recurse) {
+                            $rel = $lf.FullName.Substring($tPrefix.Length).TrimStart('\', '/')
+                            $uf = Join-Path $RepoRoot "skills/$rskill/$rel"
+                            if (-not (Test-Path -LiteralPath $uf -PathType Leaf) -or
+                                (Get-FileHash -LiteralPath $lf.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf -Algorithm SHA256).Hash) {
+                                $ok = $false; break
+                            }
+                        }
+                    }
+                    if ($ok) {
+                        New-Item -ItemType Directory -Force -Path $archRoot | Out-Null
+                        Move-Item -LiteralPath $tgt -Destination (Join-Path $archRoot $rskill)
+                        Write-Host "  - Archived pristine retired skill: $rskill" -ForegroundColor Cyan
+                    } else {
+                        Write-Host "  ! Preserved customized/unknown retired skill: $rskill" -ForegroundColor Yellow
+                    }
+                }
+            }
+        }
     }
 
     Ensure-GlobalPointer
