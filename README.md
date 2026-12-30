@@ -155,8 +155,8 @@ npm install -g @openai/codex && codex login
 claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sleep/mcp-servers/codex-exec/server.py"
 # Verify: `claude mcp list` must show  codex: python3 …/codex-exec/server.py - ✔ Connected
 
-# 3. Run in Claude Code (append `— key: value` to override defaults)
-claude
+# 3. Run in Claude Code (inside your project directory; append `— key: value` to override defaults)
+cd ~/your-project && claude
 > /idea-discovery "factorized gap in discrete diffusion LMs"  # W1: survey → ideas → pilot → plan
 > /experiment-bridge                                          # W1.5: implement → review → smoke → GPU
 > /auto-review-loop "your paper topic"                        # W2: review → fix → re-review overnight
@@ -1100,7 +1100,8 @@ bash ~/aris_repo/tools/install_aris.sh ~/your-paper-project
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project --reconcile
 
 # Copied installs ONLY (do NOT use on symlink-managed projects; preserves custom files/symlinks)
-bash ~/aris_repo/tools/smart_update.sh --apply                               # Claude copy (--archive-retired opt-in)
+# New upstream skills prompt on TTY; add --add-new or --skip-new non-interactively (--archive-retired is opt-in)
+bash ~/aris_repo/tools/smart_update.sh --apply                               # Claude copy
 bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills         # Codex global copy dry-run
 bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply # Codex global copy apply
 ```

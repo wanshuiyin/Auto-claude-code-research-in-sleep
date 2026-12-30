@@ -144,8 +144,8 @@ npm install -g @openai/codex && codex login
 claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sleep/mcp-servers/codex-exec/server.py"
 # 验证：`claude mcp list` 需显示  codex: python3 …/codex-exec/server.py - ✔ Connected
 
-# 3. 在 Claude Code 中运行（追加 `— key: value` 即可覆盖默认值）
-claude
+# 3. 在 Claude Code 中运行（在你的项目目录内启动；追加 `— key: value` 即可覆盖默认值）
+cd ~/your-project && claude
 > /idea-discovery "离散扩散语言模型的 factorized gap"    # W1：调研 → 选题 → pilot → 计划
 > /experiment-bridge                                    # W1.5：实现 → 审查 → 冒烟 → 部署
 > /auto-review-loop "你的论文主题"                       # W2：审稿 → 修复 → 再审，过夜完成
@@ -912,6 +912,7 @@ claude   # hooks 立即生效
 > 📖 **分步配置与排障：** [`SETUP_GUIDE_CN.md`](SETUP_GUIDE_CN.md)（[English](SETUP_GUIDE.md)）提供完整的 macOS + Linux GPU 6 步走法、Windows Poppler 配置、插件安装（`#523`）、历史迁移、`strictMode` 沙箱与可选搜索源说明。
 
 <a id="prerequisites"></a>
+<a id="前置条件"></a>
 
 ### 9.1 前置条件
 
@@ -920,6 +921,7 @@ claude   # hooks 立即生效
 - **LaTeX + Poppler**（仅工作流 3 需要）：`latexmk` 与 `pdfinfo`/`pdffonts`（macOS/Linux/Windows 命令见 [SETUP_GUIDE_CN.md §1.3](SETUP_GUIDE_CN.md#13-latex-环境可选)）。
 
 <a id="install-skills"></a>
+<a id="安装-skills"></a>
 <a id="plugins"></a>
 <a id="optional-codex-plugin-for-code-review"></a>
 
@@ -941,6 +943,8 @@ bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project
 
 插件安装（`claude plugin install aris@aris` + `/aris:setup` · `codex plugin add aris@aris` · `#523`）、copy/全局安装、`--from-old` 与冻结 overlay 迁移、`codex-plugin-cc`、`strictMode` 详见 **[SETUP_GUIDE_CN.md § 进阶安装](SETUP_GUIDE_CN.md#advanced-install)**。
 
+<a id="更新-skills"></a>
+
 ### 9.3 更新 Skills
 
 ```bash
@@ -951,7 +955,8 @@ bash ~/aris_repo/tools/install_aris.sh ~/your-paper-project
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project --reconcile
 
 # 仅限 copy 安装（不要用于 symlink 受管项目；自动保护定制子文件与软链接）
-bash ~/aris_repo/tools/smart_update.sh --apply                               # Claude copy（可选 --archive-retired）
+# 上游新增 skill 会在 TTY 逐项确认；非交互可传 --add-new 或 --skip-new（可选 --archive-retired）
+bash ~/aris_repo/tools/smart_update.sh --apply                               # Claude copy
 bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills         # Codex 全局 copy 预览
 bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply # Codex 全局 copy 执行
 ```
@@ -959,6 +964,8 @@ bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply # C
 ### 9.4 常用入口
 
 速查命令见[快速开始](#quick-start)；各阶段完整流程见[工作流](#workflows)；内联覆盖参数见 [docs/CUSTOMIZATION_CN.md](docs/CUSTOMIZATION_CN.md#inline-overrides)。
+
+<a id="-过夜自动运行的免确认配置可选"></a>
 
 ### 9.5 🌙 过夜自动运行的免确认配置（可选）
 

@@ -307,7 +307,7 @@ claude
 ### 插件安装（Claude Code 与 Codex CLI）
 
 - **Claude Code 插件：** `claude plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep` → `claude plugin install aris@aris` → 跑一次 **`/aris:setup`**（注册插件自带的 Codex 审稿桥接并指向 helper 目录）→ 重启 Claude Code。输入时带前缀（`/aris:idea-discovery`、`/aris:paper-writing`）；更新：`claude plugin update aris@aris`。
-- **Codex CLI 插件：** `codex plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep` → `codex plugin add aris@aris` → 一次性写入 helper 指针：`printf '%s\n' ~/.codex/plugins/cache/aris/aris/local > ~/.aris/repo`（以 `codex plugin list` 显示路径为准）。
+- **Codex CLI 插件：** `codex plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep` → `codex plugin add aris@aris` → 一次性写入 helper 指针：`mkdir -p ~/.aris && printf '%s\n' ~/.codex/plugins/cache/aris/aris/local > ~/.aris/repo`（以 `codex plugin list` 显示路径为准）。
 - **Codex 插件装好却找不到技能？** 运行 `codex plugin list` 检查 `.codex-plugin/plugin.json` 是否包含 `"skills": "./skills/skills-codex/"`，并用 `codex debug prompt-input | grep -o 'aris:research-review'` 验证可见性。如无输出，先改用 `install_aris_codex.sh` 并在 [#523](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/issues/523) 补充系统、CLI 版本、marketplace 来源与 `skills` 字段。
 
 ### 项目级复制安装、全局安装与卸载
@@ -319,15 +319,17 @@ bash ~/aris_repo/tools/smart_update.sh --project ~/your-project --apply
 
 # 全局 copy（注意避免与其他全局 skill 包重名冲突）：
 mkdir -p ~/.claude/skills
-cp -r ~/aris_repo/skills/* ~/.claude/skills/
-bash ~/aris_repo/tools/smart_update.sh --apply
+bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # 保留已有定制副本，冲突会提示手动合并
+# 更新时上游新增 skill 会在 TTY 逐项确认；非交互可传 --add-new 或 --skip-new。
 
 # Codex 全局 copy 更新（不要用于 install_aris_codex.sh 管理的 symlink 项目）：
+mkdir -p ~/.codex/skills
 bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills
-bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply
+bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply   # 可按需加 --add-new / --skip-new
 
-# 卸载 ARIS skills（不影响你自己的个人 skills）：
-cd ~/aris_repo && ls skills/ | xargs -I{} rm -rf ~/.claude/skills/{}
+# 卸载：
+# - symlink 受管项目：bash ~/aris_repo/tools/install_aris.sh ~/your-project --uninstall
+# - copy 安装：先备份你改过的同名 skill，再仅删除确认要移除的 ARIS skill 目录（勿对混有个人定制的全局目录盲目 `rm -rf`）。
 ```
 
 ### 历史版本迁移

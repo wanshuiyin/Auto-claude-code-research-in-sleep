@@ -307,7 +307,7 @@ claude
 ### Plugin Installation (Claude Code & Codex CLI)
 
 - **Claude Code plugin:** `claude plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `claude plugin install aris@aris`, then run **`/aris:setup`** once (registers the bundled Codex reviewer bridge and helper path), and restart Claude Code. Skills are invoked with the prefix (`/aris:idea-discovery`, `/aris:paper-writing`). Update: `claude plugin update aris@aris`.
-- **Codex CLI plugin:** `codex plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `codex plugin add aris@aris`, then point helper resolution at the cache once: `printf '%s\n' ~/.codex/plugins/cache/aris/aris/local > ~/.aris/repo` (use the path shown by `codex plugin list`).
+- **Codex CLI plugin:** `codex plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `codex plugin add aris@aris`, then point helper resolution at the cache once: `mkdir -p ~/.aris && printf '%s\n' ~/.codex/plugins/cache/aris/aris/local > ~/.aris/repo` (use the path shown by `codex plugin list`).
 - **Missing Codex skills?** Run `codex plugin list` to locate the installed plugin and confirm its `.codex-plugin/plugin.json` contains `"skills": "./skills/skills-codex/"`. Check visibility with `codex debug prompt-input | grep -o 'aris:research-review'`. If absent, use `install_aris_codex.sh` and report OS, CLI version, marketplace source, and cached `skills` field in [#523](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/issues/523).
 
 ### Project-Local Copy, Global Copy & Uninstall
@@ -319,15 +319,18 @@ bash ~/aris_repo/tools/smart_update.sh --project ~/your-project --apply
 
 # Global copy (watch for skill-name collisions with other global packs):
 mkdir -p ~/.claude/skills
-cp -r ~/aris_repo/skills/* ~/.claude/skills/
-bash ~/aris_repo/tools/smart_update.sh --apply
+bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # preserves customized copies; flags merges
+# On update, new upstream skills prompt one-by-one on TTY; pass --add-new or --skip-new non-interactively.
 
 # Copied Codex global install (do NOT use on symlink-managed install_aris_codex.sh projects):
+mkdir -p ~/.codex/skills
 bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills
-bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply
+bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply   # add --add-new / --skip-new as needed
 
-# Uninstall ARIS skills without affecting your own personal skills:
-cd ~/aris_repo && ls skills/ | xargs -I{} rm -rf ~/.claude/skills/{}
+# Uninstall:
+# - Symlink-managed projects: bash ~/aris_repo/tools/install_aris.sh ~/your-project --uninstall
+# - Copy installs: back up any locally edited skills first, then remove only ARIS skill folders you want gone.
+#   (Avoid blind `rm -rf` on shared global directories if you have custom skills with the same names.)
 ```
 
 ### Legacy Migrations
