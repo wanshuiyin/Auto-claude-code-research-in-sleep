@@ -67,7 +67,7 @@ different model). Calls to `api.openai.com` automatically use
 
 ```
 mcp__llm-chat__chat:
-  message: |
+  prompt: |
     [Review prompt content]
   model: "deepseek-chat"
   system: "You are a senior ML reviewer..."
@@ -142,7 +142,7 @@ Persist state to `review-stage/REVIEW_STATE.json` after each round:
 ```
 mcp__llm-chat__chat:
   system: "You are a senior ML reviewer (NeurIPS/ICML level)."
-  message: |
+  prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
     [Full research context: claims, methods, results, known weaknesses]
@@ -242,7 +242,7 @@ Append to `review-stage/AUTO_REVIEW.md`:
 ```
 mcp__llm-chat__chat:
   system: "You are a senior ML reviewer (NeurIPS/ICML level)."
-  message: |
+  prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
     ## Previous Review Summary (Round N-1)

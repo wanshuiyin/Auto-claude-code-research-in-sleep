@@ -190,18 +190,24 @@ def validate_spec(spec: dict) -> list:
 
     # Canvas validation
     for dim in ("width", "height"):
-        val = canvas.get(dim)
-        if val is not None:
-            if isinstance(val, bool) or not isinstance(val, (int, float)):
-                issues.append(f"CRITICAL: canvas.{dim} must be a number")
-            elif val <= 0:
-                issues.append(f"CRITICAL: canvas.{dim} must be positive")
+        if dim in canvas and canvas[dim] is None:
+            issues.append(f"CRITICAL: canvas.{dim} must be a number")
+        else:
+            val = canvas.get(dim)
+            if val is not None:
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    issues.append(f"CRITICAL: canvas.{dim} must be a number")
+                elif val <= 0:
+                    issues.append(f"CRITICAL: canvas.{dim} must be positive")
 
     # Style validation
     st = spec.get("style", {})
-    fs = st.get("font_size")
-    if fs is not None and (isinstance(fs, bool) or not isinstance(fs, (int, float)) or fs <= 0):
-        issues.append(f"CRITICAL: style.font_size must be a positive number")
+    if "font_size" in st and st["font_size"] is None:
+        issues.append("CRITICAL: style.font_size must be a positive number")
+    else:
+        fs = st.get("font_size")
+        if fs is not None and (isinstance(fs, bool) or not isinstance(fs, (int, float)) or fs <= 0):
+            issues.append(f"CRITICAL: style.font_size must be a positive number")
     pal = st.get("palette")
     if "palette" in st and pal is None:
         issues.append("CRITICAL: style.palette must be a non-empty list of hex colors")
@@ -240,11 +246,14 @@ def validate_spec(spec: dict) -> list:
             elif isinstance(node[coord], bool) or not isinstance(node[coord], (int, float)):
                 issues.append(f"CRITICAL: node '{nid}' {coord} must be a number, got {type(node[coord]).__name__}")
         for dim in ("width", "height"):
-            val = node.get(dim)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-                issues.append(f"CRITICAL: node '{nid}' {dim} must be a number, got {type(val).__name__}")
-            elif val is not None and val <= 0:
-                issues.append(f"CRITICAL: node '{nid}' {dim} must be positive ({val})")
+            if dim in node and node[dim] is None:
+                issues.append(f"CRITICAL: node '{nid}' {dim} must be a number, got NoneType")
+            else:
+                val = node.get(dim)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    issues.append(f"CRITICAL: node '{nid}' {dim} must be a number, got {type(val).__name__}")
+                elif val is not None and val <= 0:
+                    issues.append(f"CRITICAL: node '{nid}' {dim} must be positive ({val})")
         shape = node.get("shape", "rounded")
         if not isinstance(shape, str) or shape not in ALLOWED_SHAPES:
             issues.append(f"WARN: node '{nid}' unknown shape '{shape}', will use 'rounded'")
@@ -287,17 +296,23 @@ def validate_spec(spec: dict) -> list:
         if not isinstance(edge, dict):
             continue
         for field in ("thickness",):
-            val = edge.get(field)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+            if field in edge and edge[field] is None:
                 issues.append(f"CRITICAL: edge[{i}] {field} must be a number")
+            else:
+                val = edge.get(field)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    issues.append(f"CRITICAL: edge[{i}] {field} must be a number")
 
     # Group numeric validation
     for i, group in enumerate(spec.get("groups", [])):
         if not isinstance(group, dict):
             continue
-        val = group.get("padding")
-        if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+        if "padding" in group and group["padding"] is None:
             issues.append(f"CRITICAL: group[{i}] padding must be a number")
+        else:
+            val = group.get("padding")
+            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                issues.append(f"CRITICAL: group[{i}] padding must be a number")
 
     # Free label numeric + anchor validation
     for i, label in enumerate(spec.get("labels", [])):
@@ -308,18 +323,24 @@ def validate_spec(spec: dict) -> list:
         if anchor and (not isinstance(anchor, str) or anchor not in ALLOWED_ANCHORS):
             issues.append(f"WARN: label[{i}] unknown anchor '{anchor}', will use 'middle'")
         for field in ("x", "y", "font_size"):
-            val = label.get(field)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+            if field in label and label[field] is None:
                 issues.append(f"CRITICAL: label[{i}] {field} must be a number")
+            else:
+                val = label.get(field)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    issues.append(f"CRITICAL: label[{i}] {field} must be a number")
 
     # Node font_size validation
     for node in nodes:
         if not isinstance(node, dict):
             continue
         nid = node.get("id", "?")
-        nfs = node.get("font_size")
-        if nfs is not None and (isinstance(nfs, bool) or not isinstance(nfs, (int, float)) or nfs <= 0):
+        if "font_size" in node and node["font_size"] is None:
             issues.append(f"CRITICAL: node '{nid}' font_size must be a positive number")
+        else:
+            nfs = node.get("font_size")
+            if nfs is not None and (isinstance(nfs, bool) or not isinstance(nfs, (int, float)) or nfs <= 0):
+                issues.append(f"CRITICAL: node '{nid}' font_size must be a positive number")
 
     # Overlap detection (shape-aware bounding for circles)
     def _effective_bounds(n):

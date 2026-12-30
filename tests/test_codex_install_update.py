@@ -691,3 +691,31 @@ def test_role_copy_failure_keeps_skill_manifest_and_allows_retry(tmp_path: Path)
     assert not list((project / ".codex/agents").iterdir())
     run(cmd + ["--reconcile", "--skip-new"])
     assert (project / ".codex/agents/aris-fanout-leaf.toml").is_file()
+
+
+def test_smart_update_codex_archive_retired_and_declined_hint(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    local = tmp_path / "local"
+    local.mkdir()
+    hist = run(["git", "-C", str(REPO_ROOT), "show", "8233d971:skills/skills-codex/paper-poster/SKILL.md"])
+    (local / "paper-poster").mkdir()
+    (local / "paper-poster" / "SKILL.md").write_text(hist.stdout)
+    (local / "gemini-search").mkdir()
+    (local / "gemini-search" / "SKILL.md").write_text("custom local gemini\n")
+    other = tmp_path / "other"
+    other.mkdir()
+    (local / "auto-review-loop-minimax").symlink_to(other)
+    declined = local / ".aris-declined.txt"
+    declined.write_text("paper-plan\n")
+
+    res = run(
+        ["bash", str(UPDATE_SCRIPT), "--local", str(local), "--apply", "--archive-retired", "--skip-new"],
+        env={**os.environ, "HOME": str(home)},
+    )
+    assert f"edit {declined} to reconsider" in res.stdout
+    assert not (local / "paper-poster").exists()
+    assert list((home / ".aris/retired/codex").glob("*/paper-poster/SKILL.md"))
+    assert (local / "gemini-search/SKILL.md").read_text() == "custom local gemini\n"
+    assert (local / "auto-review-loop-minimax").is_symlink()
+    assert (local / "auto-review-loop-minimax").resolve() == other.resolve()

@@ -600,6 +600,83 @@ class SelectiveInstallTest(unittest.TestCase):
         self.assertEqual((loc / "alpha" / "references" / "note.md").read_text(), "my custom note\n")
         self.assertIn("Need merge:  1", res.stdout)
 
+    def test_profile_core_with_skills_and_prune_add_new(self):
+        (self.repo / "tools" / "skill-profiles.tsv").write_text(
+            "# skill\tprofile\tinvocation\n"
+            "alpha\tcore\timplicit\n"
+            "beta\toptional\timplicit\n"
+            "gamma\toptional\timplicit\n"
+            "delta\toptional\timplicit\n"
+        )
+        res = self._run("--profile", "core", "--skills", "beta")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        self.assertEqual(self._installed(), {"alpha", "beta"})
+        self.assertEqual(self._declined(), set())
+
+        res2 = self._run("--profile", "core", "--prune-to-profile", "--add-new")
+        self.assertEqual(res2.returncode, 0, msg=res2.stdout + res2.stderr)
+        self.assertEqual(self._installed(), {"alpha"})
+        self.assertEqual(self._declined(), set())
+
+    def test_smart_update_shared_refs_scripts_missing_skillmd_and_archive(self):
+        up = self.tmp / "up2"
+        loc = self.tmp / "loc2"
+        # Upstream-only script change with identical SKILL.md -> Safe update
+        for root in (up, loc):
+            (root / "alpha" / "scripts").mkdir(parents=True)
+            (root / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody\n")
+            (root / "shared-references").mkdir(parents=True, exist_ok=True)
+        (up / "alpha" / "scripts" / "tool.py").write_text("print('v2')\n")
+        # Existing directory without SKILL.md -> Need merge (not New/wiped)
+        (up / "beta").mkdir(parents=True)
+        (up / "beta" / "SKILL.md").write_text("---\nname: beta\ndescription: d\n---\nbeta\n")
+        (loc / "beta").mkdir(parents=True)
+        (loc / "beta" / "user-notes.md").write_text("keep me\n")
+        # shared-references: local-only + customized + new upstream file
+        (up / "shared-references" / "new-ref.md").write_text("new\n")
+        (up / "shared-references" / "custom.md").write_text("upstream custom\n")
+        (loc / "shared-references" / "custom.md").write_text("local custom\n")
+        (loc / "shared-references" / "local-only.md").write_text("mine\n")
+        # Retired skills: pristine historical paper-poster, customized gemini-search, repointed symlink
+        hist = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "show", "8233d971:skills/paper-poster/SKILL.md"],
+            capture_output=True, text=True, check=True,
+        )
+        (loc / "paper-poster").mkdir(parents=True)
+        (loc / "paper-poster" / "SKILL.md").write_text(hist.stdout)
+        (loc / "gemini-search").mkdir(parents=True)
+        (loc / "gemini-search" / "SKILL.md").write_text("my custom gemini search\n")
+        other_target = self.tmp / "other-skill"
+        other_target.mkdir()
+        (loc / "auto-review-loop-minimax").symlink_to(other_target)
+
+        update_script = REPO_ROOT / "tools" / "smart_update.sh"
+        res = subprocess.run(
+            [
+                "bash", str(update_script),
+                "--upstream", str(up), "--local", str(loc),
+                "--apply", "--archive-retired", "--add-new",
+            ],
+            capture_output=True, text=True,
+            env={"HOME": str(self.home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"},
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        # Upstream-only script updated
+        self.assertEqual((loc / "alpha" / "scripts" / "tool.py").read_text(), "print('v2')\n")
+        # Missing SKILL.md dir preserved
+        self.assertEqual((loc / "beta" / "user-notes.md").read_text(), "keep me\n")
+        self.assertFalse((loc / "beta" / "SKILL.md").exists())
+        # shared-references non-destructive sync
+        self.assertEqual((loc / "shared-references" / "new-ref.md").read_text(), "new\n")
+        self.assertEqual((loc / "shared-references" / "custom.md").read_text(), "local custom\n")
+        self.assertEqual((loc / "shared-references" / "local-only.md").read_text(), "mine\n")
+        # Retired skill handling
+        self.assertFalse((loc / "paper-poster").exists())
+        self.assertTrue(list((self.home / ".aris" / "retired" / "claude").glob("*/paper-poster/SKILL.md")))
+        self.assertEqual((loc / "gemini-search" / "SKILL.md").read_text(), "my custom gemini search\n")
+        self.assertTrue((loc / "auto-review-loop-minimax").is_symlink())
+        self.assertEqual((loc / "auto-review-loop-minimax").resolve(), other_target.resolve())
+
 
 if __name__ == "__main__":
     unittest.main()

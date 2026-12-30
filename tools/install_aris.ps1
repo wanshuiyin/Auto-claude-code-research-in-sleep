@@ -667,7 +667,7 @@ function Build-Selection {
             }
             # Profile exclusion is NOT an explicit user decline.
         } elseif ($hasSelectionFlags) {
-            $subsetChoice = $true
+            if ($Profile -eq '') { $subsetChoice = $true }
             if ($Profile -ne '') {
                 foreach ($n in (& $readProfileSkills $Profile)) {
                     if ($UpstreamSkillNames.Contains($n)) { $selected.Add($n) | Out-Null }
@@ -724,7 +724,9 @@ function Build-Selection {
         # NEW upstream skills: not installed, not declined, not just selected.
         $newSkills = @($UpstreamSkillNames | Where-Object { -not $selected.Contains($_) -and -not $declinedCandidates.Contains($_) } | Sort-Object)
         if ($newSkills.Count -gt 0) {
-            if ($All -or $AddNew) {
+            if ($Profile -eq 'core') {
+                Write-Host '-> keeping core profile (skipping new non-core skill(s))'
+            } elseif ($All -or $AddNew) {
                 foreach ($n in $newSkills) { $selected.Add($n) | Out-Null }
                 Write-Host "-> adding $($newSkills.Count) new upstream skill(s) (-All/-AddNew)"
             } elseif ($SkipNew -or -not (Test-IsInteractive)) {

@@ -264,6 +264,21 @@ if (-not (Test-Path $UpstreamDir)) {
     exit 1
 }
 
+function Test-PristineHistoricalCopy {
+    param([string]$LocalFile, [string]$RepoRelPath)
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $false }
+    $localHash = (git -C $RepoRoot hash-object -- $LocalFile 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not $localHash) { return $false }
+    $shas = git -C $RepoRoot log --all --format=%H -n 200 -- $RepoRelPath 2>$null
+    if ($LASTEXITCODE -ne 0) { return $false }
+    foreach ($sha in $shas) {
+        if (-not $sha) { continue }
+        $blob = git -C $RepoRoot rev-parse -q --verify "${sha}:${RepoRelPath}" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $blob -eq $localHash) { return $true }
+    }
+    return $false
+}
+
 # ─── Core comparison function ──────────────────────────────────────────────────
 function Compare-SkillDirs {
     param(
@@ -294,8 +309,13 @@ function Compare-SkillDirs {
 
         if (-not (Test-Path $upstreamFile)) { continue }
 
-        if ((-not (Test-Path $localSkillDir)) -or (-not (Test-Path $localFile))) {
+        if (-not (Test-Path $localSkillDir)) {
             $result.New.Add($skillName)
+            continue
+        }
+        if (-not (Test-Path $localFile)) {
+            # Existing directory without SKILL.md may hold user files — never treat as New and wipe it.
+            $result.Merge.Add($skillName)
             continue
         }
 
@@ -308,11 +328,14 @@ function Compare-SkillDirs {
         foreach ($lf in Get-ChildItem -Path $localSkillDir -File -Recurse) {
             $rel = $lf.FullName.Substring($localPrefix.Length).TrimStart('\', '/')
             if ($rel -eq 'SKILL.md') { continue }
+            $relNorm = $rel -replace '\\', '/'
             $uf = Join-Path $skillDir.FullName $rel
             if (-not (Test-Path -LiteralPath $uf -PathType Leaf)) {
+                if (Test-PristineHistoricalCopy -LocalFile $lf.FullName -RepoRelPath "skills/$skillName/$relNorm") { continue }
                 $hasCustomSubfile = $true; break
             }
             if ((Get-FileHash -LiteralPath $lf.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf -Algorithm SHA256).Hash) {
+                if (Test-PristineHistoricalCopy -LocalFile $lf.FullName -RepoRelPath "skills/$skillName/$relNorm") { continue }
                 $hasCustomSubfile = $true; break
             }
         }
@@ -322,7 +345,22 @@ function Compare-SkillDirs {
         }
 
         if ($upstreamContent -eq $localContent) {
-            $result.Identical.Add($skillName)
+            $hasUpstreamSubDiff = $false
+            $upPrefix = (Resolve-Path $skillDir.FullName).Path.TrimEnd('\', '/')
+            foreach ($uf in Get-ChildItem -Path $skillDir.FullName -File -Recurse) {
+                $rel = $uf.FullName.Substring($upPrefix.Length).TrimStart('\', '/')
+                if ($rel -eq 'SKILL.md') { continue }
+                $lf = Join-Path $localSkillDir $rel
+                if (-not (Test-Path -LiteralPath $lf -PathType Leaf) -or
+                    (Get-FileHash -LiteralPath $lf -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf.FullName -Algorithm SHA256).Hash) {
+                    $hasUpstreamSubDiff = $true; break
+                }
+            }
+            if ($hasUpstreamSubDiff) {
+                $result.Safe.Add($skillName)
+            } else {
+                $result.Identical.Add($skillName)
+            }
             continue
         }
 
@@ -443,7 +481,7 @@ function Invoke-SafeUpdate {
     foreach ($s in $NewList) {
         $src = Join-Path $SrcDir $s
         $dst = Join-Path $DstDir $s
-        if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+        if (Test-Path -LiteralPath $dst) { continue }
         Copy-Item -Path $src -Destination $dst -Recurse -Force
         Write-Host "  + Added: $s" -ForegroundColor Green
     }
@@ -457,7 +495,26 @@ function Invoke-SafeUpdate {
     }
 
     if ($SharedDir -and (Test-Path $SharedDir)) {
-        Copy-Item -Path $SharedDir -Destination (Join-Path $DstDir 'shared-references') -Recurse -Force
+        $dstShared = Join-Path $DstDir 'shared-references'
+        New-Item -ItemType Directory -Force -Path $dstShared | Out-Null
+        $sPrefix = (Resolve-Path $SharedDir).Path.TrimEnd('\', '/')
+        foreach ($uf in Get-ChildItem -Path $SharedDir -File -Recurse) {
+            $rel = $uf.FullName.Substring($sPrefix.Length).TrimStart('\', '/')
+            $relNorm = $rel -replace '\\', '/'
+            $lf = Join-Path $dstShared $rel
+            if (-not (Test-Path -LiteralPath $lf)) {
+                $parent = Split-Path -Path $lf -Parent
+                if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+                Copy-Item -LiteralPath $uf.FullName -Destination $lf -Force
+            } elseif ((Test-Path -LiteralPath $lf -PathType Leaf) -and
+                      (Get-FileHash -LiteralPath $lf -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf.FullName -Algorithm SHA256).Hash) {
+                if (Test-PristineHistoricalCopy -LocalFile $lf -RepoRelPath "skills/shared-references/$relNorm") {
+                    Copy-Item -LiteralPath $uf.FullName -Destination $lf -Force
+                } else {
+                    Write-Host "  ! Preserved customized shared-references/$relNorm (manual merge needed)" -ForegroundColor Yellow
+                }
+            }
+        }
         Write-Host '  ^ Updated: shared-references' -ForegroundColor Cyan
     }
 }
@@ -543,8 +600,10 @@ if ($Apply) {
                 if (-not (Test-Path -LiteralPath $tgt)) { continue }
                 $item = Get-Item -LiteralPath $tgt -Force
                 if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                    $dest = "$($item.Target)"
-                    if ($dest.StartsWith($UpstreamDir) -or $dest.StartsWith((Join-Path $RepoRoot 'skills'))) {
+                    $dest = "$($item.Target)".TrimEnd('\', '/')
+                    $upExact = (Join-Path $UpstreamDir $rskill).TrimEnd('\', '/')
+                    $repoExact = (Join-Path (Join-Path $RepoRoot 'skills') $rskill).TrimEnd('\', '/')
+                    if ($dest -eq $upExact -or $dest -eq $repoExact) {
                         Remove-Item -LiteralPath $tgt -Force
                         Write-Host "  - Unlinked retired link: $rskill" -ForegroundColor Cyan
                     } else {
@@ -552,15 +611,27 @@ if ($Apply) {
                     }
                 } else {
                     $ok = $false
-                    if (Test-Path -LiteralPath (Join-Path $RepoRoot "skills/$rskill") -PathType Container) {
-                        $ok = $true
-                        $tPrefix = $item.FullName.TrimEnd('\', '/')
-                        foreach ($lf in Get-ChildItem -Path $tgt -File -Recurse) {
-                            $rel = $lf.FullName.Substring($tPrefix.Length).TrimStart('\', '/')
-                            $uf = Join-Path $RepoRoot "skills/$rskill/$rel"
-                            if (-not (Test-Path -LiteralPath $uf -PathType Leaf) -or
-                                (Get-FileHash -LiteralPath $lf.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf -Algorithm SHA256).Hash) {
-                                $ok = $false; break
+                    $files = @(Get-ChildItem -Path $tgt -File -Recurse)
+                    if ($files.Count -gt 0) {
+                        if (Test-Path -LiteralPath (Join-Path (Join-Path $RepoRoot 'skills') $rskill) -PathType Container) {
+                            $ok = $true
+                            $tPrefix = $item.FullName.TrimEnd('\', '/')
+                            foreach ($lf in $files) {
+                                $rel = $lf.FullName.Substring($tPrefix.Length).TrimStart('\', '/')
+                                $uf = Join-Path (Join-Path (Join-Path $RepoRoot 'skills') $rskill) $rel
+                                if (-not (Test-Path -LiteralPath $uf -PathType Leaf) -or
+                                    (Get-FileHash -LiteralPath $lf.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $uf -Algorithm SHA256).Hash) {
+                                    $ok = $false; break
+                                }
+                            }
+                        } else {
+                            $ok = $true
+                            $tPrefix = $item.FullName.TrimEnd('\', '/')
+                            foreach ($lf in $files) {
+                                $relNorm = ($lf.FullName.Substring($tPrefix.Length).TrimStart('\', '/')) -replace '\\', '/'
+                                if (-not (Test-PristineHistoricalCopy -LocalFile $lf.FullName -RepoRelPath "skills/$rskill/$relNorm")) {
+                                    $ok = $false; break
+                                }
                             }
                         }
                     }

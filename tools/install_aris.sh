@@ -544,7 +544,7 @@ build_selection() {  # $1 = upstream file, $2 = declined-candidates out file, $3
             done >> "$out" || true
             # Profile exclusion is NOT an explicit user decline (subset_choice stays false).
         elif $has_selection_flags; then
-            subset_choice=true
+            [[ -z "$PROFILE" ]] && subset_choice=true
             if [[ -n "$PROFILE" ]]; then
                 profiles_ok || die "--profile needs $PROFILES_PATH (update your aris-repo clone)"
                 profile_skills "$PROFILE" | while read -r name; do
@@ -605,7 +605,9 @@ build_selection() {  # $1 = upstream file, $2 = declined-candidates out file, $3
             echo "$name"
         done > "$new_file" || true
         if [[ -s "$new_file" ]]; then
-            if $SELECT_ALL || [[ "$NEW_POLICY" == "add" ]]; then
+            if [[ "$PROFILE" == "core" ]]; then
+                log "→ keeping core profile (skipping new non-core skill(s))"
+            elif $SELECT_ALL || [[ "$NEW_POLICY" == "add" ]]; then
                 cat "$new_file" >> "$out"
                 log "→ adding $(wc -l < "$new_file" | tr -d ' ') new upstream skill(s) (--all/--add-new)"
             elif [[ "$NEW_POLICY" == "skip" ]] || $QUIET || [[ ! -t 0 ]]; then

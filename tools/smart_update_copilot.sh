@@ -625,7 +625,8 @@ if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
         [[ -e "$_tgt" || -L "$_tgt" ]] || continue
         if [[ -L "$_tgt" ]]; then
             _ld="$(readlink "$_tgt" 2>/dev/null || true)"
-            if [[ "$_ld" == "$BASE_UPSTREAM/"* || "$_ld" == "$UPSTREAM/"* ]]; then
+            _ld="${_ld%/}"
+            if [[ "$_ld" == "${BASE_UPSTREAM%/}/$_rskill" || "$_ld" == "${UPSTREAM%/}/$_rskill" ]]; then
                 rm -f "$_tgt"
                 log "  - unlinked retired symlink: $_rskill"
             else
@@ -641,11 +642,46 @@ if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
                     while IFS= read -r -d '' _lf; do
                         _rel="${_lf#"$_tgt"/}"
                         [[ "$_rel" == "SKILL.md" ]] && continue
-                        if [[ ! -f "$BASE_UPSTREAM/$_rskill/$_rel" ]] || ! cmp -s "$_lf" "$BASE_UPSTREAM/$_rskill/$_rel"; then
-                            _ok=false; break
+                        if [[ -f "$BASE_UPSTREAM/$_rskill/$_rel" ]] && cmp -s "$_lf" "$BASE_UPSTREAM/$_rskill/$_rel"; then
+                            continue
                         fi
+                        _hit=false
+                        if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+                            _fhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"
+                            if [[ -n "$_fhash" ]]; then
+                                while IFS= read -r _sha; do
+                                    [[ -n "$_sha" ]] || continue
+                                    _blob="$(git -C "$REPO_ROOT" rev-parse -q --verify "${_sha}:skills/${_rskill}/${_rel}" 2>/dev/null || true)"
+                                    if [[ -n "$_blob" && "$_blob" == "$_fhash" ]]; then
+                                        _hit=true; break
+                                    fi
+                                done < <(git -C "$REPO_ROOT" log --all --format=%H -n 200 -- "skills/${_rskill}/${_rel}" 2>/dev/null)
+                            fi
+                        fi
+                        if ! $_hit; then _ok=false; break; fi
                     done < <(find "$_tgt" -type f -print0)
                 fi
+            fi
+            if ! $_ok && git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 && [[ -d "$_tgt" ]]; then
+                _ok=true
+                _fcount=0
+                while IFS= read -r -d '' _lf; do
+                    _fcount=$((_fcount + 1))
+                    _rel="${_lf#"$_tgt"/}"
+                    _fhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"
+                    _hit=false
+                    if [[ -n "$_fhash" ]]; then
+                        while IFS= read -r _sha; do
+                            [[ -n "$_sha" ]] || continue
+                            _blob="$(git -C "$REPO_ROOT" rev-parse -q --verify "${_sha}:skills/${_rskill}/${_rel}" 2>/dev/null || true)"
+                            if [[ -n "$_blob" && "$_blob" == "$_fhash" ]]; then
+                                _hit=true; break
+                            fi
+                        done < <(git -C "$REPO_ROOT" log --all --format=%H -n 200 -- "skills/${_rskill}/${_rel}" 2>/dev/null)
+                    fi
+                    if ! $_hit; then _ok=false; break; fi
+                done < <(find "$_tgt" -type f -print0)
+                if [[ $_fcount -eq 0 ]]; then _ok=false; fi
             fi
             if $_ok; then
                 mkdir -p "$_arch_root"
