@@ -48,12 +48,14 @@ CUSTOM_LOCAL=""
 HAS_CUSTOM_UPSTREAM=false
 HAS_CUSTOM_LOCAL=false
 NEW_POLICY=""   # "" (prompt) | add | skip
+ARCHIVE_RETIRED=false
 
 usage() { sed -n '2,34p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply) APPLY=true; shift ;;
+        --archive-retired) ARCHIVE_RETIRED=true; shift ;;
         --force-agents) FORCE_AGENTS=true; shift ;;
         --add-new) NEW_POLICY="add"; shift ;;
         --skip-new) NEW_POLICY="skip"; shift ;;
@@ -298,6 +300,18 @@ for d in "$UPSTREAM"/*/; do
                     has_custom=true
                 fi
             fi
+        fi
+
+        # Also protect customized or user-added non-SKILL.md files (scripts/references/templates).
+        if ! $has_custom; then
+            while IFS= read -r -d '' _lf; do
+                _rel="${_lf#"$local_dir"/}"
+                [[ "$_rel" == "SKILL.md" ]] && continue
+                if [[ ! -f "$d/$_rel" ]] || ! cmp -s "$_lf" "$d/$_rel"; then
+                    has_custom=true
+                    break
+                fi
+            done < <(find "$local_dir" -type f -print0)
         fi
 
         if $has_custom; then
@@ -600,6 +614,48 @@ if (( ${#JUST_DECLINED[@]} > 0 )); then
 fi
 if (( ${#NEW_PREDECLINED[@]} > 0 )); then
     log "  Previously declined, still skipped: ${#NEW_PREDECLINED[@]} (edit $DECLINED_FILE to reconsider)"
+fi
+
+if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
+    _ts="$(date +%Y%m%d_%H%M%S)"
+    _arch_root="$HOME/.aris/retired/copilot/$_ts"
+    while IFS=$'\t' read -r _rskill _ _; do
+        [[ -n "$_rskill" && "$_rskill" != \#* ]] || continue
+        _tgt="$LOCAL/$_rskill"
+        [[ -e "$_tgt" || -L "$_tgt" ]] || continue
+        if [[ -L "$_tgt" ]]; then
+            _ld="$(readlink "$_tgt" 2>/dev/null || true)"
+            if [[ "$_ld" == "$BASE_UPSTREAM/"* || "$_ld" == "$UPSTREAM/"* ]]; then
+                rm -f "$_tgt"
+                log "  - unlinked retired symlink: $_rskill"
+            else
+                warn "skipped repointed retired symlink: $_rskill -> $_ld"
+            fi
+        else
+            _ok=false
+            if [[ -f "$_tgt/SKILL.md" ]]; then
+                _lh="$(file_sha256 "$_tgt/SKILL.md")"
+                _bh="$(get_baseline_hash "$BASELINE_FILE" "$_rskill")"
+                if [[ -n "$_bh" && "$_lh" == "$_bh" ]]; then
+                    _ok=true
+                    while IFS= read -r -d '' _lf; do
+                        _rel="${_lf#"$_tgt"/}"
+                        [[ "$_rel" == "SKILL.md" ]] && continue
+                        if [[ ! -f "$BASE_UPSTREAM/$_rskill/$_rel" ]] || ! cmp -s "$_lf" "$BASE_UPSTREAM/$_rskill/$_rel"; then
+                            _ok=false; break
+                        fi
+                    done < <(find "$_tgt" -type f -print0)
+                fi
+            fi
+            if $_ok; then
+                mkdir -p "$_arch_root"
+                mv "$_tgt" "$_arch_root/$_rskill"
+                log "  - archived pristine retired skill: $_rskill -> $_arch_root/$_rskill"
+            else
+                warn "preserved customized/unknown retired skill: $_rskill (left untouched)"
+            fi
+        fi
+    done < "$REPO_ROOT/tools/retired-skills.tsv"
 fi
 
 ensure_global_pointer

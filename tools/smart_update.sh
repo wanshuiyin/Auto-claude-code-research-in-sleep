@@ -44,11 +44,16 @@ TARGET_SUBDIR=".claude/skills"
 CUSTOM_UPSTREAM=""
 CUSTOM_LOCAL=""
 NEW_POLICY=""   # "" (prompt) | add | skip
+ARCHIVE_RETIRED=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply)
             APPLY=true
+            shift
+            ;;
+        --archive-retired)
+            ARCHIVE_RETIRED=true
             shift
             ;;
         --add-new)
@@ -341,11 +346,78 @@ for skill_dir in "$UPSTREAM_DIR"/*/; do
         continue
     fi
 
-    # Compare
+has_custom_non_skill_files() {  # $1=upstream_dir $2=local_dir $3=skill_name
+    local up="$1" loc="$2" sname="$3" lf rel uf
+    while IFS= read -r -d '' lf; do
+        rel="${lf#"$loc"/}"
+        [[ "$rel" == "SKILL.md" ]] && continue
+        uf="$up/$rel"
+        if [[ ! -f "$uf" ]]; then
+            is_pristine_historical_copy "$lf" "skills/$sname/$rel" && continue
+            return 0
+        fi
+        if ! cmp -s "$lf" "$uf"; then
+            is_pristine_historical_copy "$lf" "skills/$sname/$rel" && continue
+            return 0
+        fi
+    done < <(find "$loc" -type f -print0)
+    return 1
+}
+
+archive_retired_skills() {
+    local retired_tsv="$(cd "$(dirname "$0")" && pwd)/retired-skills.tsv"
+    [[ -f "$retired_tsv" ]] || return 0
+    local ts archive_root rskill target dest lf rel ok
+    ts="$(date +%Y%m%d_%H%M%S)"
+    archive_root="$HOME/.aris/retired/claude/$ts"
+    while IFS=$'\t' read -r rskill _ _; do
+        [[ -n "$rskill" && "$rskill" != \#* ]] || continue
+        target="$LOCAL_DIR/$rskill"
+        [[ -e "$target" || -L "$target" ]] || continue
+        if [[ -L "$target" ]]; then
+            local link_dest; link_dest="$(readlink "$target" 2>/dev/null || true)"
+            if [[ "$link_dest" == "$REPO_SKILLS_DIR/"* || "$link_dest" == "$UPSTREAM_DIR/"* ]]; then
+                rm -f "$target"
+                echo -e "  ${CYAN}Unlinked retired symlink:${NC} $rskill"
+            else
+                echo -e "  ${YELLOW}Skipped repointed retired symlink:${NC} $rskill -> $link_dest"
+            fi
+            continue
+        fi
+        ok=true
+        while IFS= read -r -d '' lf; do
+            rel="${lf#"$target"/}"
+            if ! is_pristine_historical_copy "$lf" "skills/$rskill/$rel"; then
+                ok=false
+                break
+            fi
+        done < <(find "$target" -type f -print0)
+        if $ok; then
+            mkdir -p "$archive_root"
+            dest="$archive_root/$rskill"
+            mv "$target" "$dest"
+            echo -e "  ${CYAN}Archived pristine retired skill:${NC} $rskill -> $dest"
+        else
+            echo -e "  ${YELLOW}Preserved customized retired skill:${NC} $rskill (left untouched)"
+        fi
+    done < "$retired_tsv"
+}
+
+    # Compare (whole skill dir — protect customized non-SKILL.md files under scripts/references/templates)
     if diff -q "$upstream_file" "$local_file" > /dev/null 2>&1; then
-        # Identical
-        IDENTICAL=$((IDENTICAL + 1))
-        IDENTICAL_SKILLS+=("$skill_name")
+        if has_custom_non_skill_files "$skill_dir" "$local_skill" "$skill_name"; then
+            NEEDS_MERGE=$((NEEDS_MERGE + 1))
+            MERGE_SKILLS+=("$skill_name")
+        else
+            IDENTICAL=$((IDENTICAL + 1))
+            IDENTICAL_SKILLS+=("$skill_name")
+        fi
+        continue
+    fi
+
+    if has_custom_non_skill_files "$skill_dir" "$local_skill" "$skill_name"; then
+        NEEDS_MERGE=$((NEEDS_MERGE + 1))
+        MERGE_SKILLS+=("$skill_name")
         continue
     fi
 
@@ -567,6 +639,10 @@ if $APPLY; then
         echo -e "${YELLOW}⚠️  $NEEDS_MERGE skills have personal customizations and were NOT updated.${NC}"
         echo -e "${YELLOW}   Review manually: ${MERGE_SKILLS[*]}${NC}"
         echo -e "${YELLOW}   Tip: diff the local and upstream SKILL.md files to merge changes${NC}"
+    fi
+
+    if $ARCHIVE_RETIRED; then
+        archive_retired_skills
     fi
 
     ensure_global_pointer

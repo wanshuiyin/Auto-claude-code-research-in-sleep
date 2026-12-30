@@ -41,12 +41,14 @@ HAS_CUSTOM_UPSTREAM=false
 HAS_CUSTOM_LOCAL=false
 OVERLAYS=()
 NEW_POLICY=""   # "" (prompt) | add | skip
+ARCHIVE_RETIRED=false
 
 usage() { sed -n '2,31p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply) APPLY=true; shift ;;
+        --archive-retired) ARCHIVE_RETIRED=true; shift ;;
         --add-new) NEW_POLICY="add"; shift ;;
         --skip-new) NEW_POLICY="skip"; shift ;;
         --project) MODE="project"; PROJECT_PATH="${2:?--project requires path}"; shift 2 ;;
@@ -285,7 +287,7 @@ log "New: $NEW (confirmed one-by-one on --apply, unless --add-new/--skip-new; ${
 for s in "${NEW_SKILLS[@]:-}"; do
     [[ -n "$s" ]] || continue
     if [[ "$s" != "shared-references" ]] && is_declined "$s"; then
-        log "  $s (previously declined — stays skipped unless --add-new)"
+        log "  $s (previously declined — stays skipped; pass --skills $s to install_aris_codex.sh to un-decline)"
     else
         log "  $s"
     fi
@@ -432,6 +434,31 @@ if (( NEEDS_MERGE > 0 )); then
 fi
 if ! validate_shared_references "$LOCAL_DIR"; then
     die "copied install has missing shared references after update; merge or copy the reported files before using affected skills"
+fi
+
+if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
+    _ts="$(date +%Y%m%d_%H%M%S)"
+    _arch_root="$HOME/.aris/retired/codex/$_ts"
+    while IFS=$'\t' read -r _rskill _ _; do
+        [[ -n "$_rskill" && "$_rskill" != \#* ]] || continue
+        _tgt="$LOCAL_DIR/$_rskill"
+        [[ -e "$_tgt" || -L "$_tgt" ]] || continue
+        if [[ -L "$_tgt" ]]; then
+            _ld="$(readlink "$_tgt" 2>/dev/null || true)"
+            if [[ "$_ld" == "$BASE_UPSTREAM/"* || "$_ld" == "$UPSTREAM_DIR/"* ]]; then
+                rm -f "$_tgt"
+                log "  - unlinked retired symlink: $_rskill"
+            else
+                warn "skipped repointed retired symlink: $_rskill -> $_ld"
+            fi
+        elif [[ -d "$BASE_UPSTREAM/$_rskill" ]] && diff -qr "$BASE_UPSTREAM/$_rskill" "$_tgt" >/dev/null 2>&1; then
+            mkdir -p "$_arch_root"
+            mv "$_tgt" "$_arch_root/$_rskill"
+            log "  - archived pristine retired skill: $_rskill -> $_arch_root/$_rskill"
+        else
+            warn "preserved customized/unknown retired skill: $_rskill (left untouched)"
+        fi
+    done < "$REPO_ROOT/tools/retired-skills.tsv"
 fi
 
 ensure_global_pointer
