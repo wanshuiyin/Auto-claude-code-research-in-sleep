@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/aris_logo.svg" alt="ARIS — Claude Code × Codex · 速度 × 严谨" width="640">
+  <img src="docs/aris_logo.svg" alt="ARIS — Claude Code × Codex · 速度 × 严谨" width="100%">
 </p>
 
 [![快速开始](https://img.shields.io/badge/🚀_快速开始-3_条命令-2E7D32?style=flat)](#quick-start) · [![使用示例](https://img.shields.io/badge/🎯_使用示例-按场景选择-orange?style=flat)](#how-to-run) · [![技术报告](https://img.shields.io/badge/技术报告-arXiv%3A2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![ARIS 介绍 (HTML)](https://img.shields.io/badge/ARIS%20介绍-HTML%20%C2%B7%20由%20%2Frender--html%20生成-1a4a8c?style=flat&logo=html5&logoColor=white)](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/ARIS_INTRO.html) · [![ARIS 介绍幻灯 — VALSE 2026](https://img.shields.io/badge/VALSE%202026%20幻灯-PDF%20%C2%B7%20由%20%2Fpaper--talk%20生成-EC1C24?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/aris_intro_slides.pdf) · [![AI Agents 指南](https://img.shields.io/badge/AI%20Agents-AGENT__GUIDE.md-4B2E83?style=flat&logo=readthedocs&logoColor=white)](AGENT_GUIDE.md) · [![PaperWeekly 收录](https://img.shields.io/badge/PaperWeekly-收录-red?style=flat)](https://mp.weixin.qq.com/s/tDniVryVGjDkkkWl-5sTkQ) · [![GitHub 星标](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [💬 加入交流群](#community) · [![引用](https://img.shields.io/badge/📖_引用-BibTeX-green?style=flat)](#citation)
@@ -29,7 +29,7 @@
 中文版 | [English](README.md)
 
 <p align="center">
-  <img src="docs/hero_combined.svg" alt="ARIS 科研工作流连环画 — 从想法到论文" width="850">
+  <img src="docs/hero_combined.svg" alt="ARIS 科研工作流连环画 — 从想法到论文" width="100%">
 </p>
 
 > 🌙 **睡前交给 ARIS，醒来看结果。** 自动评审打分、定位弱点、跑实验、改叙事。
@@ -185,7 +185,7 @@ ARIS 现有 **85+ 个 skill**，覆盖文献调研、选题构思、实验执行
 ### 完整流程 🚀
 
 <p align="center">
-  <img src="docs/aris_full_pipeline_cn.svg" alt="ARIS 2.0 全流程科研架构总览" width="880">
+  <img src="docs/aris_full_pipeline_cn.svg" alt="ARIS 2.0 全流程科研架构总览" width="100%">
 </p>
 
 ```text
