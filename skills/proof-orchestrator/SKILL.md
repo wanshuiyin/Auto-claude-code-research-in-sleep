@@ -2,6 +2,7 @@
 name: proof-orchestrator
 description: "Manage a stateful, run-directory-based proof project: continuation across runs, run-local source bookkeeping, manual GPT Pro handoff packages when a local attempt stalls, and an optional DeepSeek second opinion as additional evidence only. Use when the user asks for proof-run orchestration, a GPT Pro handoff, or cross-run proof continuation — use /proof-writer for ordinary proof drafting and /proof-checker for rigorous verification or submission acceptance."
 allowed-tools: Read, Grep, Glob, Write, Edit, Skill(call-gpt-pro), mcp__llm_chat__chat, Skill(lean-formalize)
+disable-model-invocation: true
 ---
 
 # Proof Orchestrator

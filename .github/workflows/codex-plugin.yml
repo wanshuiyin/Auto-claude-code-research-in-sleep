@@ -36,11 +36,26 @@ jobs:
           python3 - <<'PY'
           import os
           from pathlib import Path
+          import yaml
 
           skills = Path(os.environ["GITHUB_WORKSPACE"]) / "skills/skills-codex"
-          expected = {p.parent.name for p in skills.glob("*/SKILL.md")}
+          cache_skills = Path(os.environ["CODEX_HOME"]) / "plugins/cache/aris/aris/local/skills/skills-codex"
+          implicit_expected, explicit_only = set(), set()
+          for p in skills.glob("*/SKILL.md"):
+              name = p.parent.name
+              policy = p.parent / "agents/openai.yaml"
+              is_explicit = False
+              if policy.is_file():
+                  doc = yaml.safe_load(policy.read_text(encoding="utf-8")) or {}
+                  is_explicit = (doc.get("policy") or {}).get("allow_implicit_invocation") is False
+              (explicit_only if is_explicit else implicit_expected).add(name)
+
           prompt = Path("prompt.json").read_text()
-          missing = sorted(name for name in expected if f"aris:{name}:" not in prompt)
-          assert expected and not missing, missing
-          print(f"Registered {len(expected)} ARIS skills")
+          missing_implicit = sorted(n for n in implicit_expected if f"aris:{n}:" not in prompt)
+          leaked_explicit = sorted(n for n in explicit_only if f"aris:{n}:" in prompt)
+          missing_cached = sorted(n for n in explicit_only if not (cache_skills / n / "SKILL.md").is_file())
+          assert implicit_expected and not missing_implicit, f"missing implicit: {missing_implicit}"
+          assert not leaked_explicit, f"explicit-only leaked into prompt: {leaked_explicit}"
+          assert not missing_cached, f"explicit-only missing from plugin cache: {missing_cached}"
+          print(f"Verified {len(implicit_expected)} implicit + {len(explicit_only)} explicit-only ARIS skills")
           PY

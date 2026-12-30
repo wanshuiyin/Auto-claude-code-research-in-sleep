@@ -290,17 +290,17 @@ resolved by <patch ids> / unresolved / first recorded cycle]. (Ledger:
 - [ ] Consider manual review of Change 2
 
 ## Next Steps
-Run `/meta-optimize apply 1` to apply a specific change, or
-`/meta-optimize apply all` to apply all recommended changes.
+After reviewing the report, stage approved diffs under `.aris/meta/pending/` and run `/meta-apply` to judge & land them (no in-skill apply).
 ```
 
-### Step 6: Apply Changes (if user approves)
+### Step 6: Stage approved patches for `/meta-apply` (NO in-skill apply)
 
-If user runs `/meta-optimize apply [N]`:
-1. Back up original SKILL.md to `.aris/meta/backups/`
-2. Apply the patch
-3. Log the change to `.aris/meta/optimizations.jsonl`
-4. Remind user to test the changed skill on their next run
+This skill does **not** apply anything directly. After the user approves specific changes from the Step-5 report:
+
+1. Write each approved change `N`'s unified diff to `.aris/meta/pending/<NN>_<skill>.diff` and append `{patch: "<NN>_<skill>.diff", target: "<corpus path>", author_model: "<executor>", advisory_screen: "pass|kill", advisory_reason: "<one line>"}` to `.aris/meta/pending/manifest.jsonl`.
+2. Tell the user: *"Staged M patches. Run `/meta-apply` to judge & land them."*
+
+Backup, fresh jury-at-landing, apply, provenance stamp, and logging all happen exclusively inside [`/meta-apply`](../meta-apply/SKILL.md).
 
 **Never auto-apply without user approval.**
 

@@ -191,6 +191,40 @@ def run_picker(rows, selected):  # pragma: no cover — curses UI, tested via pt
     return curses.wrapper(main)
 
 
+def parse_profiles(path):
+    """Return {skill: (profile, invocation)} from tools/skill-profiles.tsv."""
+    profiles = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            if not line or line.startswith("#"):
+                continue
+            fields = line.split("\t")
+            if len(fields) >= 3:
+                profiles[fields[0]] = (fields[1], fields[2])
+    return profiles
+
+
+def resolve_profile_selection(profile, profiles, skills, available):
+    """Return set of available skills matching `profile` (+ transitive requires)."""
+    avail_set = set(available)
+    if profile == "all":
+        return {n for n in avail_set if profiles.get(n, ("optional", "implicit"))[0] != "retired"}
+    if profile == "core":
+        wanted = {n for n in avail_set if profiles.get(n, ("optional", "implicit"))[0] == "core"}
+        changed = True
+        while changed:
+            changed = False
+            for n in list(wanted):
+                if n in skills:
+                    for req in skills[n][1]:
+                        if req in avail_set and req not in wanted:
+                            wanted.add(req)
+                            changed = True
+        return wanted
+    raise ValueError(f"unknown profile: {profile!r}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--catalog", required=True)
@@ -200,6 +234,10 @@ def main(argv=None):
                     help="file to write the selected skill names to")
     ap.add_argument("--preselect",
                     help="optional file with names to pre-check")
+    ap.add_argument("--profiles",
+                    help="optional path to tools/skill-profiles.tsv")
+    ap.add_argument("--profile", choices=("core", "all"),
+                    help="optional default profile preselection (does not mark excluded skills declined)")
     args = ap.parse_args(argv)
 
     groups, skills = parse_catalog(args.catalog)
@@ -214,6 +252,9 @@ def main(argv=None):
     if args.preselect:
         with open(args.preselect, encoding="utf-8") as fh:
             selected = {l.strip() for l in fh if l.strip()} & set(available)
+    elif args.profile and args.profiles:
+        profiles = parse_profiles(args.profiles)
+        selected = resolve_profile_selection(args.profile, profiles, skills, available)
 
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("skill_picker: no tty — falling back", file=sys.stderr)

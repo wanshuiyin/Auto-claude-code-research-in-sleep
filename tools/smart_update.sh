@@ -44,11 +44,16 @@ TARGET_SUBDIR=".claude/skills"
 CUSTOM_UPSTREAM=""
 CUSTOM_LOCAL=""
 NEW_POLICY=""   # "" (prompt) | add | skip
+ARCHIVE_RETIRED=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply)
             APPLY=true
+            shift
+            ;;
+        --archive-retired)
+            ARCHIVE_RETIRED=true
             shift
             ;;
         --add-new)
@@ -197,6 +202,7 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
+CYAN='\033[0;36m'
 NC='\033[0m'
 
 # Personal info patterns (paths, IPs, API keys, usernames, server configs)
@@ -268,7 +274,7 @@ is_pristine_historical_copy() {
     $GIT_HISTORY_OK || return 1
     local lf="$1" rel="$2" local_hash commits c blob
     local_hash=$(git -C "$REPO_ROOT" hash-object "$lf" 2>/dev/null) || return 1
-    commits=$(git -C "$REPO_ROOT" log --format='%H' -n 200 -- "$rel" 2>/dev/null) || return 1
+    commits=$(git -C "$REPO_ROOT" log --all --format='%H' -n 200 -- "$rel" 2>/dev/null) || return 1
     for c in $commits; do
         blob=$(git -C "$REPO_ROOT" rev-parse -q --verify "$c:$rel" 2>/dev/null) || continue
         if [[ "$blob" == "$local_hash" ]]; then
@@ -276,6 +282,75 @@ is_pristine_historical_copy() {
         fi
     done
     return 1
+}
+
+has_custom_non_skill_files() {  # $1=upstream_dir $2=local_dir $3=skill_name
+    local up="$1" loc="$2" sname="$3" lf rel uf
+    if [[ -n "$(find "$loc" -type l -print -quit 2>/dev/null || true)" ]]; then
+        return 0
+    fi
+    while IFS= read -r -d '' lf; do
+        rel="${lf#"$loc"/}"
+        [[ "$rel" == "SKILL.md" ]] && continue
+        uf="$up/$rel"
+        if [[ ! -f "$uf" ]]; then
+            is_pristine_historical_copy "$lf" "skills/$sname/$rel" && continue
+            return 0
+        fi
+        if ! cmp -s "$lf" "$uf"; then
+            is_pristine_historical_copy "$lf" "skills/$sname/$rel" && continue
+            return 0
+        fi
+    done < <(find "$loc" -type f -print0)
+    return 1
+}
+
+archive_retired_skills() {
+    local retired_tsv="$(cd "$(dirname "$0")" && pwd)/retired-skills.tsv"
+    [[ -f "$retired_tsv" ]] || return 0
+    local ts archive_root rskill target dest lf rel ok fcount
+    ts="$(date +%Y%m%d_%H%M%S)"
+    archive_root="$HOME/.aris/retired/claude/$ts"
+    while IFS=$'\t' read -r rskill _ _; do
+        [[ -n "$rskill" && "$rskill" != \#* ]] || continue
+        target="$LOCAL_DIR/$rskill"
+        [[ -e "$target" || -L "$target" ]] || continue
+        if [[ -L "$target" ]]; then
+            local link_dest; link_dest="$(readlink "$target" 2>/dev/null || true)"
+            link_dest="${link_dest%/}"
+            if [[ "$link_dest" == "${REPO_SKILLS_DIR%/}/$rskill" || "$link_dest" == "${UPSTREAM_DIR%/}/$rskill" ]]; then
+                rm -f "$target"
+                echo -e "  ${CYAN}Unlinked retired symlink:${NC} $rskill"
+            else
+                echo -e "  ${YELLOW}Skipped repointed retired symlink:${NC} $rskill -> $link_dest"
+            fi
+            continue
+        fi
+        ok=true
+        fcount=0
+        if [[ -n "$(find "$target" -type l -print -quit 2>/dev/null || true)" ]]; then
+            ok=false
+        fi
+        while $ok && IFS= read -r -d '' lf; do
+            fcount=$((fcount + 1))
+            rel="${lf#"$target"/}"
+            if ! is_pristine_historical_copy "$lf" "skills/$rskill/$rel"; then
+                ok=false
+                break
+            fi
+        done < <(find "$target" -type f -print0)
+        if [[ $fcount -eq 0 ]]; then
+            ok=false
+        fi
+        if $ok; then
+            mkdir -p "$archive_root"
+            dest="$archive_root/$rskill"
+            mv "$target" "$dest"
+            echo -e "  ${CYAN}Archived pristine retired skill:${NC} $rskill -> $dest"
+        else
+            echo -e "  ${YELLOW}Preserved customized retired skill:${NC} $rskill (left untouched)"
+        fi
+    done < "$retired_tsv"
 }
 
 echo -e "${BLUE}━━━ ARIS Smart Skill Update ━━━${NC}"
@@ -336,16 +411,30 @@ for skill_dir in "$UPSTREAM_DIR"/*/; do
 
     local_file="$local_skill/SKILL.md"
     if [[ ! -f "$local_file" ]]; then
-        NEW=$((NEW + 1))
-        NEW_SKILLS+=("$skill_name")
+        # Existing directory without SKILL.md may hold user files — never treat as New.
+        NEEDS_MERGE=$((NEEDS_MERGE + 1))
+        MERGE_SKILLS+=("$skill_name")
         continue
     fi
 
-    # Compare
+    # Compare (whole skill dir — protect customized non-SKILL.md files under scripts/references/templates)
     if diff -q "$upstream_file" "$local_file" > /dev/null 2>&1; then
-        # Identical
-        IDENTICAL=$((IDENTICAL + 1))
-        IDENTICAL_SKILLS+=("$skill_name")
+        if has_custom_non_skill_files "$skill_dir" "$local_skill" "$skill_name"; then
+            NEEDS_MERGE=$((NEEDS_MERGE + 1))
+            MERGE_SKILLS+=("$skill_name")
+        elif ! diff -qr "$skill_dir" "$local_skill" > /dev/null 2>&1; then
+            SAFE_UPDATE=$((SAFE_UPDATE + 1))
+            SAFE_SKILLS+=("$skill_name")
+        else
+            IDENTICAL=$((IDENTICAL + 1))
+            IDENTICAL_SKILLS+=("$skill_name")
+        fi
+        continue
+    fi
+
+    if has_custom_non_skill_files "$skill_dir" "$local_skill" "$skill_name"; then
+        NEEDS_MERGE=$((NEEDS_MERGE + 1))
+        MERGE_SKILLS+=("$skill_name")
         continue
     fi
 
@@ -446,19 +535,21 @@ for s in "${MERGE_SKILLS[@]:-}"; do
     if [[ -n "$s" ]]; then
         # Show what personal patterns were found
         local_file="$LOCAL_DIR/$s/SKILL.md"
-        for pattern in "${PERSONAL_PATTERNS[@]}"; do
-            # `|| true`: under `set -euo pipefail` this assignment would otherwise
-            # abort the whole script — grep exits 1 on no-match, and even on a match
-            # `head -1` closes the pipe early so grep dies with SIGPIPE (141). Either
-            # way pipefail propagates the failure and `set -e` kills the run *before*
-            # the Summary and the apply block, so `--apply` silently writes nothing
-            # whenever a skill is flagged "needs merge".
-            match=$(grep -n "$pattern" "$local_file" 2>/dev/null | head -1 || true)
-            if [[ -n "$match" ]]; then
-                echo -e "     ${YELLOW}→ contains: ${match}${NC}"
-                break
-            fi
-        done
+        if [[ -f "$local_file" ]]; then
+            for pattern in "${PERSONAL_PATTERNS[@]}"; do
+                # `|| true`: under `set -euo pipefail` this assignment would otherwise
+                # abort the whole script — grep exits 1 on no-match, and even on a match
+                # `head -1` closes the pipe early so grep dies with SIGPIPE (141). Either
+                # way pipefail propagates the failure and `set -e` kills the run *before*
+                # the Summary and the apply block, so `--apply` silently writes nothing
+                # whenever a skill is flagged "needs merge".
+                match=$(grep -n "$pattern" "$local_file" 2>/dev/null | head -1 || true)
+                if [[ -n "$match" ]]; then
+                    echo -e "     ${YELLOW}→ contains: ${match}${NC}"
+                    break
+                fi
+            done
+        fi
     fi
 done
 echo ""
@@ -542,10 +633,23 @@ if $APPLY; then
         fi
     done
 
-    # Update shared-references (same fix)
+    # Update shared-references non-destructively (preserve local-only and customized files)
     if [[ -d "$UPSTREAM_DIR/shared-references" ]]; then
-        rm -rf "$LOCAL_DIR/shared-references"
-        cp -r "$UPSTREAM_DIR/shared-references" "$LOCAL_DIR/"
+        mkdir -p "$LOCAL_DIR/shared-references"
+        while IFS= read -r -d '' uf; do
+            rel="${uf#"$UPSTREAM_DIR/shared-references"/}"
+            lf="$LOCAL_DIR/shared-references/$rel"
+            if [[ ! -e "$lf" && ! -L "$lf" ]]; then
+                mkdir -p "$(dirname "$lf")"
+                cp -p "$uf" "$lf"
+            elif [[ -f "$lf" && ! -L "$lf" ]] && ! cmp -s "$uf" "$lf"; then
+                if is_pristine_historical_copy "$lf" "skills/shared-references/$rel"; then
+                    cp -p "$uf" "$lf"
+                else
+                    echo -e "  ${YELLOW}⚠️  Preserved customized shared-references/$rel (manual merge needed)${NC}"
+                fi
+            fi
+        done < <(find "$UPSTREAM_DIR/shared-references" -type f -print0)
         echo -e "  ${BLUE}↑ Updated: shared-references${NC}"
     fi
 
@@ -567,6 +671,10 @@ if $APPLY; then
         echo -e "${YELLOW}⚠️  $NEEDS_MERGE skills have personal customizations and were NOT updated.${NC}"
         echo -e "${YELLOW}   Review manually: ${MERGE_SKILLS[*]}${NC}"
         echo -e "${YELLOW}   Tip: diff the local and upstream SKILL.md files to merge changes${NC}"
+    fi
+
+    if $ARCHIVE_RETIRED; then
+        archive_retired_skills
     fi
 
     ensure_global_pointer

@@ -691,3 +691,62 @@ def test_role_copy_failure_keeps_skill_manifest_and_allows_retry(tmp_path: Path)
     assert not list((project / ".codex/agents").iterdir())
     run(cmd + ["--reconcile", "--skip-new"])
     assert (project / ".codex/agents/aris-fanout-leaf.toml").is_file()
+
+
+def test_smart_update_codex_archive_retired_and_declined_hint(tmp_path: Path) -> None:
+    import shutil
+
+    home = tmp_path / "home"
+    home.mkdir()
+    # Self-contained temp git repo so the test passes in shallow CI clones.
+    fake_repo = tmp_path / "fake_repo"
+    (fake_repo / "tools").mkdir(parents=True)
+    shutil.copy2(UPDATE_SCRIPT, fake_repo / "tools" / "smart_update_codex.sh")
+    shutil.copy2(REPO_ROOT / "tools" / "retired-skills.tsv", fake_repo / "tools" / "retired-skills.tsv")
+    (fake_repo / "tools" / "skill-groups.tsv").write_text("group\tg1\tG1\td\nskill\tpaper-plan\tg1\t-\n")
+    pristine_poster = "---\nname: paper-poster\ndescription: retired\n---\ncodex poster\n"
+    (fake_repo / "skills" / "skills-codex" / "paper-poster").mkdir(parents=True)
+    (fake_repo / "skills" / "skills-codex" / "paper-poster" / "SKILL.md").write_text(pristine_poster)
+    (fake_repo / "skills" / "skills-codex" / "paper-plan").mkdir(parents=True)
+    (fake_repo / "skills" / "skills-codex" / "paper-plan" / "SKILL.md").write_text("---\nname: paper-plan\ndescription: d\n---\n")
+    git_env = {
+        **os.environ,
+        "HOME": str(home),
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@t",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@t",
+    }
+    run(["git", "init", str(fake_repo)], env=git_env)
+    run(["git", "-C", str(fake_repo), "add", "-A"], env=git_env)
+    run(["git", "-C", str(fake_repo), "commit", "-m", "init"], env=git_env)
+    run(["git", "-C", str(fake_repo), "rm", "-r", "skills/skills-codex/paper-poster"], env=git_env)
+    run(["git", "-C", str(fake_repo), "commit", "-m", "retire"], env=git_env)
+
+    local = tmp_path / "local"
+    local.mkdir()
+    (local / "paper-poster").mkdir()
+    (local / "paper-poster" / "SKILL.md").write_text(pristine_poster)
+    # Retired dir containing a custom symlink must be preserved untouched.
+    (local / "gemini-search").mkdir()
+    (local / "gemini-search" / "SKILL.md").write_text("custom local gemini\n")
+    extra_target = tmp_path / "extra"
+    extra_target.write_text("linked\n")
+    (local / "gemini-search" / "extra-link").symlink_to(extra_target)
+    other = tmp_path / "other"
+    other.mkdir()
+    (local / "auto-review-loop-minimax").symlink_to(other)
+    declined = local / ".aris-declined.txt"
+    declined.write_text("paper-plan\n")
+
+    res = run(
+        ["bash", str(fake_repo / "tools" / "smart_update_codex.sh"), "--local", str(local), "--apply", "--archive-retired", "--skip-new"],
+        env={**os.environ, "HOME": str(home)},
+    )
+    assert f"edit {declined} to reconsider" in res.stdout
+    assert not (local / "paper-poster").exists()
+    assert list((home / ".aris/retired/codex").glob("*/paper-poster/SKILL.md"))
+    assert (local / "gemini-search/SKILL.md").read_text() == "custom local gemini\n"
+    assert (local / "gemini-search/extra-link").is_symlink()
+    assert (local / "auto-review-loop-minimax").is_symlink()
+    assert (local / "auto-review-loop-minimax").resolve() == other.resolve()

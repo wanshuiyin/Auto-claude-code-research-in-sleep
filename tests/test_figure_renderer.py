@@ -29,6 +29,8 @@ SPEC.loader.exec_module(fr)
         {"nodes": [{"id": "a", "x": 10, "y": 10}], "groups": [{"node_ids": [["a"]]}]},
         {"labels": [None]},
         {"nodes": [{"id": "a", "x": None, "y": 0, "shape": []}, {"id": "b", "x": 0, "y": 0}], "groups": [{"node_ids": 1}], "edges": [{"from": "a", "to": "b", "style": []}], "labels": [{"anchor": {}}]},
+        {"style": {"palette": None}, "nodes": [{"id": "a", "x": 0, "y": 0, "shape": "circle", "width": "120", "font_size": "12"}], "groups": [{"padding": "20", "node_ids": ["a"]}], "labels": [{"x": "5", "y": 0}]},
+        {"nodes": [{"id": "a", "x": 0, "y": 0, "width": None}], "groups": [{"padding": None, "node_ids": ["a"]}]},
     ],
 )
 def test_validate_spec_handles_malformed_inputs_without_crashing(bad_spec: dict) -> None:
@@ -44,6 +46,28 @@ def test_render_svg_degrades_safely_on_non_string_style_fields() -> None:
         "labels": [{"anchor": {}, "x": 10, "y": 10, "text": "ok"}],
     })
     assert "<svg" in svg
+
+
+@pytest.mark.parametrize(
+    ("spec", "expected_fragment"),
+    [
+        ({"canvas": {"width": None}, "nodes": []}, "canvas.width"),
+        ({"canvas": {"height": None}, "nodes": []}, "canvas.height"),
+        ({"style": {"font_size": None}, "nodes": []}, "style.font_size"),
+        ({"nodes": [{"id": "a", "x": 0, "y": 0, "width": None}]}, "width"),
+        ({"nodes": [{"id": "a", "x": 0, "y": 0, "height": None}]}, "height"),
+        ({"nodes": [{"id": "a", "x": 0, "y": 0, "font_size": None}]}, "font_size"),
+        ({"nodes": [{"id": "a", "x": 0, "y": 0}], "edges": [{"from": "a", "to": "a", "thickness": None}]}, "thickness"),
+        ({"nodes": [{"id": "a", "x": 0, "y": 0}], "groups": [{"padding": None, "node_ids": ["a"]}]}, "padding"),
+        ({"nodes": [], "labels": [{"x": None, "y": 0}]}, "label[0] x"),
+        ({"nodes": [], "labels": [{"x": 0, "y": None}]}, "label[0] y"),
+        ({"nodes": [], "labels": [{"x": 0, "y": 0, "font_size": None}]}, "label[0] font_size"),
+    ],
+)
+def test_validate_spec_rejects_explicit_null_numeric_fields(spec: dict, expected_fragment: str) -> None:
+    issues = fr.validate_spec(spec)
+    critical = [i for i in issues if i.startswith("CRITICAL:")]
+    assert any(expected_fragment in i for i in critical), issues
 
 
 def test_render_html_honest_degradation_without_playwright(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
