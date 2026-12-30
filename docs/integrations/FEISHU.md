@@ -1,7 +1,7 @@
 # Feishu / Lark Integration (Optional)
 
 > 🇨🇳 中文版：[FEISHU_CN.md](FEISHU_CN.md)
-> Mobile notifications + interactive approvals from your phone. Built around webhooks (push) and the [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) bridge (interactive).
+> Group notifications use a webhook. ARIS checkpoints use an HTTP bridge. You can also chat with Claude Code through [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code).
 
 Get mobile notifications when experiments finish, reviews score, or checkpoints need your input — without sitting in front of the terminal.
 
@@ -15,7 +15,7 @@ Get mobile notifications when experiments finish, reviews score, or checkpoints 
 |------|-------------|----------|
 | **Off** (default) | Nothing. Pure CLI, no Feishu | Nothing |
 | **Push only** | Webhook notifications at key events. Mobile push, no reply | Feishu bot webhook URL |
-| **Interactive** | Full bidirectional. Approve/reject ideas, reply to checkpoints from Feishu | [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) running |
+| **Interactive** | Reply to ARIS checkpoints from Feishu | The [bundled bridge](../../mcp-servers/feishu-bridge/server.py) with a reply handler, or a compatible HTTP bridge |
 
 Without `~/.claude/feishu.json`, all skills behave exactly as before — zero overhead, zero side effects.
 
@@ -72,11 +72,10 @@ You should see a blue card in your group. Skills will now automatically send ric
 
 ## Interactive Setup (15 min)
 
-Everything Push mode does, **plus** bidirectional private chat with Claude Code via Feishu. Approve/reject ideas, reply to checkpoints, give custom instructions — all from your phone.
+### Step 1: Choose what you want to connect
 
-**How it works**: Push cards go to the **group** (everyone sees status). Interactive conversations happen in **private chat** with the bot (you reply, Claude Code acts on it).
-
-### Step 1: Complete Push setup above first (you'll keep both)
+- **Chat with Claude Code in Feishu** — Steps 2–5 set up the `feishu-claude-code` bot. It manages its own chat sessions.
+- **Reply to a running ARIS workflow** — Step 6 connects [`/feishu-notify`](../../skills/feishu-notify/SKILL.md) to a bridge. Workflows send questions at checkpoints configured for Feishu. Ordinary terminal prompts stay in that terminal.
 
 ### Step 2: Create a Feishu app on [open.feishu.cn](https://open.feishu.cn/app)
 
@@ -151,7 +150,9 @@ Go back to Feishu Open Platform → Events & Callbacks → the long connection s
 2. Send it a message: `你好`
 3. It should reply via Claude Code
 
-**If the bot doesn't reply**: Send `/new` to reset the session, then try again. Common issues:
+`/new` starts a fresh session in the bot chat. A Claude Code session you started separately in `screen` stays independent.
+
+If typed commands work but buttons fail after `/new` (for example, with error `200340`), check the bot's [card callback setup](https://github.com/joewongjc/feishu-claude-code/blob/595cdcb38cb775f88700a3c88e3984d1cbdf3e09/README.md?plain=1#L192-L200) separately from the `im.message.receive_v1` message subscription. The error code alone doesn't identify the cause. You can type commands while checking the callbacks.
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
@@ -162,6 +163,8 @@ Go back to Feishu Open Platform → Events & Callbacks → the long connection s
 | "未检测到应用连接信息" when saving events | Bridge not running yet | Start bridge first, then save event config |
 
 ### Step 6: Update ARIS config
+
+Set `bridge_url` to the HTTP bridge reachable from the machine running the workflow. The example assumes the bundled bridge runs on that machine. Set its default recipient (`FEISHU_USER_ID`) for cards sent without a `user_id`. Keep `webhook_url` if you want push fallback when the bridge is unavailable.
 
 ```bash
 cat > ~/.claude/feishu.json << 'EOF'
@@ -176,9 +179,11 @@ cat > ~/.claude/feishu.json << 'EOF'
 EOF
 ```
 
-Now skills will:
-- **Push** rich cards to the group (status notifications, everyone sees)
-- **Private chat** you for decisions (checkpoints, approve/reject, custom instructions)
+**Check each part separately**
+
+1. The group webhook test above confirms push delivery only.
+2. For the bundled bridge, check `GET /health` from the workflow host. A response with `"status": "ok"` confirms the HTTP service is reachable.
+3. At a test checkpoint, a successful card request to `POST /send` returns a `message_id`. A reply handler must forward the user's `text` and that same `message_id` to `POST /reply`. The workflow waits on `GET /poll` with that ID. If the card arrives but polling times out, check the handler and ID match.
 
 ---
 

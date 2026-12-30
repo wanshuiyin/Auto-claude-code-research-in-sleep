@@ -1,7 +1,7 @@
 # 飞书 / Lark 集成（可选）
 
 > 🇬🇧 English: [FEISHU.md](FEISHU.md)
-> 手机收通知 + 在飞书里审批。基于 webhook（推送）和 [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) 桥接（交互）。
+> 群通知走 webhook，ARIS 工作流通过 HTTP 桥接服务收发审批消息。也可以通过 [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) 在飞书里和 Claude Code 私聊。
 
 实验跑完、review 出分、checkpoint 等你审批——手机收飞书通知，不用守在终端前。
 
@@ -15,7 +15,7 @@
 |------|------|--------|
 | **关闭**（默认） | 什么都不做，纯 CLI 不变 | 什么都不用 |
 | **仅推送** | 关键事件发 webhook 通知，手机收推送，不能回复 | 飞书机器人 webhook URL |
-| **双向交互** | 全双工：在飞书里审批/拒绝 idea、回复 checkpoint | [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code) 运行中 |
+| **双向交互** | 在飞书里回复 ARIS 工作流的 checkpoint | [仓库自带的桥接服务](../../mcp-servers/feishu-bridge/server.py)和回复转发程序，或兼容的 HTTP 桥接服务 |
 
 没有 `~/.claude/feishu.json` 文件时，所有 skill 行为完全不变——零开销，零副作用。
 
@@ -72,11 +72,10 @@ curl -s -X POST "YOUR_WEBHOOK_URL" \
 
 ## 双向交互模式（15 分钟）
 
-推送模式的全部功能 **加上** 通过飞书私聊与 Claude Code 双向对话。审批/拒绝 idea、回复 checkpoint、给自定义指令——全在手机上完成。
+### 第 1 步：选择要连接的会话
 
-**工作方式**：推送卡片发到**群里**（所有人看到状态），交互对话发到**私聊**（你回复，Claude Code 执行）。
-
-### 第 1 步：先完成上面的推送模式配置（两种模式并存）
+- **在飞书里和 Claude Code 私聊** —— 按第 2–5 步配置 `feishu-claude-code` 机器人。机器人自行管理聊天会话。
+- **回复正在运行的 ARIS 工作流** —— 按第 6 步为 [`/feishu-notify`](../../skills/feishu-notify/SKILL.md) 配置桥接服务。工作流会在启用了飞书交互的 checkpoint 发来问题。普通终端提示仍在原终端处理。
 
 ### 第 2 步：在[飞书开放平台](https://open.feishu.cn/app)创建应用
 
@@ -151,7 +150,9 @@ screen -dmS feishu-bridge bash -c 'cd /path/to/feishu-claude-code && source .ven
 2. 发送：`你好`
 3. 机器人应通过 Claude Code 回复
 
-**如果机器人不回复**：发 `/new` 重置 session，再试一次。常见问题：
+`/new` 会在机器人私聊中开启新会话。在 `screen` 中单独启动的 Claude Code 会话仍然独立运行。
+
+如果文字命令有回复，但 `/new` 后点击卡片按钮失败（例如报错 `200340`），请在 `im.message.receive_v1` 消息订阅之外，单独核对机器人的[卡片回调配置](https://github.com/joewongjc/feishu-claude-code/blob/595cdcb38cb775f88700a3c88e3984d1cbdf3e09/README.md?plain=1#L192-L200)。仅凭错误码无法确定原因。排查期间可以直接输入命令。
 
 | 症状 | 原因 | 解决 |
 |------|------|------|
@@ -162,6 +163,8 @@ screen -dmS feishu-bridge bash -c 'cd /path/to/feishu-claude-code && source .ven
 | 保存事件时"未检测到连接" | 桥接服务还没启动 | 先启动桥接，再保存事件配置 |
 
 ### 第 6 步：更新 ARIS 配置
+
+把 `bridge_url` 设为工作流所在机器能访问的 HTTP 桥接地址。下例假设仓库自带的桥接服务和工作流运行在同一台机器上。请给桥接服务设置默认收件人（`FEISHU_USER_ID`），用于发送请求中没有指定 `user_id` 的卡片。如果希望桥接服务不可用时改用群推送，请保留 `webhook_url`。
 
 ```bash
 cat > ~/.claude/feishu.json << 'EOF'
@@ -176,9 +179,11 @@ cat > ~/.claude/feishu.json << 'EOF'
 EOF
 ```
 
-现在 skill 会：
-- **推送**富文本卡片到群里（状态通知，所有人可见）
-- **私聊**你做决策（checkpoint 审批、继续/停止、自定义指令）
+**分步排查**
+
+1. 上面的群 webhook 测试只能确认推送成功。
+2. 使用仓库自带的桥接服务时，在工作流所在机器上检查 `GET /health`。返回 `"status": "ok"` 表示 HTTP 服务可达。
+3. 在测试 checkpoint 发送卡片时，`POST /send` 成功后会返回 `message_id`。回复转发程序需要把用户回复的 `text` 和同一个 `message_id` 交给 `POST /reply`。工作流用这个 ID 调用 `GET /poll` 等待回复。如果卡片能收到但轮询超时，请检查回复有没有转发、ID 是否一致。
 
 ---
 
