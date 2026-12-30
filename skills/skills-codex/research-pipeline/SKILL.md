@@ -127,11 +127,11 @@ was persisted. Phases are `idea-discovery,experiment-bridge,auto-review-loop,sum
 | experiment-bridge | deterministic job/result completion → accepted |
 | auto-review-loop | base Codex positive STOP → provisional; completed positive known-cross-family review → accepted |
 | summary | deterministic file/render result → accepted |
-| paper-writing | verifier report; `overall_assurance=provisional` stays provisional |
+| paper-writing | verifier report (`overall_assurance=provisional` stays provisional via `accept --assurance provisional --reviewer deterministic:verify_paper_audits.sh`; NEVER call `accept` when `blocked`) |
 
 For an unattended loop, touch the run state at the start of every tick, register
 it once with `watchdog.py --register` as type `loop`, and unregister on
-completion. After each tick run `iteration_log.py note <root> <run_id> <phase>
+completion. After each tick (**at most once per heartbeat tick**) run `iteration_log.py note <root> <run_id> <phase>
 <new-finding-count>`: `pivot=structural` requires a genuinely different approach;
 `pivot=human` surfaces the stall. Neither result is a quality verdict. See
 [`resumable-runs.md`](../shared-references/resumable-runs.md).
@@ -142,7 +142,7 @@ completion. After each tick run `iteration_log.py note <root> <run_id> <phase>
 
 If `RESEARCH_BRIEF.md` exists in the project root, it will be automatically loaded as detailed context (replaces one-line prompt). See `templates/RESEARCH_BRIEF_TEMPLATE.md`.
 
-Invoke the idea discovery pipeline:
+Invoke the idea discovery pipeline (use a distinct child run ID such as `<slug>-<date>-w1` when `RESUMABLE=true` so it never collides with this parent run's phases):
 
 ```
 /idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED
@@ -195,10 +195,10 @@ Once the idea is selected (automatically or by the user), delegate implementatio
 1. Parses `refine-logs/EXPERIMENT_PLAN.md` — extracts milestones, run order, compute budget
 2. Implements experiment code — extends pilot to full scale, follows existing codebase conventions
 3. **Fresh-agent code review** — GPT-6-Astra xhigh reviews the implementation in a new context; base result is same-family provisional
-4. **Sanity check** — runs the smallest experiment first to verify the environment; auto-debugs failures (up to 3 attempts, with `/codex:rescue` fallback)
-5. Deploys full experiments — auto-routes by job count (≤5 → `/run-experiment`, ≥10 → `/experiment-queue` with OOM retry, wave gating, crash-safe state)
+4. **Sanity & directional smoke check** — runs M0 sanity first, then **M1 Directional Smoke** (1 fair baseline vs. candidate, or comparable Pilot reuse; RL/high-variance single-seed drop = `UNCERTAIN`, never refutation). Check `AUTO_DEPLOY=false` before the first remote job; this gate governs *autonomous* expansion and never refuses an explicit user request
+5. Deploys full experiments (M2+) — auto-routes by job count (≤5 → `/run-experiment`, ≥10 → `/experiment-queue` with OOM retry, dependency blocking on `stuck`, per-batch `--state` isolation, crash-safe state)
 6. Collects initial results — parses outputs, updates `refine-logs/EXPERIMENT_TRACKER.md`, runs `/training-check` if W&B is configured
-7. Auto-plans ablations via `/ablation-planner` if main results are positive
+7. Auto-plans ablations via `/ablation-planner` (**plan-only** until Stage 2 approves execution) if main results are positive
 
 **Output:**
 - `refine-logs/EXPERIMENT_RESULTS.md` — structured results by milestone

@@ -116,8 +116,8 @@ In addition to the overwritable state file, maintain an **append-only** acquitta
      - **Generate `run_id`**: `run_<YYYYMMDD>_<8-char-hex>` (e.g., `run_20260713_a1b2c3d4`). This run_id persists across all round writes and binds acquittal receipts to this invocation.
    - If it exists AND `status` is `"completed"`: **fresh start** (previous loop finished normally — but its `ACQUITTAL_LOG.jsonl` entries are retained as an audit trail with their own `run_id`, and are NOT valid for the current run's stop gate)
      - **Generate a new `run_id`** for this invocation.
-   - If it exists AND `status` is `"in_progress"` AND `timestamp` is older than 24 hours: **fresh start** (stale state from a killed/abandoned run — delete the file and start over)
-     - **Generate a new `run_id`** for this invocation.
+   - If it exists AND `status` is `"in_progress"` AND `timestamp` is older than 24 hours: **check for live running jobs or recent artifacts first** (long multi-day runs are valid). If still active, **resume using the existing `run_id`**; only if genuinely abandoned, archive/delete the file and start over.
+     - Only when confirmed abandoned and starting over: **generate a new `run_id`** for this invocation.
    - If it exists AND `status` is `"in_progress"` AND `timestamp` is within 24 hours: **resume**
      - Read the state file to recover `run_id`, `round`, `agent_id`, `last_score`, `pending_experiments`
      - **Legacy backward compat**: if `run_id` is absent from the state file (pre-run_id era), generate a new `run_id` and log: "No run_id in legacy state file; assigned run_<...> for this resume."

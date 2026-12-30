@@ -179,7 +179,9 @@ spawn_agent:
     Say plainly when something is correct. Do not manufacture findings.
 ```
 
-If BLOCKING issues are found, fix them and re-run this review once before Phase 3. Save the reviewer response and any fixes in `refine-logs/EXPERIMENT_CODE_REVIEW.md`. If reviewer delegation is unavailable, run the same checklist locally and mark the review `[local-only]`.
+If BLOCKING issues are found, fix them and re-run this review once before Phase 3. Save the reviewer response and any fixes in `refine-logs/EXPERIMENT_CODE_REVIEW.md`. If reviewer delegation is unavailable, emit `REVIEW_UNAVAILABLE` (or only if the user explicitly waives review, run the same checklist locally and mark `[local-only]`).
+
+**Pre-deployment gate (unconditional, before Phase 3 or Phase 4 — regardless of `SANITY_FIRST`):** Check `AUTO_DEPLOY = false` BEFORE launching the first remote experiment (including sanity or multi-seed jobs) — pause at the deployment checkpoint below for manual approval unless the user explicitly asked to run this command now.
 
 ### Phase 3: Sanity Check (if SANITY_FIRST = true)
 
@@ -216,6 +218,8 @@ deployment with broken code.
 If the same sanity failure repeats, trigger a second opinion: summarize the plan, code diff, command, logs, backend, and failure, then ask a fresh Codex reviewer agent for a rescue diagnosis. Apply only concrete fixes grounded in the logs.
 
 ### Phase 4: Deploy Full Experiments
+
+**Autonomous compute admission (M0 → M1 → M2):** Before autonomously expanding to M2 multi-seed sweeps, verify M0 sanity passed AND **M1 Directional Smoke** returned **readable, fair comparative metrics with an explicit `GO` decision** (1 fair baseline vs. candidate, or reuse a comparable Pilot). For high-variance regimes (RL, Diffusion, low-data), a single-seed drop marks `UNCERTAIN` (never refutation). Use a separate manifest and `--state` per batch (never cross-batch `depends_on`). *Explicit user requests to run a specific grid or sweep always proceed directly.*
 
 Deploy experiments following the plan's milestone order. Route by job count and dependencies:
 
@@ -315,9 +319,9 @@ Append each completed experiment to `EXPERIMENT_LOG.md`:
 - **Reproduce**: `python train.py --config configs/run_id.yaml --seed 42`
 ```
 
-### Phase 5.6: Auto Ablation Planning
+### Phase 5.6: Auto Ablation Planning (Plan-Only Default)
 
-After main experiments (M2) complete with positive results, invoke `/ablation-planner` to design ablation studies:
+After main experiments (M2) complete with positive results, invoke `/ablation-planner` in **plan-only** mode (do NOT launch ablation runs before Stage 2 approves execution; explicit user requests to run ablations proceed directly):
 
 - Read the main results and method description
 - Generate a claim-driven ablation plan: which components to remove, what to compare, and expected outcomes
