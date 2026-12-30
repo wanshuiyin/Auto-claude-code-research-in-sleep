@@ -47,6 +47,7 @@ overleaf-sync	optional	implicit
 paper-claim-audit	core	implicit
 paper-compile	core	implicit
 paper-figure	core	implicit
+paper-hygiene-audit	optional	implicit
 paper-illustration	optional	implicit
 paper-illustration-image2	optional	implicit
 paper-plan	core	implicit
