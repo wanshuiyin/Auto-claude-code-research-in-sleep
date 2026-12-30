@@ -687,11 +687,12 @@ Suggested next step: /experiment-plan
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Key Rules
 
+- **Minimal core & non-destructive Subtraction Move**: Before adding a new component, ask whether removing or simplifying an existing component achieves the same gain (`Baseline + X` vs. `Full` vs. `Baseline`). Test simplifications on an isolated branch or config while preserving prior code and runs. Never block an explicit user-requested method.
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
 - **Anchor first, every round.** Always carry forward the same Problem Anchor.

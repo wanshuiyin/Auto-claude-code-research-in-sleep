@@ -224,6 +224,22 @@ def test_grouped_numbers_do_not_expose_exponents_or_trailing_decimal_tails():
             assert ec.check_claim(tail, "r.txt", d)["status"] == "verified"
 
 
+def test_compact_json_and_array_structural_matching():
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "compact.json", '{"accuracy":0.8473,"flag":true}')
+        assert ec.check_claim("0.8473", "compact.json", d)["status"] == "verified"
+        assert ec.check_claim("84.73%", "compact.json", d)["status"] == "value_not_found"
+        assert ec.check_claim("1", "compact.json", d)["status"] == "value_not_found"
+
+        _write(d, "arr.json", "[1,234]")
+        assert ec.check_claim("1234", "arr.json", d)["status"] == "value_not_found"
+        assert ec.check_claim("1", "arr.json", d)["status"] == "verified"
+        assert ec.check_claim("234", "arr.json", d)["status"] == "verified"
+
+        _write(d, "time.txt", "run started at 12:30")
+        assert ec.check_claim("30", "time.txt", d)["status"] == "value_not_found"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = failed = 0

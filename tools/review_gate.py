@@ -149,8 +149,8 @@ def evaluate_transition(
     manual_available: bool = False,
     manual_identity_reported: bool = False,
     native_evidence: NativeEvidence | None = None,
-    review_completed: bool = False,
-    review_scope_complete: bool = False,
+    review_completed: bool | None = None,
+    review_scope_complete: bool | None = None,
     review_status: str = "",
 ) -> Transition:
     """Return the authoritative transition for one completed review round.
@@ -372,15 +372,6 @@ def evaluate_transition(
             "accepted" if independence == "cross-family" else "provisional",
         )
 
-    if not positive:
-        return Transition(
-            "continue",
-            backend,
-            requires_external_acquittal,
-            "unverified",
-            "positive threshold not met",
-        )
-
     if backend == "llm-chat":
         if requires_external_acquittal:
             return Transition(
@@ -389,6 +380,18 @@ def evaluate_transition(
                 True,
                 "unverified",
                 "Copilot finalizer state permits only codex or manual",
+            )
+        if (
+            (review_status.strip() and _normalized(review_status) not in SUCCESSFUL_REVIEW_STATUSES)
+            or review_completed is False
+            or review_scope_complete is False
+        ):
+            return Transition(
+                "review_unavailable",
+                None,
+                False,
+                "unverified",
+                "HTTP review did not complete successfully within its required scope",
             )
         if executor not in KNOWN_FAMILIES or reviewer not in KNOWN_FAMILIES:
             return Transition(
@@ -406,12 +409,29 @@ def evaluate_transition(
                 "failed",
                 "HTTP reviewer is same-family as the declared executor model",
             )
+        if not positive:
+            return Transition(
+                "continue",
+                backend,
+                False,
+                "caller_declared",
+                "completed HTTP reviewer did not meet the positive threshold",
+            )
         return Transition(
             "stop",
             None,
             False,
             "caller_declared",
             "HTTP reviewer returned a positive cross-family verdict; executor identity remains caller-declared",
+        )
+
+    if not positive:
+        return Transition(
+            "continue",
+            backend,
+            requires_external_acquittal,
+            "unverified",
+            "positive threshold not met",
         )
 
     if backend in {"codex", "oracle-pro", "agy"} and not requires_external_acquittal:
@@ -505,8 +525,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--manual-available", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--manual-identity-reported", action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument("--native-evidence", default="")
-    parser.add_argument("--review-completed", action="store_true")
-    parser.add_argument("--review-scope-complete", action="store_true")
+    parser.add_argument("--review-completed", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--review-scope-complete", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--review-status", default="")
     return parser
 

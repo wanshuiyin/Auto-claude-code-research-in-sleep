@@ -155,6 +155,20 @@ class ModelTest(unittest.TestCase):
 
         self.assertTrue(confirmed)
 
+    def test_profile_selection_pulls_transitive_requires_and_excludes_retired(self):
+        pf = self.tmp / "skill-profiles.tsv"
+        pf.write_text(
+            "# skill\tprofile\tinvocation\n"
+            "alpha\toptional\timplicit\n"
+            "beta\tcore\timplicit\n"
+            "gamma\tretired\tretired\n"
+        )
+        profiles = sp.parse_profiles(pf)
+        core = sp.resolve_profile_selection("core", profiles, self.skills, ["alpha", "beta", "gamma"])
+        self.assertEqual(core, {"alpha", "beta"})
+        all_sel = sp.resolve_profile_selection("all", profiles, self.skills, ["alpha", "beta", "gamma"])
+        self.assertEqual(all_sel, {"alpha", "beta"})
+
 
 @unittest.skipUnless(Path("/usr/bin/expect").exists(), "expect not available")
 class CursesE2ETest(unittest.TestCase):

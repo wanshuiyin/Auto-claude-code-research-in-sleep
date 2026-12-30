@@ -1,5 +1,7 @@
 # Reviewer Routing
 
+> **Lazy-loading rule:** Read only the section for the active resolved reviewer backend; skip inactive Oracle, Copilot, Grok, Antigravity, or manual branches unless selected or falling back.
+
 ## Default Reviewer Contract
 
 Resolve invocation directives, `.aris/reviewer.json`, then the host default via

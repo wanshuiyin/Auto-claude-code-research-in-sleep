@@ -10,6 +10,17 @@
 
 ## 2026 年 12 月
 
+- **2026-12-30** — ![HAPPY 2027](https://img.shields.io/badge/HAPPY_2027-red?style=flat-square) 🎆 **Happy 2027！给 Harness 做减法，给科研品味做加法**（[#609](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/pull/609)–[#613](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/pull/613)）
+
+  在过去一年的真实使用和跨框架对比里，我们反复遇到一种情况：**Agent 明明每一步都按流程做对了，最后做出来的研究却让人一点也不满意**——花了三小时写方法 A 就不舍得换更有潜力的 B（**路径依赖 Idea Lock-in**）；五个模块叠上去涨了 2 个点，却没发现只留最后一项数据增强就能拿走 90% 的收益（**靠复杂度刷点 Complexity Hacking**）；审稿人提一句就补一堆实验，哪怕所有结果都不会改变下一步决定（**实验膨胀 Experiment Inflation**）；把“A 领域方法 + B 领域模块 + C 领域策略”拼出一个没人做过的组合就当创新（**组合式伪创新 Novelty Hacking**）；或者撞见了“推理越长准确率反而稳定下降”的反常现象，随手记成一次失败实验就滑过去了（**错过意外发现 Unexpected Discovery**）。
+
+  🪶 **越来越厚重的 Harness 是一个 Bitter Lesson**：遇到这些问题时，最容易想到的办法就是把脚手架越搭越厚——加常驻 Agent、设死板门禁、塞更长的 Prompt。但模型越强，沉重的 Harness 越会挤占上下文、把思路框死在平庸的八股套路里。所以这次年终升级，我们坚持 **0 新增顶层工作流、0 新增常驻 Agent、0 新增独立生产 `.py` 脚本**，顺着已有机制做了五件事迎接 2027 🎉：
+  - 🧠 **记住你的科研品味，学会做减法与抓反常**：不同人对“好研究”的理解差别很大——有人偏爱极简方法，有人看重理论和机理解释，有人愿意为高风险问题投算力。Research Wiki 现在能逐步沉淀你自己的偏好（你明确说的直接记下；从单次选择里推断出来的先作为候选，避免一次临时决定变成永久死规矩——偏好用来引导选什么题、优先选多简单的方案，但遇到打脸假设的负结果照实记录，绝不顺着偏好硬圆）。同时，有正有负的尝试不再被一棍子打死，而是记清“什么条件下有效、什么条件下失效”；查新拆成 **有没有人做过（Novelty）/ 为什么非做不可（Necessity）/ 做完能多懂什么（Insight）**；方法打磨与消融支持 `Baseline + 单一组件` 归因并主动删掉多余模块；跑重实验前先问“不同结果会改变什么决定”；`/analyze-results` 遇到反常现象会先排查 bug、再提竞争解释、用小预算做一次区分检验。
+  - 🛡️ **省下无效烧卡的算力漏斗与底层修补**：大实验铺开前先过语法检查和小预算冒烟测试（确认方向走得通再扩），`/ablation-planner` 默认只出消融方案、不擅自直接跑满 GPU；同时修掉了上游任务卡死下游还照跑烧卡、审稿接口报错却被误判通过、紧凑 JSON 数字漏检等几处实打实的底层问题。
+  - ⚡ **更轻的默认上下文**：多轮审稿不再把历次长评整段重复塞进上下文，只保留还没解决的问题清单（原文归档在 `.aris/traces/` 备查）；砍掉重复查新与审稿 Prompt 里多余的规则噪音，默认流程更省 token。
+  - 🎨 **发布会式论文写作 & HTML/SVG 矢量科研画图**：去掉死板的“5 句话公式摘要”，改成 120–180 词直接亮出核心矛盾与最硬结果的叙事；`/paper-figure` 默认嵌入 TrueType 矢量字体（投稿前自动检查，告别被会议系统拒收的 Type 3 字体）、换上 Okabe-Ito 学术配色并整理了高星开源科研画图库指南；`/paper-writing` 正式接通离线 **HTML/CSS + SVG → 矢量 PDF** 架构图管线（`illustration: html`）。
+  - 📦 **技能目录瘦身与分层（88 → 85，Core 38）**：合并退役了 3 个功能重叠的旧技能（`paper-poster`、`gemini-search`、`auto-review-loop-minimax`，原有用法全部保留在对应主技能中），把 8 个低频/特权工具设为仅点名触发；全部安装器新增 `--profile core`（只装最核心的 **38** 项科研技能，需要时随时切回 `all` **85** 项），升级脚本也会完整保护你在技能目录里的个人脚本、隐藏文件和软链接。
+
 - **2026-12-24** — ![NEW](https://img.shields.io/badge/NEW-red?style=flat-square) 🏟️ **[AutoResearch Arena](https://github.com/agentos-openlab/autoresearch-arena)：一条命令同台跑 8 个自动科研框架** —— ARIS、AI-Scientist-v2、AI-Researcher、AutoResearchClaw、DeepScientist、Dr. Claw、EvoScientist、VeriLoop 各自在 Docker 里走原生流程（`python3 scripts/arena.py run --topic all --framework all`）。[排行榜](https://agentos-openlab.github.io/autoresearch-arena/leaderboard/)既看最终结果，也按源证据评六个过程维度；写一个 adapter 即可接入自己的框架。我们参与共建。[论文](https://arxiv.org/abs/2612.10395)
 
 - **2026-12-14** — **实验没赢，继续补实验还是换方向？** Claude Code 和 Codex 两端在自动审稿前，先对照原始目标判断结果。可以补一次关键对照、在预算内换一个候选，或停下。[图解这次改动](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/research-direction.html)。

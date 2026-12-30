@@ -43,7 +43,7 @@ Writer choice is independent of reviewer routing. Accept user/project preference
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via Codex MCP for plan review, figure review, writing review, and improvement loop.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause and wait for user approval after each phase.
 - **HUMAN_CHECKPOINT = false** — When `true`, the improvement loop (Phase 5) pauses after each round's review to let you see the score and provide custom modification instructions. When `false` (default), the loop runs fully autonomously. Passed through to `/auto-paper-improvement-loop`.
-- **ILLUSTRATION = `figurespec`** — Architecture/illustration generator for Phase 2b: `figurespec` (default, deterministic JSON→SVG via `/figure-spec`, best for architecture/workflow/topology), `gemini` (AI-generated via `/paper-illustration`, best for qualitative method illustrations; needs `GEMINI_API_KEY`), `codex-image2` (AI-generated via `/paper-illustration-image2` through the local Codex native image bridge — no external API key, uses your ChatGPT Plus/Pro quota; experimental), `mermaid` (Mermaid syntax via `/mermaid-diagram`, free, best for flowcharts), or `false` (skip Phase 2b, manual only).
+- **ILLUSTRATION = `figurespec`** — Architecture/illustration generator for Phase 2b: `figurespec` (default, deterministic JSON→SVG via `/figure-spec`, best for architecture/workflow/topology), `html` (offline HTML/CSS+SVG→cropped vector PDF via `figure_renderer.py render-html`, optional Playwright/Chrome), `gemini` (AI-generated via `/paper-illustration`, best for qualitative method illustrations; needs `GEMINI_API_KEY`), `codex-image2` (AI-generated via `/paper-illustration-image2` through the local Codex native image bridge — no external API key, uses your ChatGPT Plus/Pro quota; experimental), `mermaid` (Mermaid syntax via `/mermaid-diagram`, free, best for flowcharts), or `false` (skip Phase 2b, manual only).
 
 > Override inline: `/paper-writing "NARRATIVE_REPORT.md" — venue: NeurIPS, illustration: gemini, human checkpoint: true`
 > IEEE example: `/paper-writing "NARRATIVE_REPORT.md" — venue: IEEE_JOURNAL`
@@ -232,29 +232,8 @@ contract is what gets graded.)
        CONTRACT_ACCEPTED: yes    or    CONTRACT_ACCEPTED: no
        followed by your numbered revision demands if no.
 
-       === SCOPE LIMITS (these bound what you PROPOSE, never what you look for) ===
-       Report anything that is actually wrong here — including a rare-looking case, if
-       this repo actually produces it. Then keep the fix in scope:
-       1. This is a RESEARCH-WORKFLOW tool, not a security paper. Verification is
-          welcome; over-defense is not. Assume a cooperating operator on their own
-          machine — a malicious local user is NOT in the threat model.
-       2. Do NOT propose SHA / hash / content-fingerprint / digest-binding schemes.
-          Reporting a real defect in hashing code that already exists is fine.
-       3. NO speculative machinery: do not add feature flags, migration frameworks,
-          compat layers, wrappers, pins, or similar mechanisms unless evidence shows
-          a current repo defect they fix or an explicit existing invariant they must
-          preserve. "Load-bearing", "compatibility", and "not scaffolding" are labels,
-          not evidence. Point to the failing path/artifact or invariant, and check the
-          proposal's factual premises, such as whether a named package version exists.
-       4. NO corner-case obsession: exotic encodings, symlink races, RTL text and
-          millisecond races are out of scope unless you can show the case arises here.
-       5. Where a rubric or checklist is genuinely needed, do not over-mechanize
-          judgement. A clear sentence a human reads beats a scored table nobody
-          maintains.
-       Exception: code that runs remote commands, starts a network service, or installs
-       an MCP server runs on the user's machine with their credentials — trust-boundary
-       findings there are in scope and the default is strict.
-       Say plainly when something is correct. Do not manufacture findings.
+       === REVIEW SCOPE ===
+       Report real scientific, experimental, or logical defects; do not manufacture findings, demand non-decision-bearing experiments, or propose speculative defensive machinery. Say plainly when something holds up.
    ```
 
    A reply with a missing or malformed `CONTRACT_ACCEPTED:` line is treated as
@@ -323,6 +302,14 @@ If the paper plan includes architecture diagrams, pipeline figures, audit cascad
 
 If `— style-ref: <source>` was passed and the helper succeeded above, append `— style-ref: <source>` to the invocation below as well.
 
+**When `illustration: html`** — invoke `/figure-spec` in offline HTML/CSS+SVG mode:
+```bash
+python3 "$FIGURE_RENDERER" render-html figures/<name>.html --pdf figures/<name>.pdf --png figures/<name>.png --width-px 960 --height-px 420
+```
+- CSS Grid/Flexbox cards, CJK/EN wrapping, and DOM-measured `<svg>` arrows via `getScreenCTM().inverse()` (see `skills/figure-spec/references/html-illustration.md`)
+- External network requests are blocked; if Playwright/Chromium is unavailable, keep `.html`, report `pdf_verified: false`, and never silently swap backends
+- Optional user-requested AI draft → HTML/SVG re-implementation applies to concept/architecture diagrams only (never data plots); all labels, math, and arrows come strictly from the paper and verified code
+
 **When `illustration: gemini`** — invoke `/paper-illustration`:
 ```
 /paper-illustration "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
@@ -355,6 +342,7 @@ If `— style-ref: <source>` was passed and the helper succeeded above, append `
 
 **Choosing the right mode:**
 - Formal architecture / workflow / topology figures → `figurespec` (default)
+- Multi-card CSS Grid/Flexbox + CJK/math architecture figures → `html` (offline Playwright/Chrome)
 - Method concept illustrations with natural style, have `GEMINI_API_KEY` → `gemini`
 - Method concept illustrations, prefer ChatGPT Plus/Pro quota over Gemini key → `codex-image2`
 - Quick flowchart / state machine → `mermaid`
@@ -904,7 +892,7 @@ or directly if `assurance=draft`)
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — note: paper-writing always outputs English LaTeX for venue submission
 
 ## Key Rules

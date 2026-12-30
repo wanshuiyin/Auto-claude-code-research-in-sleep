@@ -167,7 +167,8 @@ Before drafting the front matter, re-read the one-sentence contribution from `PA
 - Must be self-contained (understandable without reading the paper)
 - Structure: problem → approach → key result → implication
 - Include one concrete quantitative result
-- 150-250 words (check venue limit)
+- 120–180 words by default (check venue limit)
+- Lead with decisive contribution, evidence, and scope (flexible structure per `../shared-references/writing-principles.md`)
 - No citations, no undefined acronyms
 - No `\begin{abstract}` — that's in main.tex
 

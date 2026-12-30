@@ -190,20 +190,28 @@ def validate_spec(spec: dict) -> list:
 
     # Canvas validation
     for dim in ("width", "height"):
-        val = canvas.get(dim)
-        if val is not None:
-            if isinstance(val, bool) or not isinstance(val, (int, float)):
-                issues.append(f"CRITICAL: canvas.{dim} must be a number")
-            elif val <= 0:
-                issues.append(f"CRITICAL: canvas.{dim} must be positive")
+        if dim in canvas and canvas[dim] is None:
+            issues.append(f"CRITICAL: canvas.{dim} must be a number")
+        else:
+            val = canvas.get(dim)
+            if val is not None:
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    issues.append(f"CRITICAL: canvas.{dim} must be a number")
+                elif val <= 0:
+                    issues.append(f"CRITICAL: canvas.{dim} must be positive")
 
     # Style validation
     st = spec.get("style", {})
-    fs = st.get("font_size")
-    if fs is not None and (isinstance(fs, bool) or not isinstance(fs, (int, float)) or fs <= 0):
-        issues.append(f"CRITICAL: style.font_size must be a positive number")
+    if "font_size" in st and st["font_size"] is None:
+        issues.append("CRITICAL: style.font_size must be a positive number")
+    else:
+        fs = st.get("font_size")
+        if fs is not None and (isinstance(fs, bool) or not isinstance(fs, (int, float)) or fs <= 0):
+            issues.append(f"CRITICAL: style.font_size must be a positive number")
     pal = st.get("palette")
-    if pal is not None:
+    if "palette" in st and pal is None:
+        issues.append("CRITICAL: style.palette must be a non-empty list of hex colors")
+    elif pal is not None:
         if not isinstance(pal, list) or len(pal) == 0:
             issues.append(f"CRITICAL: style.palette must be a non-empty list of hex colors")
         else:
@@ -224,6 +232,9 @@ def validate_spec(spec: dict) -> list:
         if not nid:
             issues.append(f"CRITICAL: node[{i}] missing 'id'")
             continue
+        if isinstance(nid, bool) or not isinstance(nid, (str, int, float)):
+            issues.append(f"CRITICAL: node[{i}] 'id' must be a scalar string or number, got {type(nid).__name__}")
+            continue
         if nid in node_ids:
             issues.append(f"CRITICAL: duplicate node id '{nid}'")
         node_ids.add(nid)
@@ -235,13 +246,16 @@ def validate_spec(spec: dict) -> list:
             elif isinstance(node[coord], bool) or not isinstance(node[coord], (int, float)):
                 issues.append(f"CRITICAL: node '{nid}' {coord} must be a number, got {type(node[coord]).__name__}")
         for dim in ("width", "height"):
-            val = node.get(dim)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-                issues.append(f"CRITICAL: node '{nid}' {dim} must be a number, got {type(val).__name__}")
-            elif val is not None and val <= 0:
-                issues.append(f"CRITICAL: node '{nid}' {dim} must be positive ({val})")
+            if dim in node and node[dim] is None:
+                issues.append(f"CRITICAL: node '{nid}' {dim} must be a number, got NoneType")
+            else:
+                val = node.get(dim)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    issues.append(f"CRITICAL: node '{nid}' {dim} must be a number, got {type(val).__name__}")
+                elif val is not None and val <= 0:
+                    issues.append(f"CRITICAL: node '{nid}' {dim} must be positive ({val})")
         shape = node.get("shape", "rounded")
-        if shape not in ALLOWED_SHAPES:
+        if not isinstance(shape, str) or shape not in ALLOWED_SHAPES:
             issues.append(f"WARN: node '{nid}' unknown shape '{shape}', will use 'rounded'")
 
     for i, edge in enumerate(spec.get("edges", [])):
@@ -251,13 +265,16 @@ def validate_spec(spec: dict) -> list:
         src, dst = edge.get("from"), edge.get("to")
         if not src or not dst:
             issues.append(f"CRITICAL: edge[{i}] missing 'from' or 'to'")
+        elif (isinstance(src, bool) or not isinstance(src, (str, int, float))
+              or isinstance(dst, bool) or not isinstance(dst, (str, int, float))):
+            issues.append(f"CRITICAL: edge[{i}] 'from'/'to' must be scalar ids")
         else:
             if src not in node_ids:
                 issues.append(f"CRITICAL: edge[{i}] 'from' references unknown node '{src}'")
             if dst not in node_ids:
                 issues.append(f"CRITICAL: edge[{i}] 'to' references unknown node '{dst}'")
         style = edge.get("style", "solid")
-        if style not in ALLOWED_STYLES:
+        if not isinstance(style, str) or style not in ALLOWED_STYLES:
             issues.append(f"WARN: edge[{i}] unknown style '{style}', will use 'solid'")
 
     for i, group in enumerate(spec.get("groups", [])):
@@ -269,21 +286,33 @@ def validate_spec(spec: dict) -> list:
             issues.append(f"WARN: group[{i}] node_ids must be a list")
             continue
         for nid in node_ids_list:
-            if nid not in node_ids:
+            if isinstance(nid, bool) or not isinstance(nid, (str, int, float)):
+                issues.append(f"CRITICAL: group[{i}] node_ids entry must be a scalar id")
+            elif nid not in node_ids:
                 issues.append(f"WARN: group[{i}] references unknown node '{nid}'")
 
     # Edge numeric validation
     for i, edge in enumerate(spec.get("edges", [])):
+        if not isinstance(edge, dict):
+            continue
         for field in ("thickness",):
-            val = edge.get(field)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-                issues.append(f"WARN: edge[{i}] {field} must be a number")
+            if field in edge and edge[field] is None:
+                issues.append(f"CRITICAL: edge[{i}] {field} must be a number")
+            else:
+                val = edge.get(field)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    issues.append(f"CRITICAL: edge[{i}] {field} must be a number")
 
     # Group numeric validation
     for i, group in enumerate(spec.get("groups", [])):
-        val = group.get("padding")
-        if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-            issues.append(f"WARN: group[{i}] padding must be a number")
+        if not isinstance(group, dict):
+            continue
+        if "padding" in group and group["padding"] is None:
+            issues.append(f"CRITICAL: group[{i}] padding must be a number")
+        else:
+            val = group.get("padding")
+            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                issues.append(f"CRITICAL: group[{i}] padding must be a number")
 
     # Free label numeric + anchor validation
     for i, label in enumerate(spec.get("labels", [])):
@@ -291,26 +320,34 @@ def validate_spec(spec: dict) -> list:
             issues.append(f"CRITICAL: labels[{i}] must be a dict")
             continue
         anchor = label.get("anchor")
-        if anchor and anchor not in ALLOWED_ANCHORS:
+        if anchor and (not isinstance(anchor, str) or anchor not in ALLOWED_ANCHORS):
             issues.append(f"WARN: label[{i}] unknown anchor '{anchor}', will use 'middle'")
         for field in ("x", "y", "font_size"):
-            val = label.get(field)
-            if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
-                issues.append(f"WARN: label[{i}] {field} must be a number")
+            if field in label and label[field] is None:
+                issues.append(f"CRITICAL: label[{i}] {field} must be a number")
+            else:
+                val = label.get(field)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    issues.append(f"CRITICAL: label[{i}] {field} must be a number")
 
     # Node font_size validation
     for node in nodes:
         if not isinstance(node, dict):
             continue
         nid = node.get("id", "?")
-        nfs = node.get("font_size")
-        if nfs is not None and (isinstance(nfs, bool) or not isinstance(nfs, (int, float)) or nfs <= 0):
-            issues.append(f"WARN: node '{nid}' font_size must be a positive number")
+        if "font_size" in node and node["font_size"] is None:
+            issues.append(f"CRITICAL: node '{nid}' font_size must be a positive number")
+        else:
+            nfs = node.get("font_size")
+            if nfs is not None and (isinstance(nfs, bool) or not isinstance(nfs, (int, float)) or nfs <= 0):
+                issues.append(f"CRITICAL: node '{nid}' font_size must be a positive number")
 
     # Overlap detection (shape-aware bounding for circles)
     def _effective_bounds(n):
         w = n.get("width", DEFAULT_NODE["width"])
         h = n.get("height", DEFAULT_NODE["height"])
+        if not all(not isinstance(v, bool) and isinstance(v, (int, float)) for v in (w, h)):
+            return None, None
         if n.get("shape") == "circle":
             d = max(w, h)
             return d, d
@@ -326,6 +363,10 @@ def validate_spec(spec: dict) -> list:
             bx, by = b.get("x", 0), b.get("y", 0)
             aw, ah = _effective_bounds(a)
             bw, bh = _effective_bounds(b)
+            if None in (aw, ah, bw, bh):
+                continue
+            if not all(not isinstance(v, bool) and isinstance(v, (int, float)) for v in (ax, ay, bx, by, aw, ah, bw, bh)):
+                continue
             if (abs(ax - bx) < (aw + bw) / 2 - 5 and
                     abs(ay - by) < (ah + bh) / 2 - 5):
                 issues.append(f"WARN: nodes '{a.get('id')}' and '{b.get('id')}' may overlap")
@@ -391,13 +432,18 @@ def render_svg(spec: dict) -> str:
         n["label"] = sanitize_text(n.get("label", ""))
         if n.get("sublabel"):
             n["sublabel"] = sanitize_text(n["sublabel"])
-        if n.get("shape") not in ALLOWED_SHAPES:
+        if not isinstance(n.get("shape"), str) or n.get("shape") not in ALLOWED_SHAPES:
             n["shape"] = "rounded"
         node_map[n["id"]] = n
 
     # --- Render groups (background layer) ---
     for group in spec.get("groups", []):
-        gnodes = [node_map[nid] for nid in group.get("node_ids", []) if nid in node_map]
+        if not isinstance(group, dict) or not isinstance(group.get("node_ids", []), list):
+            continue
+        gnodes = [
+            node_map[nid] for nid in group.get("node_ids", [])
+            if isinstance(nid, (str, int, float)) and not isinstance(nid, bool) and nid in node_map
+        ]
         if not gnodes:
             continue
         pad = group.get("padding", 20)
@@ -437,7 +483,7 @@ def render_svg(spec: dict) -> str:
             continue
 
         color = sanitize_color(e["color"])
-        e_style = e["style"] if e["style"] in ALLOWED_STYLES else "solid"
+        e_style = e["style"] if isinstance(e.get("style"), str) and e["style"] in ALLOWED_STYLES else "solid"
 
         # Find matching arrow marker
         marker_id = "arrow-default"
@@ -609,8 +655,10 @@ def render_svg(spec: dict) -> str:
 
     # --- Free labels ---
     for label in spec.get("labels", []):
+        if not isinstance(label, dict):
+            continue
         anchor = label.get("anchor", "middle")
-        if anchor not in ALLOWED_ANCHORS:
+        if not isinstance(anchor, str) or anchor not in ALLOWED_ANCHORS:
             anchor = "middle"
         lbl = SubElement(svg, "text", {
             "x": f"{label.get('x', 0):.1f}",
@@ -718,6 +766,138 @@ FigureSpec JSON Schema:
 """
 
 
+def _system_chrome_candidates() -> list:
+    import os
+    import shutil
+    raw = []
+    if os.environ.get("CHROME_PATH"):
+        raw.append(os.environ["CHROME_PATH"])
+    raw.extend([
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome") or "",
+        shutil.which("chromium") or "",
+        shutil.which("chromium-browser") or "",
+    ])
+    seen, out = set(), []
+    for c in raw:
+        if c and c not in seen and Path(c).is_file():
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def render_html_figure(html_path: str, pdf_path: str = None, png_path: str = None,
+                       width_px: int = 960, height_px: int = 540) -> dict:
+    """Render a local self-contained HTML/CSS+SVG figure to cropped vector PDF/PNG offline.
+
+    Lazily imports Playwright so JSON->SVG usage needs zero browser dependencies.
+    Blocks all external network requests (http/https/ws/wss). On missing browser,
+    keeps the source .html intact and reports pdf_verified=False honestly.
+    """
+    src = Path(html_path).resolve()
+    if not src.is_file():
+        return {"ok": False, "pdf_verified": False, "error": f"HTML file not found: {src}", "html": str(src)}
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as exc:
+        return {
+            "ok": False,
+            "pdf_verified": False,
+            "html": str(src),
+            "error": f"playwright unavailable ({exc}); HTML preserved, PDF not generated or verified.",
+        }
+
+    blocked_urls = []
+    try:
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch()
+            except Exception as bundled_err:
+                browser = None
+                for exe in _system_chrome_candidates():
+                    try:
+                        browser = p.chromium.launch(executable_path=exe)
+                        break
+                    except Exception:
+                        continue
+                if browser is None:
+                    return {
+                        "ok": False,
+                        "pdf_verified": False,
+                        "html": str(src),
+                        "error": f"Chromium/Chrome unavailable ({bundled_err}); HTML preserved, PDF not generated or verified.",
+                    }
+            try:
+                ctx = browser.new_context(
+                    viewport={"width": width_px, "height": height_px},
+                    offline=True,
+                    service_workers="block",
+                )
+
+                def _block_remote(route):
+                    url = route.request.url
+                    if url.startswith(("http://", "https://", "ws://", "wss://")):
+                        blocked_urls.append(url)
+                        route.abort()
+                    else:
+                        route.continue_()
+
+                ctx.route("**/*", _block_remote)
+                if hasattr(ctx, "route_web_socket"):
+                    ctx.route_web_socket("**/*", lambda ws: (blocked_urls.append(ws.url), ws.close()))
+                page = ctx.new_page()
+                page.emulate_media(media="print")
+                page.goto(src.as_uri(), wait_until="load")
+                page.evaluate(
+                    """async () => {
+                        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                        if (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) {
+                            await window.MathJax.startup.promise;
+                        }
+                        await Promise.all(
+                            Array.from(document.images)
+                                .filter(img => !img.complete)
+                                .map(img => new Promise(res => { img.onload = img.onerror = res; }))
+                        );
+                        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                    }"""
+                )
+                if pdf_path:
+                    out_pdf = Path(pdf_path)
+                    out_pdf.parent.mkdir(parents=True, exist_ok=True)
+                    page.pdf(
+                        path=str(out_pdf),
+                        width=f"{width_px}px",
+                        height=f"{height_px}px",
+                        margin={"top": "0px", "right": "0px", "bottom": "0px", "left": "0px"},
+                        print_background=True,
+                    )
+                if png_path:
+                    out_png = Path(png_path)
+                    out_png.parent.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(out_png), full_page=False)
+            finally:
+                browser.close()
+    except Exception as exc:
+        return {
+            "ok": False,
+            "pdf_verified": False,
+            "html": str(src),
+            "blocked_external_requests": blocked_urls,
+            "error": str(exc),
+        }
+
+    return {
+        "ok": True,
+        "pdf_verified": bool(pdf_path and Path(pdf_path).is_file()),
+        "html": str(src),
+        "pdf": str(pdf_path) if pdf_path else None,
+        "png": str(png_path) if png_path else None,
+        "blocked_external_requests": blocked_urls,
+    }
+
+
 # ============================================================
 # CLI
 # ============================================================
@@ -731,6 +911,13 @@ def main():
     p_render.add_argument("--output", "-o", default=None, help="Output SVG path")
     p_render.add_argument("--preview", action="store_true", help="Also generate PNG preview")
 
+    p_html = subparsers.add_parser("render-html", help="Render offline HTML/CSS+SVG figure to PDF/PNG (optional Playwright)")
+    p_html.add_argument("html_file", help="Local self-contained HTML file")
+    p_html.add_argument("--pdf", default=None, help="Output cropped vector PDF path")
+    p_html.add_argument("--png", default=None, help="Optional PNG preview path")
+    p_html.add_argument("--width-px", type=int, default=960, help="Canvas width in px")
+    p_html.add_argument("--height-px", type=int, default=540, help="Canvas height in px")
+
     p_validate = subparsers.add_parser("validate", help="Validate FigureSpec JSON")
     p_validate.add_argument("spec_file", help="FigureSpec JSON file")
 
@@ -741,6 +928,13 @@ def main():
     if args.command == "schema":
         print(SCHEMA_DOC)
         return
+
+    if args.command == "render-html":
+        result = render_html_figure(args.html_file, pdf_path=args.pdf, png_path=args.png,
+                                    width_px=args.width_px, height_px=args.height_px)
+        stream = sys.stdout if result["ok"] else sys.stderr
+        print(json.dumps(result, ensure_ascii=False), file=stream)
+        sys.exit(0 if result["ok"] else 2)
 
     if args.command == "validate":
         with open(args.spec_file, encoding="utf-8") as f:

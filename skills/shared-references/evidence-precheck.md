@@ -28,18 +28,18 @@ spares the codex call on fabricated evidence.
 ## Conservative by design
 
 The pre-check favors **false-negative over false-positive**: when in doubt it
-returns not-verified and lets the jury decide — it must never emit a false
-`verified`. A pure number is matched by **numeric-token equality** (so `73.2`
-matches `73.20` but `73` does NOT match `73.5`); a non-numeric value by
+returns `value_not_found` and lets recomputation or the jury decide — it must never emit a false
+`verified` (and `value_not_found` by itself does NOT prove fabrication for derived means or converted units). A pure number is matched by **numeric-token equality** (or structured JSON `Decimal` equality, skipping booleans; so `73.2`
+matches `73.20` and `{"acc":73.2}`, while `73` does NOT match `73.5` and `[1,234]` does NOT match `1234`); a non-numeric value by
 normalized substring.
 
 ## Where ARIS uses it
 
 - **`/result-to-claim`** Step 1.5: parse each claim's cited `(value, source)`,
-  run the batch pre-check, and **before the codex judgment** mark any claim whose
-  evidence is `path_missing` / `value_not_found` as **unsupported — evidence not
-  found**, and pass the per-claim pre-check status into the codex prompt so the
-  jury sees which claims have verified vs hallucinated evidence.
+  run the batch pre-check, treat `path_missing` as a broken source and
+  `value_not_found` as **unverified** (route derived means, unit conversions, or
+  rounding to recomputation or the jury — do not assume fabrication), and pass
+  the per-claim pre-check status into the Step-2 reviewer prompt.
 - **To extend:** `/experiment-audit` (the "phantom results" check is exactly
   this) and `/paper-claim-audit` (every reported number → its result file).
 

@@ -8,7 +8,8 @@
 
 - **Description**: [One-paragraph summary of the idea]
 - **Source**: IDEA_REPORT.md, Idea #N
-- **Selection rationale**: [Why this idea over others — pilot results, novelty score, feasibility]
+- **Base repo** *(optional)*: [Official/reproducible baseline codebase path or URL; note verified execution chain]
+- **Selection rationale**: [Why this idea over others — pilot results, novelty/necessity/insight, feasibility]
 
 ## Core Claims
 
@@ -54,6 +55,8 @@
 - [ ] Idea selected
 - [ ] Baseline reproduced
 - [ ] Main method implemented
+- [ ] M0 sanity check passed
+- [ ] M1 directional smoke passed (or comparable pilot reused)
 - [ ] Representative dataset results
 - [ ] Full dataset results
 - [ ] Ablation studies

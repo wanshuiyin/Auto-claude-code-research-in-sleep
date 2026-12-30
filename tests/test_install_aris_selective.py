@@ -554,6 +554,160 @@ class SelectiveInstallTest(unittest.TestCase):
         self.assertEqual(self._installed(), {"alpha", "gamma"})
         self.assertEqual(self._declined(), {"beta", "delta"})
 
+    def test_profile_core_does_not_decline_optional_and_preserves_on_downgrade(self):
+        (self.repo / "tools" / "skill-profiles.tsv").write_text(
+            "# skill\tprofile\tinvocation\n"
+            "alpha\tcore\timplicit\n"
+            "beta\toptional\timplicit\n"
+            "gamma\toptional\timplicit\n"
+            "delta\toptional\timplicit\n"
+        )
+        res = self._run("--profile", "core")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        self.assertEqual(self._installed(), {"alpha"})
+        self.assertEqual(self._declined(), set())
+
+        # Upgrading to --profile all installs optional skills without requiring un-decline.
+        res2 = self._run("--profile", "all")
+        self.assertEqual(res2.returncode, 0, msg=res2.stdout + res2.stderr)
+        self.assertEqual(self._installed(), {"alpha", "beta", "gamma", "delta"})
+
+        # Switching back to --profile core never deletes optional skills unless --prune-to-profile.
+        res3 = self._run("--profile", "core")
+        self.assertEqual(res3.returncode, 0, msg=res3.stdout + res3.stderr)
+        self.assertEqual(self._installed(), {"alpha", "beta", "gamma", "delta"})
+
+        res4 = self._run("--profile", "core", "--prune-to-profile")
+        self.assertEqual(res4.returncode, 0, msg=res4.stdout + res4.stderr)
+        self.assertEqual(self._installed(), {"alpha"})
+
+    def test_smart_update_preserves_customized_subfiles(self):
+        up = self.tmp / "up"
+        loc = self.tmp / "loc"
+        for root in (up, loc):
+            (root / "alpha" / "references").mkdir(parents=True)
+            (root / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody\n")
+            (root / "alpha" / "references" / "note.md").write_text("upstream note\n")
+        (up / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody v2\n")
+        (loc / "alpha" / "references" / "note.md").write_text("my custom note\n")
+        update_script = REPO_ROOT / "tools" / "smart_update.sh"
+        res = subprocess.run(
+            ["bash", str(update_script), "--upstream", str(up), "--local", str(loc), "--apply"],
+            capture_output=True, text=True,
+            env={"HOME": str(self.home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"},
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        self.assertEqual((loc / "alpha" / "references" / "note.md").read_text(), "my custom note\n")
+        self.assertIn("Need merge:  1", res.stdout)
+
+    def test_profile_core_with_skills_and_prune_add_new(self):
+        (self.repo / "tools" / "skill-profiles.tsv").write_text(
+            "# skill\tprofile\tinvocation\n"
+            "alpha\tcore\timplicit\n"
+            "beta\toptional\timplicit\n"
+            "gamma\toptional\timplicit\n"
+            "delta\toptional\timplicit\n"
+        )
+        res = self._run("--profile", "core", "--skills", "beta")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        self.assertEqual(self._installed(), {"alpha", "beta"})
+        self.assertEqual(self._declined(), set())
+
+        res2 = self._run("--profile", "core", "--prune-to-profile", "--add-new")
+        self.assertEqual(res2.returncode, 0, msg=res2.stdout + res2.stderr)
+        self.assertEqual(self._installed(), {"alpha"})
+        self.assertEqual(self._declined(), set())
+
+    def test_smart_update_shared_refs_scripts_missing_skillmd_and_archive(self):
+        import shutil
+
+        # Self-contained temp git repo so the test passes in shallow CI clones.
+        fake_repo = self.tmp / "fake_repo"
+        (fake_repo / "tools").mkdir(parents=True)
+        shutil.copy2(REPO_ROOT / "tools" / "smart_update.sh", fake_repo / "tools" / "smart_update.sh")
+        shutil.copy2(REPO_ROOT / "tools" / "retired-skills.tsv", fake_repo / "tools" / "retired-skills.tsv")
+        pristine_poster = "---\nname: paper-poster\ndescription: retired\n---\nposter body\n"
+        (fake_repo / "skills" / "paper-poster").mkdir(parents=True)
+        (fake_repo / "skills" / "paper-poster" / "SKILL.md").write_text(pristine_poster)
+        git_env = {
+            "HOME": str(self.home),
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@t",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@t",
+        }
+        subprocess.run(["git", "init", str(fake_repo)], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "add", "-A"], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "commit", "-m", "init"], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "rm", "-r", "skills/paper-poster"], check=True, capture_output=True, env=git_env)
+        subprocess.run(["git", "-C", str(fake_repo), "commit", "-m", "retire"], check=True, capture_output=True, env=git_env)
+
+        up = self.tmp / "up2"
+        loc = self.tmp / "loc2"
+        # Upstream-only script change with identical SKILL.md -> Safe update
+        for root in (up, loc):
+            (root / "alpha" / "scripts").mkdir(parents=True)
+            (root / "alpha" / "SKILL.md").write_text("---\nname: alpha\ndescription: d\n---\nbody\n")
+            (root / "shared-references").mkdir(parents=True, exist_ok=True)
+        (up / "alpha" / "scripts" / "tool.py").write_text("print('v2')\n")
+        # Custom symlink inside local skill dir -> Need merge (not wiped)
+        (up / "gamma").mkdir(parents=True)
+        (up / "gamma" / "SKILL.md").write_text("---\nname: gamma\ndescription: d\n---\nv1\n")
+        (loc / "gamma").mkdir(parents=True)
+        (loc / "gamma" / "SKILL.md").write_text("---\nname: gamma\ndescription: d\n---\nv1\n")
+        custom_ref = self.tmp / "custom-target.md"
+        custom_ref.write_text("custom symlink content\n")
+        (loc / "gamma" / "local-link.md").symlink_to(custom_ref)
+        # Existing directory without SKILL.md -> Need merge (not New/wiped)
+        (up / "beta").mkdir(parents=True)
+        (up / "beta" / "SKILL.md").write_text("---\nname: beta\ndescription: d\n---\nbeta\n")
+        (loc / "beta").mkdir(parents=True)
+        (loc / "beta" / "user-notes.md").write_text("keep me\n")
+        # shared-references: local-only + customized + new upstream file
+        (up / "shared-references" / "new-ref.md").write_text("new\n")
+        (up / "shared-references" / "custom.md").write_text("upstream custom\n")
+        (loc / "shared-references" / "custom.md").write_text("local custom\n")
+        (loc / "shared-references" / "local-only.md").write_text("mine\n")
+        # Retired skills: pristine historical paper-poster, customized gemini-search, repointed symlink
+        (loc / "paper-poster").mkdir(parents=True)
+        (loc / "paper-poster" / "SKILL.md").write_text(pristine_poster)
+        (loc / "gemini-search").mkdir(parents=True)
+        (loc / "gemini-search" / "SKILL.md").write_text("my custom gemini search\n")
+        other_target = self.tmp / "other-skill"
+        other_target.mkdir()
+        (loc / "auto-review-loop-minimax").symlink_to(other_target)
+
+        update_script = fake_repo / "tools" / "smart_update.sh"
+        res = subprocess.run(
+            [
+                "bash", str(update_script),
+                "--upstream", str(up), "--local", str(loc),
+                "--apply", "--archive-retired", "--add-new",
+            ],
+            capture_output=True, text=True,
+            env={"HOME": str(self.home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"},
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        # Upstream-only script updated
+        self.assertEqual((loc / "alpha" / "scripts" / "tool.py").read_text(), "print('v2')\n")
+        # Local symlink inside skill dir preserved
+        self.assertTrue((loc / "gamma" / "local-link.md").is_symlink())
+        self.assertEqual((loc / "gamma" / "local-link.md").read_text(), "custom symlink content\n")
+        # Missing SKILL.md dir preserved
+        self.assertEqual((loc / "beta" / "user-notes.md").read_text(), "keep me\n")
+        self.assertFalse((loc / "beta" / "SKILL.md").exists())
+        # shared-references non-destructive sync
+        self.assertEqual((loc / "shared-references" / "new-ref.md").read_text(), "new\n")
+        self.assertEqual((loc / "shared-references" / "custom.md").read_text(), "local custom\n")
+        self.assertEqual((loc / "shared-references" / "local-only.md").read_text(), "mine\n")
+        # Retired skill handling
+        self.assertFalse((loc / "paper-poster").exists())
+        self.assertTrue(list((self.home / ".aris" / "retired" / "claude").glob("*/paper-poster/SKILL.md")))
+        self.assertEqual((loc / "gemini-search" / "SKILL.md").read_text(), "my custom gemini search\n")
+        self.assertTrue((loc / "auto-review-loop-minimax").is_symlink())
+        self.assertEqual((loc / "auto-review-loop-minimax").resolve(), other_target.resolve())
+
 
 if __name__ == "__main__":
     unittest.main()

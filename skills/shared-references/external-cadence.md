@@ -137,7 +137,7 @@ uses), and must terminate in the cross-model jury. Never put one inside
 
 - `/auto-review-loop` — already loops internally; reviewer carries
   round-to-round memory in one `threadId` (`codex-reply`)
-- `/auto-review-loop-llm`, `/auto-review-loop-minimax` — same loop, alternate
+- `/auto-review-loop-llm` (including MiniMax compat) — same loop, alternate
   reviewer backend; same internal round cadence (each round's prior-round
   summary is fed into the next prompt — a stateless per-round API call, not a
   shared thread, but still verdict-bearing and self-iterating)
