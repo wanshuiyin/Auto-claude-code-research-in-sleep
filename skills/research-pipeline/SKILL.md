@@ -135,7 +135,7 @@ Resolve the helper via the canonical chain (integration-contract §2):
   | `experiment-bridge` | experiments actually ran (jobs completed) — deterministic | `deterministic:experiment-bridge` |
   | `auto-review-loop` | the loop hit its positive STOP (`score>=6 AND verdict∈{ready,almost}` — codex's verdict) | `codex-gpt-6-astra` + final review trace id |
   | `summary` | `NARRATIVE_REPORT.md` written (+ rendered if `RENDER_HTML`) — deterministic | `deterministic:summary` |
-  | `paper-writing` | submission audits passed (`verify_paper_audits.sh` exit 0) — deterministic | `deterministic:verify_paper_audits.sh` |
+  | `paper-writing` | submission audits passed (`verify_paper_audits.sh` exit 0); read `overall_assurance` from its JSON output — pass `--assurance provisional` when `provisional`, and NEVER call `accept` when `blocked` — deterministic | `deterministic:verify_paper_audits.sh` |
 
 **If `AUTO_WRITE = false`** (default), `paper-writing` is not part of this run:
 after `summary` is accepted, `set <run_id> paper-writing skipped` so `resume`
@@ -165,7 +165,7 @@ ITER_LOG=".aris/tools/iteration_log.py"
 [ -f "$ITER_LOG" ] || ITER_LOG="${ARIS_REPO:-}/tools/iteration_log.py"
 [ -f "$ITER_LOG" ] || { echo "WARN: iteration_log.py not resolved; skipping stall detection" >&2; ITER_LOG=""; }
 ```
-Then, **each heartbeat tick**, record how many concrete new findings the current
+Then, **at most once per heartbeat tick**, record how many concrete new findings the current
 stage produced and read the returned `pivot`:
 ```bash
 [ -n "$ITER_LOG" ] && python3 "$ITER_LOG" note "$ROOT" "$RUN_ID" "$STAGE" "$N_NEW_FINDINGS"
@@ -175,8 +175,8 @@ Act on `pivot`:
 - `none` — keep going.
 - `structural` (stale ≥ 2) — the next nudge must change a **structural constraint**
   (frame / objective / data / representation), not a tactical parameter, and pick a
-  direction different from every one already tried. Record the chosen frame so future
-  ticks can avoid it: `python3 "$ITER_LOG" note "$ROOT" "$RUN_ID" "$STAGE" 0 --direction "<the new frame>"`.
+  direction different from every one already tried. Pass `--direction "<the new frame>"`
+  on the **next tick's** single `note` call (do NOT fire a second `note` call inside the same tick, which would double-count `stale_count`).
 - `human` (stale ≥ 4) — stop nudging blindly; flag for human attention (escalate, do
   not silently abandon).
 
@@ -189,13 +189,13 @@ quality verdict still terminates in the cross-model jury (`acceptance-gate.md`).
 
 If `RESEARCH_BRIEF.md` exists in the project root, it will be automatically loaded as detailed context (replaces one-line prompt). See `templates/RESEARCH_BRIEF_TEMPLATE.md`.
 
-Invoke the idea discovery pipeline:
+Invoke the idea discovery pipeline (use a distinct child run ID such as `<slug>-<date>-w1` when `RESUMABLE=true` so it never collides with this parent run's phases):
 
 ```
-/idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED
+/idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED, base repo: $BASE_REPO
 ```
 
-This internally runs: `/research-lit` → `/idea-creator` → `/novelty-check` → `/research-review`
+This internally runs: `/research-lit` → `/idea-creator` → `/novelty-check` → `/research-review` (when `BASE_REPO` is set, read the real task-relevant execution chain of official/reproducible baseline code before proposing changes; never rank repos by GitHub stars alone).
 
 **Output:** `idea-stage/IDEA_REPORT.md` with ranked, validated, pilot-tested ideas.
 
@@ -211,7 +211,7 @@ immediately in the same turn. Do not phrase the update as a question:
 
 1. [Idea 1 title] — Pilot: POSITIVE (+X%), Novelty: CONFIRMED
 2. [Idea 2 title] — Pilot: WEAK POSITIVE (+Y%), Novelty: CONFIRMED
-3. [Idea 3 title] — Pilot: NEGATIVE, eliminated
+3. [Idea 3 title] — Pilot: NEGATIVE / UNCERTAIN — retained with diagnostic note (not auto-eliminated if informative or underpowered)
 
 AUTO_PROCEED: selected Idea 1 — [title]. Continuing to Stage 2.
 ```
@@ -240,10 +240,10 @@ Once the idea is selected (automatically or by the user), delegate implementatio
 1. Parses `refine-logs/EXPERIMENT_PLAN.md` — extracts milestones, run order, compute budget
 2. Implements experiment code — extends pilot to full scale, follows existing codebase conventions
 3. **Cross-model code review** — GPT-6-Astra xhigh reviews the implementation for logic bugs, incorrect metrics, and ground-truth misuse before any GPU time is spent
-4. **Sanity check** — runs the smallest experiment first to verify the environment; auto-debugs failures (up to 3 attempts, with `/codex:rescue` fallback)
-5. Deploys full experiments — auto-routes by job count (≤5 → `/run-experiment`, ≥10 → `/experiment-queue` with OOM retry, wave gating, crash-safe state)
+4. **Sanity & directional smoke check** — runs M0 sanity first, then **M1 Directional Smoke** (1 fair baseline vs. candidate, or comparable Pilot reuse; RL/high-variance single-seed drop = `UNCERTAIN`, never refutation). Check `AUTO_DEPLOY=false` before launching remote jobs; this gate governs *autonomous* expansion and never refuses an explicit user request
+5. Deploys full experiments (M2+) — auto-routes by job count (≤5 → `/run-experiment`, ≥10 → `/experiment-queue` with OOM retry, dependency blocking on `stuck`, per-batch `--state` isolation, crash-safe state)
 6. Collects initial results — parses outputs, updates `refine-logs/EXPERIMENT_TRACKER.md`, runs `/training-check` if W&B is configured
-7. Auto-plans ablations via `/ablation-planner` if main results are positive
+7. Auto-plans ablations via `/ablation-planner` (**plan-only** until Stage 2 approves execution) if main results are positive
 
 **Output:**
 - `refine-logs/EXPERIMENT_RESULTS.md` — structured results by milestone
@@ -268,6 +268,7 @@ Sanity checks alone stay in Stage 2.
 First check the recovery record below. For a new decision, invoke
 [result-to-claim](../result-to-claim/SKILL.md) in **pipeline checkpoint**
 mode with those artifacts, the strongest credible comparator and its source.
+Before allocating the next batch of compute (even for a currently positive line), ask the **opportunity-cost question**: *between continuing the current idea A and testing alternative B, which run changes the important decision more?* (Keep scientific verdict separate from compute allocation; respect user method locks and `MAX_PIVOTS`.) If results show a systematic counter-directional anomaly, invoke `/analyze-results` Step 3.5 triage before concluding.
 Forward reviewer settings. Use the primary claim's judgment even if secondary
 metrics look good. On `REVIEW_UNAVAILABLE`, missing primary evidence or an
 unresolved integrity failure, record the blocker and stop before review or
@@ -292,6 +293,7 @@ writing. Missing evidence alone cannot falsify a hypothesis.
   **Stop** and report instead if the user fixed the method or requested a
   replication, the pivot limit is reached, or no authorized alternative fits
   the remaining time and compute.
+  When `research-wiki/` is active and the idea node exists, write back the abandoned or pivoted idea's conditional outcome via `research_wiki.py record-evidence` with its actual `--outcome` (prediction, tested conditions, observation, interpretation, retry-when, evidence) so future ideation learns conditions rather than blindly banning the idea. Keep `result-to-claim` pure read/judge.
 
 A post-hoc subgroup win is a lead. To pursue a diagnostic claim, state a
 new falsifiable prediction and a competing explanation. Require independent
@@ -442,7 +444,7 @@ Skip this step if `RENDER_HTML = false`.
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Key Rules

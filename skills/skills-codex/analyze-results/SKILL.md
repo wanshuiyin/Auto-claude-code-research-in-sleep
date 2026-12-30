@@ -22,7 +22,17 @@ Identify the metric, units and run conditions. For comparisons, align the datase
 - If sweeping a parameter: identify trends (monotonic, U-shaped, plateau)
 - Flag outliers or suspicious results
 
-### Step 4: Answer the research question
-Lead with the measured result and identify the file or run it came from. Use a table when comparing configurations or seeds. Distinguish a measured trend from a proposed explanation. Suggest a follow-up experiment when it would resolve a question the data leaves open.
+### Step 3.5: Unexpected Discovery & Anomaly Triage (3 steps)
 
-If the finding changes a conclusion in the project notes or experiment report, propose the corresponding update.
+When a result runs systematically counter to expectation (e.g., longer reasoning lowers accuracy consistently, a simpler subset dominates, or a curve flips sign), do **not** discard it as noise or chase it blindly — run this 3-step triage:
+
+1. **Rule out artifacts first**: check bugs, train/eval leakage, mismatched budgets or hyperparameters, wrong checkpoint, metric/unit mismatch, and single-seed variance (especially in RL, diffusion, or low-data regimes).
+2. **Write competing explanations**: if the pattern survives Step 1, propose at least 2 competing explanations that make **opposite testable predictions**.
+3. **Design one minimal discriminating check**: pick the cheapest controlled experiment that separates the explanations before committing broader compute.
+
+**Hard boundary**: Keep the original hypothesis verdict separate. Never overwrite a failed or inconclusive primary claim with a post-hoc subgroup win or anomaly lead; record the lead separately and ask for user approval before changing the research question.
+
+### Step 4: Answer the research question
+Lead with the measured result and identify the file or run it came from. Use a table when comparing configurations or seeds. Distinguish a measured trend from a proposed explanation. When an anomaly passes Step 3.5, state what we learned and suggest one discriminating follow-up experiment — otherwise suggest a follow-up only when it changes a concrete decision.
+
+If the finding changes a conclusion in the project notes or experiment report, propose the corresponding update (and, when `research-wiki/` is active, record conditional outcomes via `research_wiki.py record-evidence`).

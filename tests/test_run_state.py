@@ -31,6 +31,29 @@ def test_start_is_idempotent():
         assert rs._find_phase(again, "W1")["status"] == "done"
 
 
+def test_start_rejects_same_run_id_with_different_phases():
+    with _tmp() as d:
+        rs.start_run(d, "run-a", PHASES)
+        try:
+            rs.start_run(d, "run-a", ["research-lit", "idea-creator"])
+            raised = False
+        except ValueError:
+            raised = True
+        assert raised, "start_run must reject colliding run_id with different phases"
+
+
+def test_accept_deterministic_provisional_preserves_provenance():
+    with _tmp() as d:
+        rs.start_run(d, "run-a", PHASES, executor="claude-sonnet-4-5")
+        rs.set_status(d, "run-a", "W1", "done")
+        st = rs.accept(d, "run-a", "W1", "audit:sha", "deterministic:verify_paper_audits.sh", assurance="provisional")
+        ph = rs._find_phase(st, "W1")
+        assert ph["status"] == "provisional"
+        assert ph["acceptance_status"] == "provisional"
+        assert ph["review_independence"] == "deterministic"
+        assert ph["reviewer_family"] == "deterministic"
+
+
 def test_set_status_cannot_write_accepted():
     with _tmp() as d:
         rs.start_run(d, "run-a", PHASES)

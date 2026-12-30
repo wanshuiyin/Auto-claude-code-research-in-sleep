@@ -41,12 +41,14 @@ HAS_CUSTOM_UPSTREAM=false
 HAS_CUSTOM_LOCAL=false
 OVERLAYS=()
 NEW_POLICY=""   # "" (prompt) | add | skip
+ARCHIVE_RETIRED=false
 
 usage() { sed -n '2,31p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply) APPLY=true; shift ;;
+        --archive-retired) ARCHIVE_RETIRED=true; shift ;;
         --add-new) NEW_POLICY="add"; shift ;;
         --skip-new) NEW_POLICY="skip"; shift ;;
         --project) MODE="project"; PROJECT_PATH="${2:?--project requires path}"; shift 2 ;;
@@ -285,7 +287,7 @@ log "New: $NEW (confirmed one-by-one on --apply, unless --add-new/--skip-new; ${
 for s in "${NEW_SKILLS[@]:-}"; do
     [[ -n "$s" ]] || continue
     if [[ "$s" != "shared-references" ]] && is_declined "$s"; then
-        log "  $s (previously declined — stays skipped unless --add-new)"
+        log "  $s (previously declined — stays skipped; edit $DECLINED_FILE to reconsider)"
     else
         log "  $s"
     fi
@@ -432,6 +434,63 @@ if (( NEEDS_MERGE > 0 )); then
 fi
 if ! validate_shared_references "$LOCAL_DIR"; then
     die "copied install has missing shared references after update; merge or copy the reported files before using affected skills"
+fi
+
+if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
+    _ts="$(date +%Y%m%d_%H%M%S)"
+    _arch_root="$HOME/.aris/retired/codex/$_ts"
+    while IFS=$'\t' read -r _rskill _ _; do
+        [[ -n "$_rskill" && "$_rskill" != \#* ]] || continue
+        _tgt="$LOCAL_DIR/$_rskill"
+        [[ -e "$_tgt" || -L "$_tgt" ]] || continue
+        if [[ -L "$_tgt" ]]; then
+            _ld="$(readlink "$_tgt" 2>/dev/null || true)"
+            _ld="${_ld%/}"
+            if [[ "$_ld" == "${BASE_UPSTREAM%/}/$_rskill" || "$_ld" == "${UPSTREAM_DIR%/}/$_rskill" || "$_ld" == "${REPO_ROOT%/}/skills/skills-codex-claude-review/$_rskill" || "$_ld" == "${REPO_ROOT%/}/skills/skills-codex-gemini-review/$_rskill" ]]; then
+                rm -f "$_tgt"
+                log "  - unlinked retired symlink: $_rskill"
+            else
+                warn "skipped repointed retired symlink: $_rskill -> $_ld"
+            fi
+        elif [[ -d "$BASE_UPSTREAM/$_rskill" ]] && diff -qr "$BASE_UPSTREAM/$_rskill" "$_tgt" >/dev/null 2>&1; then
+            mkdir -p "$_arch_root"
+            mv "$_tgt" "$_arch_root/$_rskill"
+            log "  - archived pristine retired skill: $_rskill -> $_arch_root/$_rskill"
+        elif git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 && [[ -d "$_tgt" ]]; then
+            if [[ -n "$(find "$_tgt" -type l -print -quit 2>/dev/null || true)" ]]; then
+                _ok=false
+            else
+                _ok=true
+            fi
+            _fcount=0
+            while $_ok && IFS= read -r -d '' _lf; do
+                _fcount=$((_fcount + 1))
+                _rel="${_lf#"$_tgt"/}"
+                _lhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"
+                _hit=false
+                if [[ -n "$_lhash" ]]; then
+                    while IFS= read -r _sha; do
+                        [[ -n "$_sha" ]] || continue
+                        _blob="$(git -C "$REPO_ROOT" rev-parse -q --verify "${_sha}:skills/skills-codex/${_rskill}/${_rel}" 2>/dev/null || true)"
+                        if [[ -n "$_blob" && "$_blob" == "$_lhash" ]]; then
+                            _hit=true; break
+                        fi
+                    done < <(git -C "$REPO_ROOT" log --all --format=%H -n 200 -- "skills/skills-codex/${_rskill}/${_rel}" 2>/dev/null)
+                fi
+                if ! $_hit; then _ok=false; break; fi
+            done < <(find "$_tgt" -type f -print0)
+            if [[ $_fcount -eq 0 ]]; then _ok=false; fi
+            if $_ok; then
+                mkdir -p "$_arch_root"
+                mv "$_tgt" "$_arch_root/$_rskill"
+                log "  - archived pristine retired skill: $_rskill -> $_arch_root/$_rskill"
+            else
+                warn "preserved customized/unknown retired skill: $_rskill (left untouched)"
+            fi
+        else
+            warn "preserved customized/unknown retired skill: $_rskill (left untouched)"
+        fi
+    done < "$REPO_ROOT/tools/retired-skills.tsv"
 fi
 
 ensure_global_pointer

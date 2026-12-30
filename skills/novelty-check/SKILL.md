@@ -26,7 +26,7 @@ Check whether a proposed method/idea has already been done in the literature: **
 
 ## Instructions
 
-Given a method description, systematically verify its novelty:
+Given a method description, systematically verify its novelty (when invoked inside `/idea-discovery` after a pre-pilot check on the same idea, **reuse the valid receipt** unless core mechanism, primary claim, closest prior work, or method identity changed):
 
 ### Phase A: Extract Key Claims
 1. Read the user's method description
@@ -124,8 +124,9 @@ Output a structured report:
 |-------|------|-------|---------|----------------|
 
 ### Overall Novelty Assessment
-- Score: X/10 (anchor: 5/10 = has clear neighbors but a defensible delta worth
-  a pilot; reserve 1-3 for results a named published paper already contains)
+- **Novelty** (has it been done?): Score X/10 (anchor: 5/10 = has clear neighbors but a defensible delta worth a pilot; reserve 1-3 for results a named published paper already contains) — verified diff vs. closest prior work
+- **Necessity** (why not simpler?): [why baseline/config/single existing module cannot solve the failure mode; flag pure A+B+C combinatorial packaging that lacks a concrete necessity argument]
+- **Insight** (what do we learn?): [new knowledge or prediction produced whether the result wins or loses]
 - Recommendation: PROCEED / PROCEED WITH CAUTION / ABANDON (per the verdict
   limits: crowded-but-deltaed ground is PROCEED; ABANDON must name the paper)
 - Key differentiator: [what makes this unique, if anything]

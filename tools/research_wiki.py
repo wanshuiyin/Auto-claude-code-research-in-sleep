@@ -54,6 +54,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import urllib.parse
 import urllib.request
 import urllib.error
 import xml.etree.ElementTree as ET
@@ -170,14 +171,7 @@ def add_edge(wiki_root: str, from_id: str, to_id: str, edge_type: str, evidence:
     edges_path = Path(wiki_root) / "graph" / "edges.jsonl"
 
     # Dedup check
-    existing_edges = []
-    if edges_path.exists():
-        for line in _read_wiki_text(edges_path).strip().split("\n"):
-            if line.strip():
-                try:
-                    existing_edges.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+    existing_edges = _read_edges(edges_path)
 
     # Check if edge already exists
     for e in existing_edges:
@@ -231,6 +225,7 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
     # Parses the template-defined ## sections to preserve key fields
     # (problem, constraints, direction) that flat truncation would miss.
     # Deterministic, no LLM.
+    brief_section = ""
     brief_path = root.parent / "RESEARCH_BRIEF.md"
     if brief_path.exists():
         raw = _read_wiki_text(brief_path)
@@ -266,23 +261,29 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             return text if text else None
 
         # Priority order for /idea-creator: problem → constraints → direction → background
+        # Support both English and Chinese RESEARCH_BRIEF templates.
         parts: list[str] = []
-        for label, heading in [
-            ("Problem", "Problem Statement"),
-            ("Constraints", "Constraints"),
-            ("Direction", "What I'm Looking For"),
-            ("Background", "Background"),
-            ("Non-goals", "Non-Goals"),
-            ("Domain Knowledge", "Domain Knowledge"),
-            ("Existing Results", "Existing Results (if any)"),
+        for label, headings in [
+            ("Problem", ("Problem Statement", "问题陈述")),
+            ("Constraints", ("Constraints", "约束条件")),
+            ("Direction", ("What I'm Looking For", "期望方向")),
+            ("Research Taste", ("Research Taste", "研究品味")),
+            ("Background", ("Background", "背景")),
+            ("Non-goals", ("Non-Goals", "非目标")),
+            ("Domain Knowledge", ("Domain Knowledge", "领域知识")),
+            ("Existing Results", ("Existing Results (if any)", "已有结果")),
         ]:
-            text = _section(heading)
+            text = None
+            for heading in headings:
+                text = _section(heading)
+                if text:
+                    break
             if text:
                 parts.append(f"**{label}**\n\n{text}")
 
         if parts:
             brief = "\n\n".join(parts)
-            sections.append(f"## Project Direction\n{brief}\n")
+            brief_section = f"## Project Direction\n{brief}\n"
         else:
             # Fallback: the brief uses none of the template's known headings
             # (custom template, or a free-form brief). Don't silently drop the
@@ -290,7 +291,7 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             # /idea-creator still gets *some* project context.
             flat = raw.strip()[:600]
             if flat:
-                sections.append(f"## Project Direction\n{flat}\n")
+                brief_section = f"## Project Direction\n{flat}\n"
 
     # 2. Gap map (1200 chars)
     gap_path = root / "gap_map.md"
@@ -308,20 +309,36 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             # Gate on the FRONTMATTER outcome only (not a full-text substring): a
             # `pending` idea whose body discusses an "outcome: negative" failure mode
             # must NOT be banlisted.
-            if meta.get("outcome") in ("negative", "mixed"):
+            if meta.get("outcome") == "negative":
                 content = _read_wiki_text(f)
                 lines = content.split("\n")
                 title = meta.get("title", "")
-                failure = ""
+                cond_bits = []
+                in_cond = False
                 for line in lines:
-                    if "failure" in line.lower() or "lesson" in line.lower():
-                        idx = lines.index(line)
-                        failure = "\n".join(lines[idx:idx+3])
+                    stripped = line.strip()
+                    if stripped.startswith("## "):
+                        in_cond = stripped.lower().startswith("## conditional evidence")
+                        continue
+                    if in_cond and stripped.startswith("- **"):
+                        low = stripped.lower()
+                        if any(k in low for k in ("tested conditions", "observation", "retry when")):
+                            cond_bits.append(stripped.lstrip("- ").strip())
+                if cond_bits:
+                    failure = " | ".join(cond_bits)
+                else:
+                    failure = ""
+                    for idx, line in enumerate(lines):
+                        if "failure" in line.lower() or "lesson" in line.lower():
+                            failure = "\n".join(lines[idx:idx+3])
+                            break
+                    if not failure.strip():
+                        failure = "(conditions unrecorded — verify before discarding)"
                 if title:
-                    failed.append(f"- **{title}**: {failure[:200]}")
+                    failed.append(f"- **{title}**: {failure[:240]}")
         if failed:
             failed_text = "\n".join(failed)[:1400]
-            sections.append(f"## Failed Ideas (avoid repeating)\n{failed_text}\n")
+            sections.append(f"## Failed Ideas (avoid blind repetition — check tested conditions)\n{failed_text}\n")
 
     # 4. Paper summaries (1800 chars) — top by relevance
     papers_dir = root / "papers"
@@ -356,13 +373,7 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
     # 5. Active relationship chains (900 chars)
     edges_path = root / "graph" / "edges.jsonl"
     if edges_path.exists():
-        edges = []
-        for line in _read_wiki_text(edges_path).strip().split("\n"):
-            if line.strip():
-                try:
-                    edges.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+        edges = _read_edges(edges_path)
         if edges:
             chains = []
             for e in edges[-20:]:  # recent edges
@@ -370,8 +381,27 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             chains_text = "\n".join(chains)[:900]
             sections.append(f"## Recent Relationships ({len(edges)} total)\n{chains_text}\n")
 
-    # Assemble
-    pack = "# Research Wiki Query Pack\n\n_Auto-generated. Do not edit._\n\n"
+    # Assemble — reserve budget for downstream wiki sections (gaps, failed ideas,
+    # papers, relationships) so a long RESEARCH_BRIEF.md never crowds them out.
+    header = "# Research Wiki Query Pack\n\n_Auto-generated. Do not edit._\n\n"
+    brief_trunc_marker = "\n...(brief truncated to preserve wiki context)\n"
+    downstream_len = sum(len(s) for s in sections)
+    if brief_section:
+        reserve = min(3800, downstream_len)
+        brief_cap = max(0, max_chars - len(header) - reserve - len(brief_trunc_marker))
+        if len(brief_section) > max(0, max_chars - len(header) - reserve):
+            if brief_cap > 100:
+                chunk = brief_section[:brief_cap]
+                last_nl = chunk.rfind("\n")
+                if last_nl > brief_cap // 2:
+                    chunk = chunk[:last_nl]
+                brief_section = chunk + brief_trunc_marker
+            elif downstream_len > 0:
+                brief_section = ""
+        if brief_section:
+            sections.insert(0, brief_section)
+
+    pack = header
     for s in sections:
         if len(pack) + len(s) <= max_chars:
             pack += s
@@ -434,9 +464,7 @@ def get_stats(wiki_root: str):
     claims = count_files("claims")
 
     edges_path = root / "graph" / "edges.jsonl"
-    edge_count = 0
-    if edges_path.exists():
-        edge_count = sum(1 for line in _read_wiki_text(edges_path).strip().split("\n") if line.strip())
+    edge_count = len(_read_edges(edges_path))
 
     print(f"📚 Research Wiki Stats")
     print(f"Papers:      {papers}")
@@ -655,6 +683,32 @@ def _read_wiki_text(path: Path) -> str:
             "  This wiki was likely written by an older ARIS on a non-UTF-8 locale.\n"
             "  Convert the file to UTF-8 (back it up first), then re-run."
         )
+
+
+def _read_edges(edges_path: Path) -> list[dict]:
+    """Read graph/edges.jsonl, skipping lines that are not usable edge records.
+
+    The file is append-only and may be hand-edited or left with a partial
+    write, so a garbled line must not take down add_edge's dedup check or
+    rebuild_query_pack. That covers lines that are valid JSON but not an
+    edge object (a list, string, null, ...) and objects missing the
+    from/to/type fields every reader dereferences.
+    """
+    edges = []
+    if not edges_path.exists():
+        return edges
+    for line in _read_wiki_text(edges_path).splitlines():
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(record, dict) and all(
+            isinstance(record.get(field), str) for field in ("from", "to", "type")
+        ):
+            edges.append(record)
+    return edges
 
 
 def _load_paper_frontmatter(path: Path) -> dict:
@@ -1155,8 +1209,8 @@ def add_claim(wiki_root: str, slug: str, name: str, *, description: str = "",
 _IDEA_OUTCOMES = {
     "unknown",                 # not yet assessed
     "pending",                 # proposed / awaiting pilot or experiment
-    "negative",                # tested, failed (feeds the re-ideation banlist)
-    "mixed",                   # partial result (also banlisted)
+    "negative",                # tested, failed under recorded conditions (not permanent blind ban)
+    "mixed",                   # partial result (kept visible outside Failed Ideas)
     "positive",                # tested, succeeded
 }
 
@@ -1213,8 +1267,121 @@ def _render_idea_page(slug, title, description, stage, outcome, thesis, risks,
     return "\n".join(lines) + "\n"
 
 
+def _split_frontmatter(text: str) -> tuple[list[str], str]:
+    """Split leading YAML frontmatter block from markdown body."""
+    if not text.startswith("---\n"):
+        return [], text
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return [], text
+    return text[4:end].split("\n"), text[end + 5:]
+
+
+def _set_fm_key(fm_lines: list[str], key: str, value: str) -> list[str]:
+    prefix = f"{key}:"
+    for i, line in enumerate(fm_lines):
+        if line.startswith(prefix):
+            fm_lines[i] = f"{key}: {value}"
+            return fm_lines
+    fm_lines.append(f"{key}: {value}")
+    return fm_lines
+
+
+def _replace_section_body(body: str, heading: str, new_body: str) -> str:
+    """Replace the body under `## <heading>` or append the section at the end."""
+    header = f"## {heading}"
+    lines = body.split("\n")
+    start = None
+    end = len(lines)
+    for i, line in enumerate(lines):
+        if line.strip() == header:
+            start = i
+            for j in range(i + 1, len(lines)):
+                if lines[j].startswith("## "):
+                    end = j
+                    break
+            break
+    content_lines = [header, new_body.strip(), ""]
+    if start is None:
+        trimmed = body.rstrip("\n")
+        return (trimmed + "\n\n" if trimmed else "") + "\n".join(content_lines)
+    updated = lines[:start] + content_lines + lines[end:]
+    return "\n".join(updated).rstrip("\n") + "\n"
+
+
+def _update_idea_in_place(existing_text: str, *, title: str, description: str,
+                          stage: str | None, outcome: str | None, thesis: str, risks: str,
+                          based_on_ids: list[str], target_gap_ids: list[str],
+                          tags: list[str]) -> str:
+    """Update idea frontmatter and explicitly provided fields without clobbering
+    existing enriched sections (e.g., `## Conditional Evidence`)."""
+    fm_lines, body = _split_frontmatter(existing_text)
+    if not fm_lines:
+        raise RuntimeError(
+            "cannot update idea page in-place: missing valid YAML frontmatter "
+            "(refusing to overwrite unparsed prose)"
+        )
+    _set_fm_key(fm_lines, "title", _yaml_quote(title))
+    if stage is not None:
+        _set_fm_key(fm_lines, "stage", stage)
+    if outcome is not None:
+        _set_fm_key(fm_lines, "outcome", outcome)
+    if based_on_ids:
+        _set_fm_key(fm_lines, "based_on", "[" + ", ".join(_yaml_quote(i) for i in based_on_ids) + "]")
+    if target_gap_ids:
+        _set_fm_key(fm_lines, "target_gaps", "[" + ", ".join(_yaml_quote(i) for i in target_gap_ids) + "]")
+    if tags:
+        _set_fm_key(fm_lines, "tags", "[" + ", ".join(_yaml_quote(t) for t in tags) + "]")
+
+    eff_stage = next((l.split(":", 1)[1].strip() for l in fm_lines if l.startswith("stage:")), stage or "proposed")
+    eff_outcome = next((l.split(":", 1)[1].strip() for l in fm_lines if l.startswith("outcome:")), outcome or "pending")
+
+    body = re.sub(
+        r"^# .*$",
+        lambda _: f"# {title}",
+        body,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    body = re.sub(
+        r"^\*\*stage:\*\* `[^`]*`(\s+·\s+)\*\*outcome:\*\* `[^`]*`$",
+        lambda m: f"**stage:** `{eff_stage}`{m.group(1)}**outcome:** `{eff_outcome}`",
+        body,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if thesis.strip():
+        body = _replace_section_body(body, "Thesis", thesis)
+    if risks.strip():
+        body = _replace_section_body(body, "Key risks", risks)
+    if description.strip():
+        desc_s = description.strip()
+        # Replace only the first summary paragraph right after the stage/outcome
+        # line, checking line-by-line so headings/rules without a blank line survive.
+        lines = body.split("\n")
+        hdr_re = re.compile(r"^\*\*stage:\*\* `[^`]*`\s+·\s+\*\*outcome:\*\* `[^`]*`$")
+        hdr_idx = next((i for i, l in enumerate(lines) if hdr_re.match(l)), None)
+        if hdr_idx is not None:
+            p_start = hdr_idx + 1
+            while p_start < len(lines) and not lines[p_start].strip():
+                p_start += 1
+            p_end = p_start
+            while p_end < len(lines):
+                s = lines[p_end].strip()
+                if not s or s.startswith("#") or s == "---":
+                    break
+                p_end += 1
+            tail = lines[p_end:]
+            if tail and tail[0].strip():
+                replacement = ["", desc_s, ""]
+            else:
+                replacement = ["", desc_s]
+            body = "\n".join(lines[:hdr_idx + 1] + replacement + tail)
+    return "---\n" + "\n".join(fm_lines) + "\n---\n" + body.lstrip("\n")
+
+
 def upsert_idea(wiki_root: str, slug: str, title: str, *, description: str = "",
-                stage: str = "proposed", outcome: str = "pending",
+                stage: str | None = None, outcome: str | None = None,
                 thesis: str = "", risks: str = "",
                 tags: list[str] | None = None,
                 based_on: list[str] | None = None,
@@ -1232,18 +1399,16 @@ def upsert_idea(wiki_root: str, slug: str, title: str, *, description: str = "",
           idea --inspired_by--> paper    (--based-on paper:slug)
           idea --addresses_gap--> gap    (--target-gaps G2,G10)
       - rebuilds index.md + query_pack.md, appends to log.md
-    `outcome` must be one of _IDEA_OUTCOMES (it drives the re-ideation banlist + stats).
-    NOTE: /result-to-claim updates an idea's outcome by editing the page in place (to
-    preserve the rich body); it must NOT call this with update_on_exist (would clobber).
+    `outcome` must be one of _IDEA_OUTCOMES (it drives the conditional failure list + stats).
     """
     root = Path(wiki_root)
     if not (root / "ideas").exists():
         raise RuntimeError(f"{root} is not an initialized wiki (ideas/ missing). "
                            f"Run `init` first.")
-    if outcome not in _IDEA_OUTCOMES:
+    if outcome is not None and outcome not in _IDEA_OUTCOMES:
         raise RuntimeError(f"unknown idea outcome '{outcome}'. "
                            f"Valid: {sorted(_IDEA_OUTCOMES)}")
-    if stage not in _IDEA_STAGES:
+    if stage is not None and stage not in _IDEA_STAGES:
         raise RuntimeError(f"unknown idea stage '{stage}'. "
                            f"Valid: {sorted(_IDEA_STAGES)}")
 
@@ -1322,8 +1487,21 @@ def upsert_idea(wiki_root: str, slug: str, title: str, *, description: str = "",
     based_on_ids = [n for n in (_norm(t, "paper:") for t in (based_on or [])) if n]
     target_gap_ids = [n for n in (_norm(t, "gap:") for t in (target_gaps or [])) if n]
 
-    rendered = _render_idea_page(slug, title, description, stage, outcome, thesis,
-                                 risks, based_on_ids, target_gap_ids, tags)
+    if was_update:
+        rendered = _update_idea_in_place(
+            _read_wiki_text(page_path),
+            title=title, description=description, stage=stage, outcome=outcome,
+            thesis=thesis, risks=risks, based_on_ids=based_on_ids,
+            target_gap_ids=target_gap_ids, tags=tags,
+        )
+        eff_meta = _load_paper_frontmatter(page_path)
+        log_stage = stage if stage is not None else eff_meta.get("stage", "proposed")
+        log_outcome = outcome if outcome is not None else eff_meta.get("outcome", "pending")
+    else:
+        log_stage = stage if stage is not None else "proposed"
+        log_outcome = outcome if outcome is not None else "pending"
+        rendered = _render_idea_page(slug, title, description, log_stage, log_outcome, thesis,
+                                     risks, based_on_ids, target_gap_ids, tags)
     page_path.write_text(rendered, encoding="utf-8")
 
     # Wire edges (reuse add_edge so dedup + JSONL format match paper/claim edges).
@@ -1337,8 +1515,121 @@ def upsert_idea(wiki_root: str, slug: str, title: str, *, description: str = "",
     rebuild_index(str(root))
     rebuild_query_pack(str(root))
     action = "updated" if was_update else "added"
-    append_log(str(root), f"upsert_idea: {action} {node_id} [stage={stage} outcome={outcome}]")
-    print(f"Idea {action}: {page_path} [stage={stage} outcome={outcome}]")
+    append_log(str(root), f"upsert_idea: {action} {node_id} [stage={log_stage} outcome={log_outcome}]")
+    print(f"Idea {action}: {page_path} [stage={log_stage} outcome={log_outcome}]")
+    return page_path
+
+
+def record_conditional_evidence(
+    wiki_root: str,
+    slug: str,
+    *,
+    prediction: str = "",
+    tested_conditions: str = "",
+    observation: str = "",
+    interpretation: str = "",
+    retry_when: str = "",
+    evidence: str = "",
+    outcome: str | None = None,
+    stage: str | None = None,
+) -> Path:
+    """Append or update `## Conditional Evidence` in-place on an existing idea page."""
+    root = Path(wiki_root)
+    slug = slug.strip()
+    if slug.startswith("idea:"):
+        slug = slug[len("idea:"):].strip()
+    if not slug or "/" in slug or "\\" in slug or slug in (".", "..") or ".." in slug:
+        raise RuntimeError(f"invalid idea slug: {slug!r}")
+    page_path = root / "ideas" / f"{slug}.md"
+    if not page_path.exists():
+        raise RuntimeError(f"idea page not found: {page_path}")
+    if outcome is not None and outcome not in _IDEA_OUTCOMES:
+        raise RuntimeError(f"unknown idea outcome '{outcome}'. Valid: {sorted(_IDEA_OUTCOMES)}")
+    if stage is not None and stage not in _IDEA_STAGES:
+        raise RuntimeError(f"unknown idea stage '{stage}'. Valid: {sorted(_IDEA_STAGES)}")
+
+    def _clean(label: str, val: str) -> str:
+        val = " ".join(val.split())
+        if not val or quarantine is None:
+            return val
+        safe, findings = quarantine(val, scope="strict", label=f"idea {slug}.{label}")
+        if findings:
+            qlog = root / "graph" / "quarantine.log"
+            qlog.parent.mkdir(parents=True, exist_ok=True)
+            with open(qlog, "a", encoding="utf-8") as f:
+                f.write(json.dumps({
+                    "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "idea": f"idea:{slug}", "field": f"conditional_evidence.{label}",
+                    "findings": findings, "raw_text": val,
+                }, ensure_ascii=False) + "\n")
+        return safe
+
+    fm_lines, body = _split_frontmatter(_read_wiki_text(page_path))
+
+    field_updates = [
+        ("Prediction", "prediction", _clean("prediction", prediction)),
+        ("Tested conditions", "tested_conditions", _clean("tested_conditions", tested_conditions)),
+        ("Observation", "observation", _clean("observation", observation)),
+        ("Interpretation", "interpretation", _clean("interpretation", interpretation)),
+        ("Retry when", "retry_when", _clean("retry_when", retry_when)),
+        ("Evidence", "evidence", _clean("evidence", evidence)),
+    ]
+
+    # Update only the specified canonical fields inside an existing
+    # `## Conditional Evidence` block, preserving extra notes/subheadings/bullets.
+    lines = body.split("\n")
+    start = None
+    end = len(lines)
+    for i, line in enumerate(lines):
+        if line.strip() == "## Conditional Evidence":
+            start = i
+            for j in range(i + 1, len(lines)):
+                if lines[j].startswith("## "):
+                    end = j
+                    break
+            break
+
+    if start is None:
+        bullets = [f"- **{disp}**: {val or 'unrecorded'}" for disp, _, val in field_updates]
+        body = _replace_section_body(body, "Conditional Evidence", "\n".join(bullets))
+    else:
+        sec_lines = lines[start + 1:end]
+        while sec_lines and not sec_lines[-1].strip():
+            sec_lines.pop()
+        for disp, _, val in field_updates:
+            pat = re.compile(rf"^-\s+\*\*{re.escape(disp)}\*\*:\s*(.*)$", re.IGNORECASE)
+            found_idx = next((idx for idx, l in enumerate(sec_lines) if pat.match(l.strip())), None)
+            if val:
+                new_line = f"- **{disp}**: {val}"
+                if found_idx is not None:
+                    sec_lines[found_idx] = new_line
+                else:
+                    sec_lines.append(new_line)
+            elif found_idx is None:
+                sec_lines.append(f"- **{disp}**: unrecorded")
+        body = "\n".join(lines[:start] + ["## Conditional Evidence"] + sec_lines + [""] + lines[end:]).rstrip("\n") + "\n"
+
+    if outcome is not None and fm_lines:
+        _set_fm_key(fm_lines, "outcome", outcome)
+    if stage is not None and fm_lines:
+        _set_fm_key(fm_lines, "stage", stage)
+    if fm_lines:
+        cur_stage = next((l.split(":", 1)[1].strip() for l in fm_lines if l.startswith("stage:")), stage or "proposed")
+        cur_outcome = next((l.split(":", 1)[1].strip() for l in fm_lines if l.startswith("outcome:")), outcome or "pending")
+        body = re.sub(
+            r"^\*\*stage:\*\* `[^`]*`(\s+·\s+)\*\*outcome:\*\* `[^`]*`$",
+            lambda m: f"**stage:** `{cur_stage}`{m.group(1)}**outcome:** `{cur_outcome}`",
+            body,
+            count=1,
+            flags=re.MULTILINE,
+        )
+    out = ("---\n" + "\n".join(fm_lines) + "\n---\n" if fm_lines else "") + body.lstrip("\n")
+    page_path.write_text(out, encoding="utf-8")
+
+    rebuild_index(str(root))
+    rebuild_query_pack(str(root))
+    append_log(str(root), f"record_evidence: idea:{slug}" + (f" [outcome={outcome}]" if outcome else ""))
+    print(f"Conditional evidence recorded: {page_path}")
     return page_path
 
 
@@ -1539,7 +1830,8 @@ def rebuild_index(wiki_root: str) -> None:
             # Surface the claim's honesty status inline (papers have no status).
             status = meta.get("status", "")
             suffix = f" ({year})" if year else (f" [{status}]" if status else "")
-            entries.append(f"- `{node_id}` — {title}{suffix}")
+            href = urllib.parse.quote(f.relative_to(root).as_posix())
+            entries.append(f"- [`{node_id}`]({href}) — {title}{suffix}")
         if entries:
             lines.append(f"## {header} ({len(entries)})")
             lines.extend(entries)
@@ -1663,10 +1955,10 @@ def main():
     p_idea.add_argument("--title", required=True, help="Human-readable idea title")
     p_idea.add_argument("--description", default="",
                         help="One-line description for the index/frontmatter")
-    p_idea.add_argument("--stage", default="proposed",
-                        help="proposed | active | piloted | archived")
-    p_idea.add_argument("--outcome", default="pending",
-                        help="One of: " + ", ".join(sorted(_IDEA_OUTCOMES)))
+    p_idea.add_argument("--stage", default=None,
+                        help="proposed | active | piloted | archived (default on create: proposed; preserved on update)")
+    p_idea.add_argument("--outcome", default=None,
+                        help="One of: " + ", ".join(sorted(_IDEA_OUTCOMES)) + " (default on create: pending; preserved on update)")
     p_idea.add_argument("--thesis", default="", help="Core hypothesis / direction (body)")
     p_idea.add_argument("--risks", default="", help="Novelty / feasibility risks (body)")
     p_idea.add_argument("--tags", default="", help="Comma-separated tag list")
@@ -1675,7 +1967,21 @@ def main():
     p_idea.add_argument("--target-gaps", dest="target_gaps", default="",
                         help="Comma-separated gap ids this idea addresses, e.g. G2,G10")
     p_idea.add_argument("--update-on-exist", action="store_true",
-                        help="Overwrite an existing idea instead of skipping (default: skip)")
+                        help="Update existing idea frontmatter & provided fields in-place (preserves enriched sections)")
+
+    # record-evidence — update Conditional Evidence in-place on an existing idea page
+    p_ev = subparsers.add_parser("record-evidence",
+                                 help="Update ## Conditional Evidence in-place on ideas/<slug>.md")
+    p_ev.add_argument("wiki_root")
+    p_ev.add_argument("--slug", required=True, help="Existing idea slug")
+    p_ev.add_argument("--prediction", default="")
+    p_ev.add_argument("--tested-conditions", dest="tested_conditions", default="")
+    p_ev.add_argument("--observation", default="")
+    p_ev.add_argument("--interpretation", default="")
+    p_ev.add_argument("--retry-when", dest="retry_when", default="")
+    p_ev.add_argument("--evidence", default="")
+    p_ev.add_argument("--outcome", default=None, help="Optional updated outcome enum")
+    p_ev.add_argument("--stage", default=None, help="Optional updated stage enum")
 
     # add_experiment — create/update an experiment node (result-to-claim Step 5 #1)
     p_exp = subparsers.add_parser("add_experiment",
@@ -1750,6 +2056,18 @@ def main():
                     thesis=args.thesis, risks=args.risks, tags=_spliti(args.tags),
                     based_on=_spliti(args.based_on), target_gaps=_spliti(args.target_gaps),
                     update_on_exist=args.update_on_exist)
+    elif args.command == "record-evidence":
+        record_conditional_evidence(
+            args.wiki_root, args.slug,
+            prediction=args.prediction,
+            tested_conditions=args.tested_conditions,
+            observation=args.observation,
+            interpretation=args.interpretation,
+            retry_when=args.retry_when,
+            evidence=args.evidence,
+            outcome=args.outcome,
+            stage=args.stage,
+        )
     elif args.command == "add_experiment":
         add_experiment(args.wiki_root, args.slug, title=args.title, idea=args.idea,
                        verdict=args.verdict, confidence=args.confidence, date=args.date,

@@ -165,6 +165,7 @@ Before searching online, check if the user already has relevant papers locally:
 > Then continue to Step 1.
 
 ### Step 1: Search (external)
+- Note any official or reproducible baseline code repositories alongside key papers (prefer official implementation, task match, eval protocol, and reproducibility — never GitHub stars alone). Do not invent file paths for remote-only URLs.
 - Use WebSearch to find recent papers on the topic
 - Check arXiv, Semantic Scholar, Google Scholar
 - Focus on papers from last 2 years unless studying foundational work
@@ -316,7 +317,15 @@ If `exa_search.py` or the `exa-py` SDK is unavailable, skip this source graceful
 
 **Gemini search** (only when `gemini` is in sources):
 
-Read the sibling [Gemini search skill](../gemini-search/SKILL.md) and run its search with the topic and filters from this request. If only this skill was installed, build a prompt asking for web search, the requested topic and filters, and primary paper links. Run `agy --sandbox -p "$prompt"` with a Gemini model selected in AGY, then open the links and match the titles and metadata. If Gemini is unavailable or produces no verified papers, report that outcome and continue with the other requested sources.
+Read the topic and optional filters: `— max:` (default 15), `— year:` (default 2022 onward), `— venues:`, `— code-only`, and `— model:`. Use the user's signed-in Antigravity CLI (`agy`; `agy models` lists available IDs). Build a search prompt asking Gemini to **use web search**, try relevant aliases, and return exact titles, authors, year, venue, primary source URLs (arXiv/DOI/publisher), code URLs when available, and a one-line contribution summary. Run:
+
+```bash
+agy --sandbox -p "$prompt"
+# Or with an explicit model ID:
+agy --sandbox --model "$model" -p "$prompt"
+```
+
+If `agy` is absent, fall back to an existing `mcp__gemini-cli__ask-gemini` tool (passing `model` if specified) or `gemini -p "$prompt"` (`--model`). Open the primary links and match titles and bibliographic metadata before including papers; keep unresolved leads separate. If Gemini is unavailable or produces no verified papers, report that outcome and continue with the other requested sources.
 
 **De-duplication against other sources**:
 - Match by arXiv ID first, DOI second, normalized title third

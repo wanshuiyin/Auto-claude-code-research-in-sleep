@@ -81,7 +81,7 @@ An orchestrator that wants folding:
 2. Inlines each sub-skill's returned findings into the canonical deliverable (or into
    a small set of stage-scoped files it explicitly manages — e.g. `refine-logs/` —
    which the report *links to*, not copies).
-3. Does not create a `MANIFEST.md` for a handful of files — see the threshold in
+3. Does not create a `MANIFEST.md` for a handful of files — only above the **15-artifact threshold** in
    [`output-manifest.md`](output-manifest.md). A manifest is itself a duplicate index
    that has to be kept in sync.
 4. On finish, the deliverable's directory top level should be roughly: the canonical

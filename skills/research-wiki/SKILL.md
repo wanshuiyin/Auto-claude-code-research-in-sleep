@@ -174,6 +174,24 @@ python3 "$WIKI_SCRIPT" add_edge research-wiki/ \
     --type "extends" --evidence "Section 3.2: adapts the encoder block …"
 ```
 
+**Local TeX and code.** If the user supplies `paper/main.tex` and
+`src/batches.py`, read those files as text. No PDF, compilation, or code
+execution is needed. Take the title, authors, and year from the manuscript
+and ask for any missing fields before using the manual entry point. For
+example, suppose the paper reports less padding with length-based batches.
+
+```bash
+python3 "$WIKI_SCRIPT" ingest_paper research-wiki/ \
+    --title "Length-Aware Batching" --authors "Mira Chen" --year 2025 \
+    --thesis "The paper reports less padding with length-based batches."
+```
+
+On a **new** page, fill only supported TODOs. Under `## Method`, cite
+`src/batches.py` if it sorts sequences by length. Under `## Key Results`,
+attribute the padding reduction to `paper/main.tex`. Reading the code
+alone cannot verify the measured reduction. If the helper skips a
+duplicate, leave the existing notes intact.
+
 Other skills (`/research-lit`, `/arxiv`, `/alphaxiv`, `/deepxiv`,
 `/semantic-scholar`, `/exa-search`, `/firecrawl-search`) call the same helper directly in
 their own last step — they don't re-route through `/research-wiki
@@ -359,7 +377,7 @@ specific result set differs.
 ```
 if research-wiki/query_pack.md exists (and < 7 days old):
     prepend query_pack to landscape context
-    treat failed ideas as banlist
+    treat failed ideas conditionally (avoid repeating identical tested conditions; retry allowed when conditions change)
     treat top gaps as search seeds
     still run fresh literature search for last 3-6 months
 ```
@@ -397,6 +415,11 @@ EXP_NODE_OK = (python3 "$WIKI_SCRIPT" add_experiment research-wiki/ --slug <exp_
 # / refuted / unproven / drafted / retracted), owned by /proof-checker (the claim birth
 # point). Experiment support is a SEPARATE axis carried entirely by supports/invalidates
 # edges; writing "supported"/"invalidated" into status is rejected by the validator.
+# When an idea is abandoned or pivoted after a Stage 2 decision, record its
+# conditions in-place via:
+#   python3 "$WIKI_SCRIPT" record-evidence research-wiki/ --slug <idea_slug> \
+#     --prediction "..." --tested-conditions "..." --observation "..." \
+#     --interpretation "..." --retry-when "..." --evidence "..." --outcome <negative|mixed>
 if EXP_NODE_OK:
     for claim_id in resolved_claims:
         if verdict == "yes":

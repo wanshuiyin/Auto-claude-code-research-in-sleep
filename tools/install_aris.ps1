@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Project-local ARIS skill installation for Windows.
@@ -86,6 +86,9 @@ param(
     [string]$Groups = '',
     [string]$Skills = '',
     [string]$Exclude = '',
+    [ValidateSet('', 'core', 'all')]
+    [string]$Profile = '',
+    [switch]$PruneToProfile,
     [switch]$All,
     [switch]$AddNew,
     [switch]$SkipNew,
@@ -636,14 +639,40 @@ function Build-Selection {
     Test-SelectionFlags $Catalog $groupsList $skillsList $UpstreamSkillNames
 
     $selected = New-Object System.Collections.Generic.HashSet[string]
-    $hasSelectionFlags = ($groupsList.Count -gt 0 -or $skillsList.Count -gt 0)
+    $hasSelectionFlags = ($groupsList.Count -gt 0 -or $skillsList.Count -gt 0 -or $Profile -ne '')
+
+    $profilesPath = Join-Path $ArisRepo 'tools/skill-profiles.tsv'
+    $readProfileSkills = {
+        param([string]$WantedProfile)
+        if (-not (Test-Path -LiteralPath $profilesPath -PathType Leaf)) {
+            Die "-Profile needs $profilesPath (update your aris-repo clone)"
+        }
+        foreach ($line in (Get-Content -LiteralPath $profilesPath -Encoding UTF8)) {
+            if (-not $line -or $line.StartsWith('#')) { continue }
+            $f = $line -split "`t"
+            if ($f.Count -ge 3) {
+                if ($WantedProfile -eq 'core' -and $f[1] -eq 'core') { $f[0] }
+                elseif ($WantedProfile -eq 'all' -and $f[1] -ne 'retired') { $f[0] }
+            }
+        }
+    }
 
     if ($IsFresh) {
         $subsetChoice = $false
         if ($All -or (-not $hasSelectionFlags -and -not (Test-IsInteractive))) {
             foreach ($n in $UpstreamSkillNames) { $selected.Add($n) | Out-Null }
+        } elseif ($Profile -ne '' -and $groupsList.Count -eq 0 -and $skillsList.Count -eq 0) {
+            foreach ($n in (& $readProfileSkills $Profile)) {
+                if ($UpstreamSkillNames.Contains($n)) { $selected.Add($n) | Out-Null }
+            }
+            # Profile exclusion is NOT an explicit user decline.
         } elseif ($hasSelectionFlags) {
-            $subsetChoice = $true
+            if ($Profile -eq '') { $subsetChoice = $true }
+            if ($Profile -ne '') {
+                foreach ($n in (& $readProfileSkills $Profile)) {
+                    if ($UpstreamSkillNames.Contains($n)) { $selected.Add($n) | Out-Null }
+                }
+            }
             foreach ($g in $groupsList) {
                 foreach ($n in (Get-CatalogSkillsInGroup $Catalog $g)) {
                     if ($UpstreamSkillNames.Contains($n)) { $selected.Add($n) | Out-Null }
@@ -671,6 +700,20 @@ function Build-Selection {
             }
         }
         # Flag-based additions re-enable previously declined skills.
+        if ($Profile -ne '') {
+            if ($Profile -eq 'core' -and $PruneToProfile) {
+                $coreSet = New-Object System.Collections.Generic.HashSet[string]
+                foreach ($n in (& $readProfileSkills 'core')) { $coreSet.Add($n) | Out-Null }
+                foreach ($existing in @($selected)) {
+                    if (-not $coreSet.Contains($existing)) { $selected.Remove($existing) | Out-Null }
+                }
+            }
+            foreach ($n in (& $readProfileSkills $Profile)) {
+                if (-not $UpstreamSkillNames.Contains($n)) { continue }
+                if ($Profile -eq 'all' -and $declinedCandidates.Contains($n)) { continue }
+                $selected.Add($n) | Out-Null
+            }
+        }
         foreach ($g in $groupsList) {
             foreach ($n in (Get-CatalogSkillsInGroup $Catalog $g)) {
                 if ($UpstreamSkillNames.Contains($n)) { $selected.Add($n) | Out-Null }
@@ -681,7 +724,9 @@ function Build-Selection {
         # NEW upstream skills: not installed, not declined, not just selected.
         $newSkills = @($UpstreamSkillNames | Where-Object { -not $selected.Contains($_) -and -not $declinedCandidates.Contains($_) } | Sort-Object)
         if ($newSkills.Count -gt 0) {
-            if ($All -or $AddNew) {
+            if ($Profile -eq 'core') {
+                Write-Host '-> keeping core profile (skipping new non-core skill(s))'
+            } elseif ($All -or $AddNew) {
                 foreach ($n in $newSkills) { $selected.Add($n) | Out-Null }
                 Write-Host "-> adding $($newSkills.Count) new upstream skill(s) (-All/-AddNew)"
             } elseif ($SkipNew -or -not (Test-IsInteractive)) {

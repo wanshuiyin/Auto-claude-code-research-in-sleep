@@ -27,7 +27,7 @@ Generate all figures and tables for a paper based on: **$ARGUMENTS**
 | **Data-driven plots** | ✅ Yes | Line plots (training curves), bar charts (method comparison), scatter plots, heatmaps, box/violin plots |
 | **Comparison tables** | ✅ Yes | LaTeX tables comparing prior bounds, method features, ablation results |
 | **Multi-panel figures** | ✅ Yes | Subfigure grids combining multiple plots (e.g., 3×3 dataset × method) |
-| **Architecture/pipeline diagrams** | ❌ No — manual | Model architecture, data flow diagrams, system overviews. At best can generate a rough TikZ skeleton, but **expect to draw these yourself** using tools like draw.io, Figma, or TikZ |
+| **Architecture/pipeline diagrams** | Route to `/figure-spec` | Deterministic JSON→SVG (`figurespec`, default) or offline HTML/CSS+SVG→PDF (`illustration: html`) — do not force manual drawing when structured diagrams suffice |
 | **Generated image grids** | ❌ No — manual | Grids of generated samples (e.g., GAN/diffusion outputs). These come from running your model, not from this skill |
 | **Photographs / screenshots** | ❌ No — manual | Real-world images, UI screenshots, qualitative examples |
 
@@ -38,7 +38,7 @@ Generate all figures and tables for a paper based on: **$ARGUMENTS**
 - **STYLE = `publication`** — Visual style preset. Options: `publication` (default, clean for print), `poster` (larger fonts), `slide` (bold colors)
 - **DPI = 300** — Output resolution
 - **FORMAT = `pdf`** — Output format. Options: `pdf` (vector, best for LaTeX), `png` (raster fallback)
-- **COLOR_PALETTE = `tab10`** — Default matplotlib color cycle. Options: `tab10`, `Set2`, `colorblind` (deuteranopia-safe)
+- **COLOR_PALETTE = `okabe-ito`** — Colorblind-safe low-saturation default (`#0072B2`, `#D55E00`, `#009E73`, `#CC79A7`, `#E69F00`, `#56B4E9`, `#000000`). Alternatives: NPG-inspired tones, `Set2`, or explicit optional packages in [`references/open-source-plotting.md`](references/open-source-plotting.md).
 - **FONT_SIZE = 10** — Base font size (matches typical conference body text)
 - **FIG_DIR = `figures/`** — Output directory for generated figures
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via Codex MCP for figure quality review.
@@ -90,6 +90,9 @@ matplotlib.rcParams.update({
     'savefig.dpi': DPI,
     'savefig.bbox': 'tight',
     'savefig.pad_inches': 0.05,
+    'pdf.fonttype': 42,
+    'ps.fonttype': 42,
+    'svg.fonttype': 'none',
     'axes.grid': False,
     'axes.spines.top': False,
     'axes.spines.right': False,
@@ -97,8 +100,9 @@ matplotlib.rcParams.update({
     'mathtext.fontset': 'stix',
 })
 
-# Color palette
-COLORS = plt.cm.tab10.colors  # or Set2, or colorblind-safe
+# Colorblind-safe default palette (Okabe-Ito); see references/open-source-plotting.md
+# for NPG tones, subplot_mosaic archetypes, and explicit opt-in packages.
+COLORS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000']
 
 def save_fig(fig, name, fmt=FORMAT):
     """Save figure to FIG_DIR with consistent naming."""
@@ -175,20 +179,31 @@ Method & Rate & Depends on $D$? & Multi-modal? \\
 \end{table}
 ```
 
-**Architecture/pipeline diagrams** (MANUAL — outside this skill's scope):
-- These require manual creation using draw.io, Figma, Keynote, or TikZ
-- This skill can generate a rough TikZ skeleton as a starting point, but **do not expect publication-quality results**
-- If the figure already exists in `figures/`, preserve it and generate only the LaTeX `\includegraphics` snippet
-- Flag as `[MANUAL]` in the figure plan and `latex_includes.tex`
+**Architecture/pipeline diagrams** (route to `/figure-spec`):
+- Generate structured architecture/workflow diagrams via `/figure-spec` (`figurespec` JSON→SVG default, or `figure_renderer.py render-html` for offline HTML/CSS+SVG→vector PDF).
+- Preserve any existing hand-drawn figure already in `figures/` and generate only its LaTeX `\includegraphics` snippet.
 
-### Step 5: Run All Scripts
+### Step 5: Run All Scripts & Verify Fonts/Embedding
 
 ```bash
 # Run all figure generation scripts
 for script in gen_fig*.py; do
     python "$script"
 done
+
+# Inline font-fallback & PDF embedding checks (zero extra helper scripts)
+python -c "import matplotlib.font_manager as fm; print(fm.findfont('Times New Roman', fallback_to_default=False))"  # catches silent DejaVu fallback
+rc=0
+for pdf in "$FIG_DIR"/*.pdf; do
+    if ! out="$(pdffonts "$pdf")"; then
+        echo "ERROR: pdffonts failed for $pdf" >&2; rc=1; continue
+    fi
+    printf '%s\n' "$out" | awk -v f="$pdf" 'NR>2 && (tolower($0) ~ /type 3/ || $(NF-4) == "no") {print f ": " $0; bad=1} END {exit bad}' || rc=1
+done
+[ "$rc" -eq 0 ] || exit 1
 ```
+
+For multi-panel figures (main + residual + CI, shared-axis comparisons, scatter + marginals), use native `plt.subplot_mosaic(...)` (patterns in [`references/open-source-plotting.md`](references/open-source-plotting.md)). When running a visual review, pass the **real rendered PDF/PNG** — never review only the plotting script or caption.
 
 Verify all output files exist and are non-empty. Then **render-then-verify**:
 re-open each RENDERED PDF/PNG (not the script) and self-check — no clipped
@@ -214,7 +229,7 @@ Save all snippets to `figures/latex_includes.tex` for easy copy-paste into the p
 
 ### Step 7: Figure Quality Review with REVIEWER_MODEL
 
-Send figure descriptions and captions to GPT-6-Astra for review:
+Pass the **real rendered PDF/PNG files** together with descriptions and captions to GPT-6-Astra for review (never review only the plotting script or caption):
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
@@ -223,16 +238,16 @@ mcp__codex__codex:
   model: gpt-6-astra
   config: {"model_reasoning_effort": "xhigh"}
   prompt: |
-    Review these figure/table plans for a [VENUE] submission.
+    Review these rendered figures/tables for a [VENUE] submission. Inspect each attached PDF/PNG directly.
 
     For each figure:
     1. Is the caption informative and self-contained?
     2. Does the figure type match the data being shown?
     3. Is the comparison fair and clear?
-    4. Any missing baselines or ablations?
+    4. Any clipping, overlap, readability issues, missing baselines, or ablations?
     5. Would a different visualization be more effective?
 
-    [list all figures with captions and descriptions]
+    [list all figures with rendered PDF/PNG paths, captions, and descriptions]
 ```
 
 ### Step 8: Quality Checklist

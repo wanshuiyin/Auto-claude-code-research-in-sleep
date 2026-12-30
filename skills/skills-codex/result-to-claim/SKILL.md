@@ -81,9 +81,10 @@ else
 fi
 ```
 
-Treat `path_missing` and `value_not_found` as unsupported evidence before the
-semantic review. `verified` means only that the cited value exists; it does not
-prove the claim. Pass the pre-check JSON path to the fresh reviewer. The Codex
+Treat `path_missing` as a missing-source error and `value_not_found` as **unverified**
+(derived means, unit conversions, or rounding must be recomputed or checked by the
+reviewer — do not label an unmatched derived value as fabricated evidence).
+`verified` means only that the cited value exists; it does not prove the claim. Pass the pre-check JSON path to the fresh reviewer. The Codex
 reviewer's positive result is classified from actual identities; a same-family
 result remains `review_independence: same-family` and
 `acceptance_status: provisional`. A deterministic evidence check never upgrades
@@ -189,6 +190,7 @@ full workflow continues below.
    - Constraints for future attempts (what NOT to try again)
 2. Update the project pipeline status in `AGENTS.md` or project notes
 3. Decide whether to pivot to next idea from IDEA_CANDIDATES.md or try an alternative approach
+4. If the data shows a systematic counter-directional anomaly, run `/analyze-results` Step 3.5 (3-step triage) to separate artifacts from an informative lead — without altering the primary claim's `no` verdict.
 
 #### `partial` — Claim partially supported
 

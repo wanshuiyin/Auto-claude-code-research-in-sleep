@@ -222,11 +222,13 @@ Tracker file: refine-logs/EXPERIMENT_TRACKER.md
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Key Rules
 
+- **Value-of-Information (VoI) check**: Before committing significant compute, state what outcomes can occur and how each outcome changes the next research decision. If all outcomes lead to the same decision (and the run is not required for verification, replication, or reporting), deprioritize or cut it. Explicit user requests always proceed.
+- **Minimal core & subtraction check**: Include at least one Bottom-Up check (`Baseline + X` vs. `Full` vs. `Baseline`) when stacking multiple components, so the plan can catch complexity hacking early without discarding prior code or runs.
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
 - **Every experiment must defend a claim.** If it does not change a reviewer belief, cut it.

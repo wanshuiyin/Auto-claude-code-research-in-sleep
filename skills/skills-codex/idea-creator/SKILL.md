@@ -138,7 +138,8 @@ Apply this fail-closed flow:
    continue producing the primary idea ranking.
 2. For a cached pack younger than 7 days, scan it immediately before Read. If
    clean, read the raw pack at once. Treat its gaps as search seeds, failed ideas
-   as a banlist, and top papers as known prior work; still run Phase 1 for the
+   conditionally (avoid repeating identical tested conditions; allow retry when
+   conditions change), and top papers as known prior work; still run Phase 1 for the
    last 3–6 months.
 3. On any scanner hit or scanner error, leave the raw pack untouched and skip
    wiki context for this run. Do not copy, quarantine, rebuild, rescan, or read
@@ -182,6 +183,8 @@ the Phase 2 generator IDs and never use a leaf for Phase 4 ranking.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
+When `BASE_REPO` is available, read the task-relevant execution chain before brainstorming and prefer interventions in order: **config/eval fix → reuse existing module → minimal patch → new implementation only for verified gaps**. Use `query_pack.md` failure notes conditionally (same-condition vs. changed-condition retry), and treat `Research Taste` strictly as ranking/simplicity guidance — never weakening evidence checks, baseline fairness, or novelty facts.
+
 Use a secondary Codex generation agent for divergent thinking (this is not the reviewer slot):
 
 ```
@@ -198,6 +201,9 @@ spawn_agent:
 
     Key gaps identified:
     [paste gaps from Phase 1]
+
+    Verified baseline codebase chain (include when BASE_REPO exists):
+    [entry point, key modules, reusable components, and known gaps — never fabricate paths]
 
     Generate 8-12 concrete research ideas. For each idea:
     1. One-sentence summary
@@ -238,7 +244,8 @@ reasoning, a fresh agent) and take the union — the two models fail differently
 as generators, and the union keeps either model's taste from capping the pool.
 This is another GPT model, not cross-family acceptance; if it equals the chosen
 primary model, skip the duplicate second spawn. Save the IDs of agents actually
-created; Phase 4's `send_input` follow-ups go to the default-model agent. Tag each
+created for provenance; Phase 4 spawns its own fresh reviewer agent (do not send
+Phase 4 review to the Phase 2 generator agents). Tag each
 candidate with
 the model that produced it; merge both sets by mechanical dedup only — never
 drop a candidate for being "weak" (that is the Phase-4 verdict). If the second
@@ -278,22 +285,23 @@ quality/novelty narrowing.
 
 ### Phase 4: Deep Validation (for top ideas)
 
-For each surviving idea, run a deeper evaluation:
+Run the steps in this order so the cheap reviewer triage gates the expensive per-idea novelty search (matching the Claude mainline):
 
-1. **Novelty check**: Use the `/novelty-check` workflow (multi-source search + GPT-6-Astra cross-verification) for each idea
-
-2. **Critical review**: Use GPT-6-Astra via `send_input` (same agent):
+1. **Triage & ranking (devil's advocate) — ranks ALL candidates first.** Spawn a **fresh** reviewer agent via `spawn_agent` (do NOT reuse a Phase-2 generator thread; save its returned ID for any Phase-4 follow-up):
    ```text
-   send_input:
-     target: [saved reviewer id from the earlier idea review]
+   spawn_agent:
+     model: REVIEWER_MODEL
+     reasoning_effort: xhigh
+     fork_turns: "none"
      message: |
-       Here are our top ideas after filtering:
-       [paste surviving ideas with novelty check results]
+       Here is the full annotated candidate set (deduped, budget-feasible):
+       [paste surviving candidates with prior_work / so_what notes]
 
        For each, make the strongest case both ways:
        - What is the best case FOR it — what would make this the paper people cite?
        - What's the strongest objection a reviewer would raise?
        - What's the most likely failure mode?
+       - Is the prior_work note a real novelty problem, or differentiable?
        - Rank by expected information and upside within the pilot budget — which results would matter most, whichever way they come out?
        - Which 2-3 would you actually work on?
 
@@ -306,7 +314,9 @@ For each surviving idea, run a deeper evaluation:
        deserves a pilot slot and what result would convince you.
    ```
 
-3. **Combine rankings**: Merge your assessment with GPT-6-Astra's ranking. Select top 2-3 ideas for pilot experiments.
+2. **Novelty check — on the reviewer's top picks only.** Use the `/novelty-check` workflow (multi-source search + GPT-6-Astra cross-verification) on the ideas ranked worth pursuing.
+
+3. **Select for pilots**: Merge your assessment with GPT-6-Astra's ranking and take the top 2-3 ideas that survive triage and novelty check forward to Phase 5.
 
 ### Phase 5: Parallel Pilot Experiments (for top 2-3 ideas)
 
@@ -360,6 +370,8 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 - **Minimum experiment**: [concrete description]
 - **Expected outcome**: [what success/failure looks like]
 - **Novelty**: X/10 — closest work: [paper]
+- **Necessity & Insight**: [why simpler baseline/config fails; what we learn regardless of win/loss]
+- **Existing implementation → change** *(when `BASE_REPO` exists)*: [verified module/path | research gap | proposed change | discriminating experiment]
 - **Feasibility**: [compute, data, implementation estimates]
 - **Risk**: LOW/MEDIUM/HIGH
 - **Contribution type**: empirical / method / theory / diagnostic
@@ -387,7 +399,7 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 ## Suggested Execution Order
 1. Start with Idea 1 (highest decision value after the pilot)
 2. Idea 3 as backup (weak signal, may need larger scale to confirm)
-3. Idea 2 eliminated by pilot — negative result documented
+3. Idea 2 deferred/retained with diagnostic note — check tested conditions and statistical adequacy
 
 ## Next Steps
 - [ ] Scale up Idea 1 to full experiment (multi-seed, full dataset)

@@ -147,6 +147,36 @@ def _resolve_sources(source: str, root: str) -> List[Path]:
     return [m for m in matches if m.is_file()]
 
 
+def _value_in_json(value: str, obj) -> bool:
+    """Match `value` structurally against parsed JSON leaves (Decimal-exact, skips bool)."""
+    if isinstance(obj, dict):
+        return any(_value_in_json(value, v) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_value_in_json(value, v) for v in obj)
+    if isinstance(obj, bool) or obj is None:
+        return False
+    if isinstance(obj, (int, Decimal)):
+        pn = _pure_number(value)
+        if pn is None:
+            return False
+        dval, want_pct = pn
+        return not want_pct and Decimal(obj) == dval
+    if isinstance(obj, str):
+        return _value_in_text(value, obj)
+    return False
+
+
+def _match_in_content(value: str, text: str) -> bool:
+    if text.lstrip()[:1] in ("{", "["):
+        try:
+            obj = json.loads(text, parse_float=Decimal)
+        except ValueError:
+            pass
+        else:
+            return _value_in_json(value, obj)
+    return _value_in_text(value, text)
+
+
 def check_claim(value: str, source: str, root: str = ".") -> dict:
     """Verify a cited (value, source) pair deterministically.
 
@@ -164,7 +194,7 @@ def check_claim(value: str, source: str, root: str = ".") -> dict:
         except OSError:
             continue  # skip an unreadable file, keep checking the rest
         read_any = True
-        if _value_in_text(value, text):
+        if _match_in_content(value, text):
             return {"status": "verified", "value": value, "source": str(f),
                     "detail": f"{value!r} found in {f}"}
     if not read_any:

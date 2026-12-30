@@ -48,12 +48,14 @@ CUSTOM_LOCAL=""
 HAS_CUSTOM_UPSTREAM=false
 HAS_CUSTOM_LOCAL=false
 NEW_POLICY=""   # "" (prompt) | add | skip
+ARCHIVE_RETIRED=false
 
 usage() { sed -n '2,34p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply) APPLY=true; shift ;;
+        --archive-retired) ARCHIVE_RETIRED=true; shift ;;
         --force-agents) FORCE_AGENTS=true; shift ;;
         --add-new) NEW_POLICY="add"; shift ;;
         --skip-new) NEW_POLICY="skip"; shift ;;
@@ -297,6 +299,22 @@ for d in "$UPSTREAM"/*/; do
                 if [[ -n "$local_hash" && "$local_hash" != "$upstream_hash" ]]; then
                     has_custom=true
                 fi
+            fi
+        fi
+
+        # Also protect customized or user-added non-SKILL.md files (scripts/references/templates) and symlinks.
+        if ! $has_custom; then
+            if [[ -n "$(find "$local_dir" -type l -print -quit 2>/dev/null || true)" ]]; then
+                has_custom=true
+            else
+                while IFS= read -r -d '' _lf; do
+                    _rel="${_lf#"$local_dir"/}"
+                    [[ "$_rel" == "SKILL.md" ]] && continue
+                    if [[ ! -f "$d/$_rel" ]] || ! cmp -s "$_lf" "$d/$_rel"; then
+                        has_custom=true
+                        break
+                    fi
+                done < <(find "$local_dir" -type f -print0)
             fi
         fi
 
@@ -600,6 +618,92 @@ if (( ${#JUST_DECLINED[@]} > 0 )); then
 fi
 if (( ${#NEW_PREDECLINED[@]} > 0 )); then
     log "  Previously declined, still skipped: ${#NEW_PREDECLINED[@]} (edit $DECLINED_FILE to reconsider)"
+fi
+
+if $ARCHIVE_RETIRED && [[ -f "$REPO_ROOT/tools/retired-skills.tsv" ]]; then
+    _ts="$(date +%Y%m%d_%H%M%S)"
+    _arch_root="$HOME/.aris/retired/copilot/$_ts"
+    while IFS=$'\t' read -r _rskill _ _; do
+        [[ -n "$_rskill" && "$_rskill" != \#* ]] || continue
+        _tgt="$LOCAL/$_rskill"
+        [[ -e "$_tgt" || -L "$_tgt" ]] || continue
+        if [[ -L "$_tgt" ]]; then
+            _ld="$(readlink "$_tgt" 2>/dev/null || true)"
+            _ld="${_ld%/}"
+            if [[ "$_ld" == "${BASE_UPSTREAM%/}/$_rskill" || "$_ld" == "${UPSTREAM%/}/$_rskill" ]]; then
+                rm -f "$_tgt"
+                log "  - unlinked retired symlink: $_rskill"
+            else
+                warn "skipped repointed retired symlink: $_rskill -> $_ld"
+            fi
+        else
+            _ok=false
+            if [[ -f "$_tgt/SKILL.md" ]]; then
+                _lh="$(file_sha256 "$_tgt/SKILL.md")"
+                _bh="$(get_baseline_hash "$BASELINE_FILE" "$_rskill")"
+                if [[ -n "$_bh" && "$_lh" == "$_bh" ]]; then
+                    if [[ -n "$(find "$_tgt" -type l -print -quit 2>/dev/null || true)" ]]; then
+                        _ok=false
+                    else
+                        _ok=true
+                    fi
+                    while $_ok && IFS= read -r -d '' _lf; do
+                        _rel="${_lf#"$_tgt"/}"
+                        [[ "$_rel" == "SKILL.md" ]] && continue
+                        if [[ -f "$BASE_UPSTREAM/$_rskill/$_rel" ]] && cmp -s "$_lf" "$BASE_UPSTREAM/$_rskill/$_rel"; then
+                            continue
+                        fi
+                        _hit=false
+                        if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+                            _fhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"
+                            if [[ -n "$_fhash" ]]; then
+                                while IFS= read -r _sha; do
+                                    [[ -n "$_sha" ]] || continue
+                                    _blob="$(git -C "$REPO_ROOT" rev-parse -q --verify "${_sha}:skills/${_rskill}/${_rel}" 2>/dev/null || true)"
+                                    if [[ -n "$_blob" && "$_blob" == "$_fhash" ]]; then
+                                        _hit=true; break
+                                    fi
+                                done < <(git -C "$REPO_ROOT" log --all --format=%H -n 200 -- "skills/${_rskill}/${_rel}" 2>/dev/null)
+                            fi
+                        fi
+                        if ! $_hit; then _ok=false; break; fi
+                    done < <(find "$_tgt" -type f -print0)
+                fi
+            fi
+            if ! $_ok && git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 && [[ -d "$_tgt" ]]; then
+                if [[ -n "$(find "$_tgt" -type l -print -quit 2>/dev/null || true)" ]]; then
+                    _ok=false
+                else
+                    _ok=true
+                fi
+                _fcount=0
+                while $_ok && IFS= read -r -d '' _lf; do
+                    _fcount=$((_fcount + 1))
+                    _rel="${_lf#"$_tgt"/}"
+                    _fhash="$(git -C "$REPO_ROOT" hash-object "$_lf" 2>/dev/null || true)"
+                    _hit=false
+                    if [[ -n "$_fhash" ]]; then
+                        while IFS= read -r _sha; do
+                            [[ -n "$_sha" ]] || continue
+                            _blob="$(git -C "$REPO_ROOT" rev-parse -q --verify "${_sha}:skills/${_rskill}/${_rel}" 2>/dev/null || true)"
+                            if [[ -n "$_blob" && "$_blob" == "$_fhash" ]]; then
+                                _hit=true; break
+                            fi
+                        done < <(git -C "$REPO_ROOT" log --all --format=%H -n 200 -- "skills/${_rskill}/${_rel}" 2>/dev/null)
+                    fi
+                    if ! $_hit; then _ok=false; break; fi
+                done < <(find "$_tgt" -type f -print0)
+                if [[ $_fcount -eq 0 ]]; then _ok=false; fi
+            fi
+            if $_ok; then
+                mkdir -p "$_arch_root"
+                mv "$_tgt" "$_arch_root/$_rskill"
+                log "  - archived pristine retired skill: $_rskill -> $_arch_root/$_rskill"
+            else
+                warn "preserved customized/unknown retired skill: $_rskill (left untouched)"
+            fi
+        fi
+    done < "$REPO_ROOT/tools/retired-skills.tsv"
 fi
 
 ensure_global_pointer

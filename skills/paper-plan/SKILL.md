@@ -228,7 +228,7 @@ For each section, specify:
 - **How we do it**: [approach in one sentence]
 - **Evidence**: [what supports the claim]
 - **Most remarkable result**: [strongest quantitative or theoretical result]
-- **Estimated length**: 150-250 words
+- **Estimated length**: 120–180 words by default (adjust to venue limit)
 - **Self-contained check**: can a reader understand this without the paper?
 
 ### §1 Introduction
@@ -396,5 +396,5 @@ Outline methodology inspired by [Research-Paper-Writing-Skills](https://github.c
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting

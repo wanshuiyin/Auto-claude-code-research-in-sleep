@@ -60,6 +60,25 @@ class TestIterationLog(unittest.TestCase):
         r = il.note(self.root, self.run, "p", 0)   # last good stale was 1 → now 2
         self.assertEqual(r["stale_count"], 2)
 
+    def test_tolerates_non_dict_json_lines(self):
+        # Valid JSON that is not a ledger record must not crash _last_stale
+        # (AttributeError on .get) nor reset the last good count.
+        p = self._path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('{"stale_count": 1}\n[1, 2]\n"hello"\nnull\n42\n')
+        r = il.note(self.root, self.run, "p", 0)   # last good stale was 1 → now 2
+        self.assertEqual((r["stale_count"], r["pivot"]), (2, "structural"))
+
+    def test_corrupt_stale_count_does_not_suppress_pivot(self):
+        # Negative/bool/float/str stale_count is corruption: keep last good.
+        p = self._path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('{"stale_count": 3}\n{"stale_count": -5}\n'
+                     '{"stale_count": true}\n{"stale_count": 0.5}\n'
+                     '{"stale_count": "0"}\n')
+        r = il.note(self.root, self.run, "p", 0)   # last good stale was 3 → now 4
+        self.assertEqual((r["stale_count"], r["pivot"]), (4, "human"))
+
     def test_show(self):
         il.note(self.root, self.run, "p", 2)
         self.assertIn('"new_findings": 2', il.show(self.root, self.run))

@@ -3,6 +3,7 @@ name: citation-crosscheck
 description: "Double-blind bibliographic cross-check: one agent extracts each cited entry verbatim from the local .bib, a second independently re-fetches the same paper's record from the web while blind to the .bib, and a third extractor emits a mechanical field-by-field delta to catch dropped/re-ordered authors, wrong years, wrong venues, and bad DOIs/arXiv ids. The main agent (never a shard) assigns the MATCH/MINOR/MISMATCH verdict per reference, and exports a side-by-side spreadsheet. Use when user says \"citation crosscheck\", \"double-blind citation check\", \"verify bib against scholar\", \"bib field audit\", \"引用交叉核对\", or before submission when bibliography FIELD accuracy (not just existence) must be certified."
 argument-hint: "[paper-directory-or-bib-file] [--xlsx <path>] [--cited-only|--all]"
 allowed-tools: Bash(*), Read, Grep, Glob, Write, Agent, WebFetch, WebSearch
+disable-model-invocation: true
 ---
 
 # Citation Cross-Check (double-blind bib-vs-web field audit)
