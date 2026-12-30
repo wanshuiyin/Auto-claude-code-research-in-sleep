@@ -56,6 +56,28 @@ latexmk --version && pdfinfo -v
 > If either command is not found, refresh the TeX distribution's package/path settings and check that the Poppler directory containing `pdfinfo.exe` is on `PATH`.
 > If you only need Workflow 1 & 2 (idea discovery + auto review), LaTeX is not required.
 
+#### Workflow 3 on Windows (PowerShell)
+
+After installing a TeX distribution and Poppler as shown in the Windows (PowerShell) note above, set `$project` from the ARIS clone to an existing paper project folder. Verify all six tools and preview the project-local installation of `paper-writing` and its dependencies:
+
+```powershell
+$project = 'C:\path\to\your-paper-project'
+Get-Command pdflatex, latexmk, bibtex, pdfinfo, pdftotext, pdffonts
+.\tools\install_aris.ps1 -ProjectPath $project -Platform claude -Skills paper-writing -DryRun
+```
+
+`-DryRun` only shows the plan. Once all six tools resolve, rerun the last command without `-DryRun` if you need to install the skills. The installer needs permission to create the `aris-fanout-leaf.md` symbolic link.
+
+With the reviewer configured, save your research narrative as `NARRATIVE_REPORT.md` at the project root. Run `Set-Location -LiteralPath $project` and then `claude`. At the **Claude Code prompt**, enter `/paper-writing "NARRATIVE_REPORT.md"` to start the writing workflow.
+
+After compilation, run these commands in PowerShell from the project root to check the page count, fonts, and first page's text.
+
+```powershell
+pdfinfo .\paper\main.pdf
+pdffonts .\paper\main.pdf
+pdftotext -f 1 -l 1 .\paper\main.pdf -
+```
+
 ## Step 2: Create a Research Project
 
 ```bash
