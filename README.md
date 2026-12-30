@@ -145,7 +145,7 @@ Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Code
 ## 3. 🚀 Quick Start
 
 ```bash
-# 1. Install skills — project-local symlinks (or add --profile core for the 38 core skills)
+# 1. Install skills — project-local symlinks (--profile core = 38 core skills; no-clone plugins: see Setup §9.2)
 git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git
 bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project
 # Codex mirror managed project install: bash Auto-claude-code-research-in-sleep/tools/install_aris_codex.sh ~/your-codex-project
@@ -157,13 +157,13 @@ claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sle
 
 # 3. Run in Claude Code (inside your project directory; append `— key: value` to override defaults)
 cd ~/your-project && claude
+> /research-wiki init                                         # one-time: conditional memory & Personal Research Taste
 > /idea-discovery "factorized gap in discrete diffusion LMs"  # W1: survey → ideas → pilot → plan
 > /experiment-bridge                                          # W1.5: implement → review → smoke → GPU
 > /auto-review-loop "your paper topic"                        # W2: review → fix → re-review overnight
-> /paper-writing "NARRATIVE_REPORT.md"                        # W3: narrative → polished PDF
+> /paper-writing "NARRATIVE_REPORT.md" — illustration: html   # W3: Launch Mindset PDF + offline HTML/SVG figures
 > /rebuttal "paper/ + reviews" — venue: ICML                  # W4: safe, grounded rebuttal
-> /research-pipeline "your research direction"                # Full pipeline end-to-end
-> /research-wiki init                                         # Persistent memory across sessions
+> /research-pipeline "your topic" — base repo: https://github.com/org/project  # Full pipeline on an existing repo
 ```
 
 - **Inline overrides (`— key: value`, `AUTO_PROCEED` continues in the same turn by default):** [16 parameters & examples →](docs/CUSTOMIZATION.md#inline-overrides)

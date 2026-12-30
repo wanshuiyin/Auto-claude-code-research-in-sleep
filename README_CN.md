@@ -134,7 +134,7 @@ ARIS 读论文 → 找弱点 → 克隆代码 → 针对*那些*弱点用*那套
 ## 3. 🚀 快速开始
 
 ```bash
-# 1. 安装 skills —— 项目级 symlink（只想装 38 项核心科研技能？加上 --profile core）
+# 1. 安装 skills —— 项目级 symlink（--profile core = 38 项核心技能；免 clone 插件安装见 §9.2）
 git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git
 bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project
 # Codex mirror 项目级受管安装：bash Auto-claude-code-research-in-sleep/tools/install_aris_codex.sh ~/your-codex-project
@@ -146,13 +146,13 @@ claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sle
 
 # 3. 在 Claude Code 中运行（在你的项目目录内启动；追加 `— key: value` 即可覆盖默认值）
 cd ~/your-project && claude
+> /research-wiki init                                   # 一次性：开启条件记忆与个人科研品味（Research Taste）
 > /idea-discovery "离散扩散语言模型的 factorized gap"    # W1：调研 → 选题 → pilot → 计划
 > /experiment-bridge                                    # W1.5：实现 → 审查 → 冒烟 → 部署
 > /auto-review-loop "你的论文主题"                       # W2：审稿 → 修复 → 再审，过夜完成
-> /paper-writing "NARRATIVE_REPORT.md"                  # W3：研究叙事 → 精修 PDF
+> /paper-writing "NARRATIVE_REPORT.md" — illustration: html  # W3：发布会叙事 PDF + 离线 HTML/SVG 矢量图
 > /rebuttal "paper/ + reviews" — venue: ICML            # W4：安全有据的 rebuttal
-> /research-pipeline "你的研究方向"                      # 全流程端到端
-> /research-wiki init                                   # 跨会话持久化研究记忆
+> /research-pipeline "你的研究方向" — base repo: https://github.com/org/project  # 基于已有代码库跑全流程
 ```
 
 - **内联参数覆盖（`— key: value`，`AUTO_PROCEED` 默认在同一轮继续）：** [16 个参数与示例 →](docs/CUSTOMIZATION_CN.md#inline-overrides)
