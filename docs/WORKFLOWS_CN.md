@@ -29,34 +29,42 @@
 `/research-pipeline` 串联 W1 → W1.5 → 方向判断（Direction Check）→ W2，**默认 `AUTO_WRITE=false`（交付 `NARRATIVE_REPORT.md` 后停止）**；加上 `— auto_write: true, venue: <VENUE>` 才会自动续写进入工作流 3。W4（`/rebuttal`）需等实际外审意见返回后单独启动；W5（`/resubmit-pipeline`）和 W6（`/paper-talk`）均为独立可选后续入口。
 
 ```text
-                     /research-pipeline
-                            |
-                    W1   Idea 发现与精炼
-                            v
-                    W1.5 实验桥接
-                         M0 -> M1 -> M2
-                            |
-                     /result-to-claim
-             +--------------+--------------+
-           Pivot         Continue       Supplement
-         退回 W1            |             退回 W1.5
-          或停止             v
-                    W2   自动审阅与修复
-                            |
-                    NARRATIVE_REPORT.md
-                            | 可选（auto_write: true, venue: ...）
-                    W3   论文写作流水线
-                            | 投稿并收到外审意见
-                    W4   Rebuttal
+/research-pipeline  |  研究主线，第 1-4 阶段
+|
++-- W1    选题与精炼  /idea-discovery
+|         文献调研 -> 构思与预实验 -> 查新与评审 -> 精炼方案、制定实验计划
+v
++-- W1.5  实验桥接  /experiment-bridge
+|         实现与审码 -> M0 基础检查 -> M1 公平对照
+|         只有 M0 通过且 M1 明确给出 GO，才自动扩大到 M2 主实验
+v
++-- 方向判断  /result-to-claim（阶段检查）
+|   +-- 补证 -> 回 W1.5 做关键对照，每个想法最多一次，再判断
+|   +-- 换向 -> 公平对照否定原预测后，回 W1 重选或停止
+|   `-- 停止 -> 说明阻碍或证据缺口
+v   继续的前提是证据支持原研究目标
++-- W2    自动评审循环  /auto-review-loop
+|         评审 -> 修正 -> 复审（默认最多 4 轮）
+v   只有评分 >= 6/10 且结论为 ready 或 almost 才进入下一步
+`-- 写作交接  /result-to-claim（完整复核主要主张）
+    证据充分 -> NARRATIVE_REPORT.md  [默认到此停止，AUTO_WRITE=false]
 
-  换会重投 -> W5 Resubmit      论文录用 -> W6 Talk / Poster
+W3  论文写作  /paper-writing
+    可手动启动，或设置 auto_write: true 并指定 venue 启用第 5 阶段
+    大纲 -> 制图 -> 撰写 -> 编译 -> 评审与润色（默认两轮）
+    默认映射   lite/balanced -> draft     max/beast -> submission
+    显式 assurance 优先。仅 submission 要求四项审计均给出结论
 
-  ==============================================================
-  Research Wiki | Conditional Evidence | Personal Research Taste
-  ==============================================================
+独立工作流
+    W4  投稿后收到外审意见 -> /rebuttal
+    W5  原稿 + 原审稿意见 + 目标会议 -> /resubmit-pipeline（仅改文本）
+    W6  会议报告 -> /paper-talk  |  海报 -> /paper-poster-html
+    W7  数学证明 -> /proof-orchestrator -> 按需 /lean-formalize
+    WM  /meta-optimize -> 人工调用 /meta-apply <id> -> 重新审查补丁
 
-  W7 Proof     /proof-orchestrator -> 可选 /lean-formalize
-  WM Meta      /meta-optimize -> 人工确认 -> /meta-apply
+跨阶段上下文（可选）
+    研究 Wiki   条件证据区分 negative 与 mixed，记录何时可重试
+    研究简报    个人科研偏好指导选题，结论由证据决定
 ```
 
 - **默认流水线设置：** `AUTO_WRITE=false`（停在研究报告）、`MAX_PIVOTS=1`（允许最多一次自动方向转向）、`RESUMABLE=true`（`.aris/runs/<run_id>.json`）、`RENDER_HTML=true`（非阻塞生成 `NARRATIVE_REPORT.md` HTML 预览）。

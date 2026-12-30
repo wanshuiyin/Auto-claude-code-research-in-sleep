@@ -29,34 +29,42 @@
 `/research-pipeline` chains W1 → W1.5 → Direction Check → W2 and delivers `NARRATIVE_REPORT.md` by default (`AUTO_WRITE=false`). Add `— auto_write: true, venue: <VENUE>` to continue directly into Workflow 3 (`/paper-writing`). W4 (`/rebuttal`) starts only after real external reviews arrive; W5 (`/resubmit-pipeline`) and W6 (`/paper-talk`) are standalone optional follow-ups.
 
 ```text
-                     /research-pipeline
-                            |
-                    W1   Idea Discovery
-                            v
-                    W1.5 Experiment Bridge
-                         M0 -> M1 -> M2
-                            |
-                     /result-to-claim
-             +--------------+--------------+
-           Pivot         Continue       Supplement
-        back to W1          |           back to W1.5
-         or Stop            v
-                    W2   Review & Fix
-                            |
-                    NARRATIVE_REPORT.md
-                            | optional (auto_write: true, venue: ...)
-                    W3   Paper Writing
-                            | submission + external reviews
-                    W4   Rebuttal
+/research-pipeline  |  Stages 1-4
+|
++-- W1    Idea Discovery  /idea-discovery
+|         Survey -> ideas & pilots -> novelty check & review -> refine & plan
+v
++-- W1.5  Experiment Bridge  /experiment-bridge
+|         Build & review code -> M0 sanity -> M1 fair comparison
+|         Scale up to M2 automatically only if M0 passes and M1 says GO
+v
++-- Direction Check  /result-to-claim (checkpoint)
+|   +-- Supplement -> W1.5 for one test per idea, then reassess
+|   +-- Pivot      -> if a fair test refutes the idea, reselect in W1 or stop
+|   `-- Stop       -> report the blocker or evidence gap
+v   Continue only with evidence for the original objective
++-- W2    Auto Review Loop  /auto-review-loop
+|         Review -> fix -> re-review (up to 4 rounds by default)
+v   Proceed only if score >= 6/10 AND verdict is (ready or almost)
+`-- Handoff  /result-to-claim (full check of the main claims)
+    If supported -> NARRATIVE_REPORT.md  [default stop, AUTO_WRITE=false]
 
-  Change venue -> W5 Resubmit    Accepted -> W6 Talk / Poster
+W3  Paper Writing  /paper-writing
+    Run manually or enable Stage 5 with auto_write: true and a venue
+    Plan -> figures -> write -> compile -> polish (2 rounds by default)
+    Defaults   lite/balanced -> draft     max/beast -> submission
+    Explicit assurance takes priority. Only submission needs 4 audit verdicts.
 
-  ==============================================================
-  Research Wiki | Conditional Evidence | Personal Research Taste
-  ==============================================================
+Independent workflows
+    W4  External reviews after submission -> /rebuttal
+    W5  Paper + prior reviews + new venue -> /resubmit-pipeline (text only)
+    W6  Conference talk -> /paper-talk  |  Poster -> /paper-poster-html
+    W7  Proofs -> /proof-orchestrator -> optional /lean-formalize
+    WM  /meta-optimize -> human invokes /meta-apply <id> -> fresh review
 
-  W7 Proof     /proof-orchestrator -> optional /lean-formalize
-  WM Meta      /meta-optimize -> human approval -> /meta-apply
+Shared context (optional)
+    Research Wiki   Conditional Evidence (negative vs mixed, when to retry)
+    Research brief  Personal Research Taste guides topic selection
 ```
 
 - **Key pipeline defaults:** `AUTO_WRITE=false` (stops at `NARRATIVE_REPORT.md`), `MAX_PIVOTS=1` (automatic direction changes across restarts), `RESUMABLE=true` (`.aris/runs/<run_id>.json`), `RENDER_HTML=true` (non-blocking HTML preview of `NARRATIVE_REPORT.md`).
