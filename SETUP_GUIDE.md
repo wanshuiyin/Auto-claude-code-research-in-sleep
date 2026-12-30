@@ -35,7 +35,7 @@ The MCP registration that lets Claude Code call Codex is the last line of [Step 
 
 ### 1.3 LaTeX Environment (Optional)
 
-Workflow 3 (paper writing) needs LaTeX and PDF tools. On macOS, install them with Homebrew.
+Required for Workflow 3 (paper writing), providing `latexmk` and `pdfinfo`:
 
 ```bash
 # macOS
@@ -58,12 +58,11 @@ latexmk --version && pdfinfo -v
 
 #### Workflow 3 on Windows (PowerShell)
 
-Follow the [Windows prerequisites](README.md#prerequisites) and reopen PowerShell. From the ARIS clone, set `$project` to an existing paper project folder. Check the tools and preview the project-local installation of `paper-writing` and its dependencies.
+After installing a TeX distribution and Poppler as shown in the Windows (PowerShell) note above, set `$project` from the ARIS clone to an existing paper project folder. Verify all six tools and preview the project-local installation of `paper-writing` and its dependencies:
 
 ```powershell
 $project = 'C:\path\to\your-paper-project'
 Get-Command pdflatex, latexmk, bibtex, pdfinfo, pdftotext, pdffonts
-latexmk --version
 .\tools\install_aris.ps1 -ProjectPath $project -Platform claude -Skills paper-writing -DryRun
 ```
 

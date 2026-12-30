@@ -35,7 +35,7 @@ codex login       # 一次性 ChatGPT 登录（已登录可跳过）
 
 ### 1.3 LaTeX 环境（可选）
 
-工作流 3（论文写作）需要 LaTeX 和 PDF 工具。在 macOS 上可用 Homebrew 安装。
+工作流 3（论文写作）需要，含 `latexmk` 和 `pdfinfo`：
 
 ```bash
 # macOS
@@ -58,12 +58,11 @@ latexmk --version && pdfinfo -v
 
 #### 在 Windows 上使用工作流 3（PowerShell）
 
-按照 [Windows 前置条件](README_CN.md#prerequisites)安装工具，重新打开 PowerShell。在克隆的 ARIS 仓库根目录下，把 `$project` 改为已有的论文项目目录，检查工具并预览在项目内安装 `paper-writing` 及其依赖的计划。
+按上方 Windows（PowerShell）说明装好 TeX 发行版与 Poppler 后，在克隆的 ARIS 仓库根目录下，把 `$project` 改为已有的论文项目目录，检查全部六个工具并预览在项目内安装 `paper-writing` 及其依赖的计划：
 
 ```powershell
 $project = 'C:\path\to\your-paper-project'
 Get-Command pdflatex, latexmk, bibtex, pdfinfo, pdftotext, pdffonts
-latexmk --version
 .\tools\install_aris.ps1 -ProjectPath $project -Platform claude -Skills paper-writing -DryRun
 ```
 
