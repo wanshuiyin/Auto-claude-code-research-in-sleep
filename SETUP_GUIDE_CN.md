@@ -319,7 +319,8 @@ bash ~/aris_repo/tools/smart_update.sh --project ~/your-project --apply
 
 # 全局 copy（注意避免与其他全局 skill 包重名冲突）：
 mkdir -p ~/.claude/skills
-bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # 保留已有定制副本，冲突会提示手动合并
+bash ~/aris_repo/tools/smart_update.sh                   # 先 dry-run 预览，并备份自行编辑过的 SKILL.md
+bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # 保留定制子文件/软链接及命中个人模式的 SKILL.md；未命中的纯文本修改可能被覆盖
 # 更新时上游新增 skill 会在 TTY 逐项确认；非交互可传 --add-new 或 --skip-new。
 
 # Codex 全局 copy 更新（不要用于 install_aris_codex.sh 管理的 symlink 项目）：

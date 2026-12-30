@@ -319,7 +319,8 @@ bash ~/aris_repo/tools/smart_update.sh --project ~/your-project --apply
 
 # Global copy (watch for skill-name collisions with other global packs):
 mkdir -p ~/.claude/skills
-bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # preserves customized copies; flags merges
+bash ~/aris_repo/tools/smart_update.sh                   # dry-run first; back up any edited SKILL.md
+bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # preserves custom subfiles/symlinks and personal-pattern hits; may overwrite plain SKILL.md edits
 # On update, new upstream skills prompt one-by-one on TTY; pass --add-new or --skip-new non-interactively.
 
 # Copied Codex global install (do NOT use on symlink-managed install_aris_codex.sh projects):
