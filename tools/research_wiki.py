@@ -54,6 +54,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import urllib.parse
 import urllib.request
 import urllib.error
 import xml.etree.ElementTree as ET
@@ -1829,7 +1830,8 @@ def rebuild_index(wiki_root: str) -> None:
             # Surface the claim's honesty status inline (papers have no status).
             status = meta.get("status", "")
             suffix = f" ({year})" if year else (f" [{status}]" if status else "")
-            entries.append(f"- `{node_id}` — {title}{suffix}")
+            href = urllib.parse.quote(f.relative_to(root).as_posix())
+            entries.append(f"- [`{node_id}`]({href}) — {title}{suffix}")
         if entries:
             lines.append(f"## {header} ({len(entries)})")
             lines.extend(entries)
