@@ -59,6 +59,8 @@ Add to `~/.claude/settings.json`:
 | **OpenAI** | `https://api.openai.com/v1` | `gpt-6.1-sol`, `gpt-6-astra` |
 | **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-chat`, `deepseek-reasoner` |
 | **MiniMax** | `https://api.minimax.io/v1` | `MiniMax-M3` |
+
+> **MiniMax compatibility (absorbed from retired `auto-review-loop-minimax`):** if `mcp__minimax-chat__minimax_chat` is configured, it can be used as the transport; otherwise use the direct OpenAI-compatible MiniMax endpoint above with `MINIMAX_API_KEY` and `MINIMAX_MODEL` mapped to `LLM_API_KEY` / `LLM_MODEL` (`LLM_BASE_URL=https://api.minimax.io/v1`).
 | **Kimi (Moonshot)** | `https://api.moonshot.cn/v1` | `moonshot-v1-8k`, `moonshot-v1-32k` |
 | **ZhiPu (GLM)** | `https://open.bigmodel.cn/api/paas/v4` | `glm-4`, `glm-4-plus` |
 | **SiliconFlow** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-72B-Instruct` |

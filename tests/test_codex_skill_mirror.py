@@ -300,13 +300,13 @@ def test_non_degrading_skill_rules_are_documented() -> None:
 
 def test_gemini_literature_search_uses_agy_in_both_skill_packs() -> None:
     for skills in (MAIN_SKILLS, CODEX_SKILLS):
-        search = read(skills / "gemini-search" / "SKILL.md")
         research_lit = read(skills / "research-lit" / "SKILL.md")
 
-        assert 'agy --sandbox -p "$prompt"' in search
-        assert 'agy --sandbox --model "$model" -p "$prompt"' in search
-        assert "../gemini-search/SKILL.md" in research_lit
-        assert "auto-gemini-3" not in search + research_lit
+        assert 'agy --sandbox -p "$prompt"' in research_lit
+        assert 'agy --sandbox --model "$model" -p "$prompt"' in research_lit
+        assert "mcp__gemini-cli__ask-gemini" in research_lit
+        assert "../gemini-search/SKILL.md" not in research_lit
+        assert "auto-gemini-3" not in research_lit
 
 
 def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:

@@ -15,7 +15,7 @@ OpenAI Codex CLI 使用 **Responses API** (`/v1/responses`)，而 MiniMax 等第
 | 版本 | Skill 名称 | 触发词 | 外部审查服务 |
 |------|-----------|--------|-------------|
 | 原版 | `auto-review-loop` | "auto review loop" | Codex MCP (OpenAI) |
-| MiniMax版 | `auto-review-loop-minimax` | "auto review loop minimax" | MiniMax API |
+| MiniMax版 | `auto-review-loop-llm` | "auto review loop minimax" | MiniMax API |
 
 ### 如何选择
 
@@ -72,12 +72,12 @@ pip3 install -r mcp-servers/minimax-chat/requirements.txt
 
 ## 改写所有 Skills（重要！）
 
-`auto-review-loop-minimax` 只是**一个** skill 的 MiniMax 版。项目中有 **46 个 skill** 在 frontmatter 里授权了 Codex MCP (`mcp__codex__codex`)，其中 **28 个**正文里有实际的调用块。如果你想全面切换到 MiniMax，需要让 Claude Code 把它们全部改写。
+`auto-review-loop-llm` 只是**一个** skill 的 MiniMax 版。项目中有 **46 个 skill** 在 frontmatter 里授权了 Codex MCP (`mcp__codex__codex`)，其中 **28 个**正文里有实际的调用块。如果你想全面切换到 MiniMax，需要让 Claude Code 把它们全部改写。
 
 安装完 MCP 服务器后，在 Claude Code 对话中执行：
 
 ```
-Read skills/auto-review-loop-minimax/SKILL.md as a reference.
+Read skills/auto-review-loop-llm/SKILL.md as a reference.
 It replaces mcp__codex__codex with mcp__minimax-chat__minimax_chat.
 Now rewrite ALL other skills that use mcp__codex__codex / mcp__codex__codex-reply
 to use mcp__minimax-chat__minimax_chat instead, following the same pattern.
@@ -85,7 +85,7 @@ to use mcp__minimax-chat__minimax_chat instead, following the same pattern.
 
 Claude Code 会自动：
 1. 扫描所有 skill 文件，找到使用 Codex MCP 的地方
-2. 参考 `auto-review-loop-minimax` 的写法（MCP 优先 + curl fallback）
+2. 参考 `auto-review-loop-llm` 的写法（MCP 优先 + curl fallback）
 3. 逐个改写到你本地的 `~/.claude/skills/` 目录
 
 > **注意**：这只修改你本地的 skill 副本，不影响仓库原文件。
@@ -97,7 +97,7 @@ Claude Code 会自动：
 当 MCP 正确配置后，使用：
 
 ```
-/auto-review-loop-minimax
+/auto-review-loop-llm
 ```
 
 Skill 会自动检测并使用 `mcp__minimax-chat__minimax_chat` 工具。
@@ -119,7 +119,7 @@ Skill 会自动检测并使用 `mcp__minimax-chat__minimax_chat` 工具。
 └── skills/
     ├── auto-review-loop/
     │   └── SKILL.md                 # 原版（Codex MCP）
-    └── auto-review-loop-minimax/
+    └── auto-review-loop-llm/
         └── SKILL.md                 # MiniMax 版
 
 项目目录/
