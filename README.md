@@ -145,220 +145,31 @@ Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Code
 ## 3. 🚀 Quick Start
 
 ```bash
-# 1. Install skills — project-local symlinks (recommended)
+# 1. Install skills — project-local symlinks (or add --profile core for the 38 core skills)
 git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git
-bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project   # symlinks ARIS skills into <project>/.claude/skills/
-# (prefer a global install instead? cp -r Auto-claude-code-research-in-sleep/skills/* ~/.claude/skills/)
-# (don't need all 85? --list-groups / --groups X,Y / --skills X — see "Selective install" below)
+bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project
+# Codex mirror managed project install: bash Auto-claude-code-research-in-sleep/tools/install_aris_codex.sh ~/your-codex-project
 
-# 1b. Update later (when upstream changes)
-cd Auto-claude-code-research-in-sleep && git pull
-bash tools/smart_update.sh --apply   # updates safe skills, flags your personal customizations
-# (NEW upstream skills need confirmation — --add-new to accept all non-interactively)
-
-# Optional Codex mirror managed project install
-bash tools/install_aris_codex.sh ~/your-codex-project
-
-# Managed Codex project update
-cd Auto-claude-code-research-in-sleep && git pull
-bash tools/install_aris_codex.sh ~/your-codex-project --reconcile
-
-# Copied Codex installs only (not for projects installed by install_aris_codex.sh)
-bash tools/smart_update_codex.sh --local ~/.codex/skills
-bash tools/smart_update_codex.sh --local ~/.codex/skills --apply
-
-# 2. Codex reviewer (review skills call GPT through it) — run from the directory you cloned into in step 1
-npm install -g @openai/codex && codex login       # one-time ChatGPT login; the reviewer model comes from ~/.codex/config.toml
+# 2. Register the Codex reviewer MCP (one-time) — restart Claude Code afterwards
+npm install -g @openai/codex && codex login
 claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sleep/mcp-servers/codex-exec/server.py"
-# then restart Claude Code; `claude mcp list` must show:  codex: python3 …/codex-exec/server.py - ✔ Connected
+# Verify: `claude mcp list` must show  codex: python3 …/codex-exec/server.py - ✔ Connected
 
-# 2b. Already had ARIS before 2026-09-11? codex-cli 0.154 removed `codex mcp-server`, so the old registration is dead.
-cd Auto-claude-code-research-in-sleep && git pull   # brings mcp-servers/codex-exec/ (git pull is enough; smart_update only syncs skills)
-claude mcp remove codex -s user
-claude mcp add codex -s user -- python3 "$(pwd)/mcp-servers/codex-exec/server.py"
-# restart Claude Code, check `claude mcp list` as above. Skills need no change. Do it on codex 0.153 too — it works there and survives the update.
-# Cursor / Trae / Antigravity / Copilot CLI: same "codex" key, command python3 + that path — see the adaptation guides in docs/.
-# Installed by copying skills/ without a clone? Clone the repo anywhere and point at its server.py; the file is self-contained.
-
-# 3. Use in Claude Code
+# 3. Run in Claude Code (append `— key: value` to override defaults)
 claude
-> /idea-discovery "your research direction"  # Workflow 1 — be specific! not "NLP" but "factorized gap in discrete diffusion LMs"
-> /experiment-bridge                         # Workflow 1.5 — have a plan? implement + deploy + collect results
-> /auto-review-loop "your paper topic or scope"  # Workflow 2: review → fix → re-review overnight
-> /paper-writing "NARRATIVE_REPORT.md"       # Workflow 3: narrative → polished PDF
-> /rebuttal "paper/ + reviews" — venue: ICML    # Workflow 4: parse reviews → draft rebuttal → follow-up
-> /resubmit-pipeline "paper/" — venue: NeurIPS  # Workflow 5: port a polished paper to a new venue (text-only, no new experiments)
-> /paper-talk "paper/" — venue: ICLR            # Workflow 6: paper → Beamer + PPTX talk + speaker notes + assurance audits
-> /research-pipeline "your research direction"  # Full pipeline: Workflow 1 → 1.5 → 2 → 3 end-to-end
-> /research-wiki init                           # 📚 Enable persistent research memory (one-time)
-> /meta-optimize                                # Meta: analyze usage logs → propose skill improvements
+> /idea-discovery "factorized gap in discrete diffusion LMs"  # W1: survey → ideas → pilot → plan
+> /experiment-bridge                                          # W1.5: implement → review → smoke → GPU
+> /auto-review-loop "your paper topic"                        # W2: review → fix → re-review overnight
+> /paper-writing "NARRATIVE_REPORT.md"                        # W3: narrative → polished PDF
+> /rebuttal "paper/ + reviews" — venue: ICML                  # W4: safe, grounded rebuttal
+> /research-pipeline "your research direction"                # Full pipeline end-to-end
+> /research-wiki init                                         # Persistent memory across sessions
 ```
 
-> Don't need all 85 skills? See [Selective install](#install-skills) below for group/skill-level picks.
-
-> **Optional Grok CLI bridge:** [`grok-exec`](mcp-servers/grok-exec/README.md) exposes `grok` / `grok-reply` using your existing Grok CLI login, with `grok-4.7` + `xhigh` defaults, persistent sessions, progress and cancellation. It is a separate MCP service; installing it does not change the reviewer routing of existing skills.
-
-> **Optional Cursor CLI bridge:** [`cursor-exec`](mcp-servers/cursor-exec/README.md) exposes `cursor` / `cursor-reply` using your existing `cursor-agent` login, with persistent sessions, progress and cancellation. Read-only is enforced by a private permission policy, not by `--mode ask`. It is a separate MCP service, not a `— reviewer:` value; installing it does not change the reviewer routing of existing skills.
-
-> **Selectable CLI reviewers:** [`antigravity-exec`](mcp-servers/antigravity-exec/README.md) and [`grok-exec`](mcp-servers/grok-exec/README.md) support the complete packs through `— reviewer: antigravity` / `grok`; see the [backend contract](skills/shared-references/reviewer-backends.md). The legacy `— reviewer: agy` still uses `gemini-review`.
-
-<details>
-<summary><b>📚 Research Wiki (optional)</b> — one-line init for persistent memory across sessions; see <a href="#-research-wiki--persistent-research-memory">full Research Wiki section</a></summary>
-
-Give ARIS persistent memory across sessions. Papers, ideas, failed experiments — nothing is forgotten:
-
-```bash
-# In Claude Code:
-> /research-wiki init                         # creates research-wiki/ in your project
-# That's it. From now on, /research-lit auto-ingests papers, /idea-creator reads
-# the wiki before brainstorming (and writes ideas back), /result-to-claim updates
-# claim status. Failed ideas become anti-repetition memory for future ideation.
-```
-
-</details>
-
-<details>
-<summary><b>🧬 Meta-Optimization (optional)</b> — passive usage logging + /meta-optimize for data-driven SKILL.md improvements; see <a href="#workflow-m-meta-optimize--aris-optimizes-itself">full Workflow M section</a></summary>
-
-Run these in your **normal terminal** (not inside Claude Code) to enable passive usage logging:
-
-```bash
-# One-time setup in your project directory
-mkdir -p .claude .aris/meta tools/meta_opt
-cp Auto-claude-code-research-in-sleep/templates/claude-hooks/meta_logging.json .claude/settings.json
-cp Auto-claude-code-research-in-sleep/tools/meta_opt/*.sh tools/meta_opt/
-chmod +x tools/meta_opt/*.sh
-# Then start Claude Code — hooks are active immediately
-claude
-```
-
-Events are logged to **both** project-level (`.aris/meta/events.jsonl`) and global (`~/.aris/meta/events.jsonl`) logs. After 5+ workflow runs, run `/meta-optimize` to see data-driven improvement proposals. Use `/meta-optimize --global` to analyze trends across all your projects.
-
-</details>
-
-<details>
-<summary><b>📝 Templates + 🔎 DeepXiv + 🔎 Exa + 🔎 Keenable + 🔎 Firecrawl + 🗑️ Uninstall</b> — input templates, four extra literature sources, and the uninstall command</summary>
-
-**📝 Templates available!** See [`templates/`](templates/) for ready-to-use input templates for every workflow — [research brief](templates/RESEARCH_BRIEF_TEMPLATE.md) (Workflow 1), [experiment plan](templates/EXPERIMENT_PLAN_TEMPLATE.md) (Workflow 1.5), [narrative report](templates/NARRATIVE_REPORT_TEMPLATE.md) (Workflow 3), [paper plan](templates/PAPER_PLAN_TEMPLATE.md) (Workflow 3).
-
-**🔎 Optional: DeepXiv progressive retrieval**
-```bash
-pip install deepxiv-sdk
-```
-Then use [`/deepxiv`](skills/deepxiv/SKILL.md) directly or opt into it from `/research-lit` with `— sources: deepxiv` or `— sources: all, deepxiv`.
-
-**🔎 Optional: Exa AI-powered web search**
-```bash
-pip install exa-py
-export EXA_API_KEY=your-key-here
-```
-Then use [`/exa-search`](skills/exa-search/SKILL.md) directly or opt into it from `/research-lit` with `— sources: exa` or `— sources: all, exa`. Covers blogs, docs, news, and research papers with built-in content extraction.
-
-**🔎 Optional: Keenable web search (no API key needed)**
-```bash
-export KEENABLE_API_KEY=your-key-here   # optional, only raises rate limits
-```
-Then use [`/keenable-search`](skills/keenable-search/SKILL.md) to search the web (title, URL, and page-text snippet per result) or fetch a URL as markdown. Works without a key and needs no extra Python packages.
-
-**🔎 Optional: WebRouter search and public document reading**
-
-[`/webrouter-search`](skills/webrouter-search/SKILL.md) searches the web with keyless fallback and reads linked public pages or paper PDFs as Markdown. The skill guide shows how to install WebRouter in a dedicated Python 3.11+ environment.
-
-**🔎 Optional: Firecrawl web search and scraping**
-```bash
-export FIRECRAWL_API_KEY=your-key-here
-```
-Then use [`/firecrawl-search`](skills/firecrawl-search/SKILL.md) to search the web with full-page markdown for each result, or to scrape a URL (HTML or PDF) to markdown. No extra Python packages needed.
-
-**🗑️ Uninstall:** To remove ARIS skills without affecting your own personal skills:
-```bash
-cd Auto-claude-code-research-in-sleep && ls skills/ | xargs -I{} rm -rf ~/.claude/skills/{}
-```
-
-</details>
-
-<details>
-<summary><b>Show all 16 inline parameters and 14 override examples</b> — AUTO_PROCEED / sources / arxiv download / DBLP_BIBTEX / code review / wandb / illustration / venue / base repo / gpu / compact / ref paper / effort / reviewer / difficulty (full per-skill defaults live in <a href="#customization">§ Customization</a>)</summary>
-
-All pipeline behaviors are configurable via inline overrides — append `— key: value` to any command:
-
-| Parameter | Default | What it does |
-|-----------|---------|-------------|
-| `AUTO_PROCEED` | `true` | At selection checkpoints, report the top idea and continue in the same turn. Set `false` to ask for explicit approval before committing GPU time |
-| `human checkpoint` | `false` | Pause after each review round so you can read the score, give custom modification instructions, skip specific fixes, or stop early |
-| `sources` | `all` | Which literature sources to search: `zotero`, `obsidian`, `local`, `web`, `semantic-scholar`, `deepxiv`, `exa`, `gemini`, `openalex`, or `all`. Note: `semantic-scholar`, `deepxiv`, `exa`, `gemini`, and `openalex` must be explicitly listed — not included in `all` |
-| `arxiv download` | `false` | Download top relevant arXiv PDFs during literature survey. When `false`, only fetches metadata (title, abstract, authors) |
-| `DBLP_BIBTEX` | `true` | Fetch real BibTeX from [DBLP](https://dblp.org)/[CrossRef](https://www.crossref.org) instead of LLM-generated entries. Eliminates hallucinated citations. Zero install |
-| `code review` | `true` | GPT-6-Astra xhigh reviews experiment code before GPU deployment. Set `false` to skip |
-| `wandb` | `false` | Auto-add W&B logging to experiment scripts. Set `true` + configure `wandb_project` in CLAUDE.md. `/monitor-experiment` pulls training curves from W&B |
-| `illustration` | `gemini` | AI illustration in Workflow 3: `gemini` (default, needs `GEMINI_API_KEY`), `mermaid` (free), or `false` (skip) |
-| `venue` | `ICLR` | Target venue: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`. Determines LaTeX style file and page limit |
-| `base repo` | `false` | GitHub repo URL to clone as base codebase (e.g., `— base repo: https://github.com/org/project`). No code? Build on top of an open-source project |
-| `gpu` | `local` | GPU target: `local` (default), `remote` (SSH server), or `vast` (rent on-demand from [Vast.ai](https://vast.ai) — auto-provision, auto-destroy) |
-| `compact` | `false` | Generate compact summary files (`IDEA_CANDIDATES.md`, `findings.md`, `EXPERIMENT_LOG.md`) for short-context models and session recovery |
-| `ref paper` | `false` | Reference paper to build on (PDF path or arXiv URL). Summarized first, then ideas extend/improve it. Combine with `base repo` for paper+code workflows |
-| `effort` | `balanced` | Work intensity: `lite` (0.4x tokens), `balanced` (default), `max` (2.5x), `beast` (5-8x). Controls breadth/depth/iterations. Codex reasoning never drops below the tier floor (regular `xhigh` / deep audits `ultra`). See [Effort Levels](#-effort-levels) |
-| `reviewer` | auto | Reviewer backend: in Copilot CLI, `/auto-review-loop` auto-binds the native complementary `rubber-duck`; other hosts/skills default to `codex` (GPT-6-Astra, tiered `xhigh`/`ultra`). Explicit `codex`, `manual`, or `oracle-pro` overrides remain available. |
-| `difficulty` | `medium` | Reviewer adversarial level: `medium` (default), `hard` (+ memory + debate), `nightmare` (+ GPT reads repo via `codex exec`) |
-
-```
-/research-pipeline "your topic" — AUTO_PROCEED: false                          # pause at idea selection gate
-/research-pipeline "your topic" — human checkpoint: true                       # pause after each review round to give feedback
-/research-pipeline "your topic" — sources: zotero, web                         # only search Zotero + web (skip local PDFs)
-/research-pipeline "your topic" — sources: all, deepxiv                        # default sources plus DeepXiv progressive retrieval
-/research-pipeline "your topic" — sources: all, exa                            # default sources plus Exa AI-powered web search
-/research-pipeline "your topic" — sources: all, gemini                         # default sources plus Gemini discovery
-/research-pipeline "your topic" — sources: all, openalex                       # default sources plus OpenAlex citation graph
-/research-pipeline "your topic" — arxiv download: true                         # download top arXiv PDFs during literature survey
-/research-pipeline "your topic" — difficulty: nightmare                        # maximum adversarial review before submission
-/research-pipeline "your topic" — effort: beast                               # all knobs to maximum — top-venue sprint
-/research-pipeline "your topic" — effort: beast, reviewer: oracle-pro         # beast + GPT-5.5 Pro reviewer — ultimate mode
-/research-pipeline "your topic" — effort: lite                                # quick exploration, save tokens
-/research-pipeline "your topic" — effort: max, review_rounds: 3               # max effort but cap review at 3 rounds
-/research-pipeline "your topic" — AUTO_PROCEED: false, human checkpoint: true  # combine options
-/proof-checker "paper/" — reviewer: oracle-pro                                # Pro-level proof verification
-```
-
-</details>
-
-<details>
-<summary><b>Sandbox behavior and strict mode</b> — control whether tool-call overrides may change the configured sandbox policy</summary>
-
-The runtime's `sandbox` settings provide a configured baseline, while a tool request may also carry sandbox-related overrides. In the legacy compatibility mode, the effective request can therefore differ from the values written in `settings.json`.
-
-To make the configured policy authoritative, enable `strictMode`:
-
-```json
-{
-  "sandbox": {
-    "enabled": true,
-    "strictMode": true
-  }
-}
-```
-
-With `strictMode: true`, the runtime ignores these LLM-supplied overrides: `dangerouslyDisableSandbox`, `namespaceRestrictions`, `isolateNetwork`, `filesystemMode`, and `allowedMounts`. The configured sandbox policy remains in effect even when a tool call requests a different value. This is opt-in so existing configurations keep their legacy behavior by default.
-
-Run `aris doctor` to inspect the currently reported sandbox state. `strictMode` controls whether tool requests can override the runtime configuration; it does not replace the host operating system's permissions, filesystem protections, or network policy.
-
-</details>
-
-<details>
-<summary><b>Codex MCP config + alternative reviewer routing</b> — pin the model in <code>~/.codex/config.toml</code>; pointers to Codex+Claude-review, Codex+Gemini-review, and the Codex mirror install chain</summary>
-
-**Important:** ARIS skills pin the reviewer explicitly (`model: gpt-6-astra` + a per-tier reasoning effort) in every fresh call — your `~/.codex/config.toml` no longer silently decides the reviewer. Still set `model = "gpt-6-astra"` there (recommended): it covers codex-native/mirror sessions and anything that doesn't pin. `ultra`/`max` effort needs codex-cli ≥ 0.144.1 + a session restart.
-
-**Choose a reviewer in Codex:** install the full [`skills/skills-codex/`](skills/skills-codex/README.md) pack and select `— reviewer: claude-code`, `antigravity`, or `grok`. See the [backend contract](skills/skills-codex/shared-references/reviewer-backends.md) for bridge setup and session rules.
-
-The old Claude/Gemini partial overlays are frozen for existing installations; [migrate safely](skills/skills-codex/README.md#migrate-frozen-partial-overlays) to the full pack. The historical [Claude](docs/CODEX_CLAUDE_REVIEW_GUIDE.md) and [Gemini](docs/CODEX_GEMINI_REVIEW_GUIDE.md) guides describe those legacy installations.
-
-**Want the Codex mirror install chain?** Use `tools/install_aris_codex.sh` for managed project installs and `tools/smart_update_codex.sh` for copied Codex installs. The Claude scripts remain the mainline entry points for Claude projects.
-
-The base Codex mirror defaults to a fresh Codex reviewer: same-family reviews remain `provisional`. Other routes require actual model identities and a completed, in-scope review before cross-family acceptance; a backend selection alone is insufficient. Submission and deterministic verification gates still apply.
-
-</details>
-
-See [full setup guide](#setup) for details and [alternative model combinations](#alternative-model-combinations) if you don't have Claude/OpenAI API.
+- **Inline overrides (`— key: value`, `AUTO_PROCEED` continues in the same turn by default):** [16 parameters & examples →](docs/CUSTOMIZATION.md#inline-overrides)
+- **More workflows & input templates:** [W5 Resubmit / W6 Talk / W7 Proof / Meta-Optimize →](#workflows) · [`templates/`](templates/)
+- **Optional CLI reviewers & worker bridges:** `antigravity`, `grok`, `claude-code` ([backend contract](skills/shared-references/reviewer-backends.md)) · standalone [`cursor-exec`](mcp-servers/cursor-exec/README.md) · full MCP table → [SETUP_GUIDE.md](SETUP_GUIDE.md#32-register-mcp-servers-optional)
+- **Optional search sources & advanced setup:** DeepXiv / Exa / Keenable / WebRouter / Firecrawl · plugins · migrations · `strictMode` → [SETUP_GUIDE.md](SETUP_GUIDE.md#advanced-install) · [Setup summary](#setup) · [No Claude/OpenAI API?](#alternative-model-combinations)
 
 <a id="features"></a>
 
@@ -1244,255 +1055,73 @@ Add `— reviewer: oracle-pro` to any reviewer-aware skill (`/proof-checker`, `/
 
 ## 9. ⚙️ Setup
 
-> 📖 **New to ARIS?** [`SETUP_GUIDE.md`](SETUP_GUIDE.md) ([中文](SETUP_GUIDE_CN.md)) gives a prescriptive 6-step walkthrough for macOS local + remote Linux GPU server with Claude Code + Codex MCP — the recommended path. The section below is a quick reference; deeper GPU / customization / model-combo setup lives in the linked docs.
+> 📖 **Step-by-step setup & troubleshooting:** [`SETUP_GUIDE.md`](SETUP_GUIDE.md) ([中文](SETUP_GUIDE_CN.md)) covers the full 6-step macOS + Linux GPU walkthrough, Windows Poppler setup, plugin install (`#523`), legacy migrations, sandbox `strictMode`, and optional search sources.
 
 <a id="prerequisites"></a>
 <a id="101-prerequisites"></a>
 
 ### 9.1 Prerequisites
 
-1. [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed
-2. (For review skills) [Codex CLI](https://github.com/openai/codex) installed and configured as MCP server:
-   ```bash
-   npm install -g @openai/codex
-   claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"
-   ```
-   The path is `mcp-servers/codex-exec/server.py` inside your ARIS clone — codex-cli 0.154 removed `codex mcp-server`, this bridge stands in for it.
-3. (For Workflow 3: paper writing) **LaTeX** environment with `latexmk` and `pdfinfo`:
-   ```bash
-   # macOS
-   brew install --cask mactex    # or: brew install basictex
-   brew install poppler          # provides pdfinfo
-
-   # Ubuntu/Debian
-   sudo apt install texlive-full latexmk poppler-utils
-
-   # Verify
-   latexmk --version && pdfinfo -v
-   ```
-   > **Windows (PowerShell):** Install a TeX distribution using the [MiKTeX Basic Installer](https://miktex.org/howto/install-miktex) or [TeX Live for Windows](https://tug.org/texlive/windows.html). Install [Poppler for Windows](https://github.com/oschwartz10612/poppler-windows/releases) separately, add the directory containing `pdfinfo.exe` to `PATH`, and open a new PowerShell window. Then verify:
-   > ```powershell
-   > latexmk --version
-   > pdfinfo -v
-   > ```
-   > If either command is not found, refresh the TeX distribution's package/path settings and check that the Poppler directory containing `pdfinfo.exe` is on `PATH`.
-   > If you only need Workflow 1 & 2 (idea discovery + auto review), LaTeX is not required.
+- **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)** (or [Codex CLI](skills/skills-codex/) / other adapted agents).
+- **Codex reviewer MCP** (for review skills): `npm install -g @openai/codex && codex login`, then `claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"` (restart Claude Code).
+- **LaTeX + Poppler** (Workflow 3 only): `latexmk` + `pdfinfo`/`pdffonts` (macOS/Linux/Windows commands → [SETUP_GUIDE.md §1.3](SETUP_GUIDE.md#13-latex-environment-optional)).
 
 <a id="install-skills"></a>
 <a id="102-install-skills"></a>
+<a id="plugins"></a>
+<a id="optional-codex-plugin-for-code-review"></a>
 
 ### 9.2 Install Skills
 
-> 💡 **Recommended: project-local flat symlink install** (since 2026-04-20). Each ARIS skill is symlinked individually into `.claude/skills/<skill-name>`, so Claude Code's slash-command discovery picks them up. A manifest at `.aris/installed-skills.txt` tracks what ARIS installed — uninstall and reconcile only ever touch managed entries, never your own skills.
->
-> 🤖 **Codex mirror route:** keep Claude on `install_aris.sh` / `smart_update.sh`. For Codex-native project installs, use `install_aris_codex.sh`; for copied Codex installs, use `smart_update_codex.sh`.
->
-<a id="plugins"></a>
-
-> 🧩 **Plugin installation:** `claude plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `claude plugin install aris@aris`, then **`/aris:setup` once** — it registers the Codex reviewer bridge that ships inside the plugin and points helper resolution at it; restart Claude Code afterwards. All skills arrive at once (no clone, no symlinks, no group selection) and are typed with the prefix: `/aris:idea-discovery`, `/aris:paper-writing`. Updates: `claude plugin update aris@aris`. **Codex CLI** reads the same repo as a plugin and gets the Codex-native mirror instead: `codex plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `codex plugin add aris@aris`, then point helper resolution at it once — `printf '%s\n' ~/.codex/plugins/cache/aris/aris/local > ~/.aris/repo` (the path `codex plugin list` shows). Use the installers above for selective groups or the `.aris/installed-skills.txt` manifest.
-
-**Missing Codex skills?** Run `codex plugin list` to locate the installed plugin. Its `.codex-plugin/plugin.json` should contain `"skills": "./skills/skills-codex/"`. Check for `aris:research-review` with `codex debug prompt-input | grep -o 'aris:research-review'`. If absent, use the project installer below and report your OS, CLI version, marketplace source and cached `skills` field in [#523](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/issues/523).
-
 ```bash
-# 1. Clone ARIS once to a stable location
 git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git ~/aris_repo
-
-# 2. For each project that uses ARIS, attach via symlinks:
 cd ~/your-paper-project
-bash ~/aris_repo/tools/install_aris.sh
-# → creates one symlink per skill: .claude/skills/<skill> → ~/aris_repo/skills/<skill>
-# → writes manifest .aris/installed-skills.txt (tracks every entry ARIS installed)
-# → updates managed CLAUDE.md ARIS block (best-effort, compare-and-swap)
-# → re-runnable: rerun anytime to reconcile new/removed upstream skills
 
-# 3. To update existing skills' content for ALL attached projects:
-cd ~/aris_repo && git pull   # symlinks resolve to live upstream — content updates automatically
+# Claude Code (flat per-skill symlinks, manifest-tracked)
+bash ~/aris_repo/tools/install_aris.sh --profile core                 # 38 core research skills
+bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # or pick by group / --skills NAME / --exclude NAME
+bash ~/aris_repo/tools/install_aris.sh --all                          # all 85 skills (bare TTY opens checkbox picker)
 
-# 3a. To pick up newly added or removed upstream skills, rerun the installer:
-bash ~/aris_repo/tools/install_aris.sh ~/your-paper-project   # adds new symlinks, removes broken ones
-
-# Install only what you need (#366 selective install; a bare TTY run opens a checkbox picker):
-bash ~/aris_repo/tools/install_aris.sh --list-groups                  # show the 10-group catalog
-bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # install by group
-bash ~/aris_repo/tools/install_aris.sh --skills paper-writing         # by skill; hard pipeline deps auto-included
-bash ~/aris_repo/tools/install_aris.sh --exclude patent-pipeline      # opt out (declined; never re-asked on update)
-# On update, NEW upstream skills need per-skill confirmation; --add-new accepts all / --skip-new skips all
-
-# Other useful flags:
-bash ~/aris_repo/tools/install_aris.sh --dry-run        # show plan, no changes
-bash ~/aris_repo/tools/install_aris.sh --uninstall      # remove only managed symlinks (per manifest)
-bash ~/aris_repo/tools/install_aris.sh --from-old       # migrate from old nested .claude/skills/aris/
-
-# Windows (PowerShell, no WSL required; creates flat per-skill junctions):
-.\tools\install_aris.ps1 C:\path\to\your-paper-project -Platform claude
-.\tools\install_aris.ps1 C:\path\to\your-codex-project -Platform codex
+# Codex mirror managed project install · Windows PowerShell
+bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project
+.\tools\install_aris.ps1 C:\path\to\your-project -Platform claude     # or -Platform codex
 ```
 
-**Why "git pull" alone isn't enough for new/removed skills:** the flat layout uses one symlink per skill, so upstream additions/deletions don't propagate until the installer is re-run. The trade-off bought us Claude Code's automatic slash-command discovery (which only scans one directory level deep).
-
-<details>
-<summary><b>Migrating from the old nested install (pre-2026-04-20)</b></summary>
-
-If you previously installed via `install_aris.sh` (which created `.claude/skills/aris/` as a single nested symlink) or via `smart_update.sh --target-subdir .claude/skills/aris`, your slash commands probably weren't being auto-discovered by Claude Code. Migrate to the flat layout:
-
-```bash
-# Symlink-style legacy install:
-bash ~/aris_repo/tools/install_aris.sh ~/your-project --from-old
-
-# Copy-style legacy install (with possible local edits — chose strategy explicitly):
-bash ~/aris_repo/tools/install_aris.sh ~/your-project --from-old --migrate-copy keep-user
-#   → keeps your nested .claude/skills/aris/ copy intact alongside the new flat install
-bash ~/aris_repo/tools/install_aris.sh ~/your-project --from-old --migrate-copy prefer-upstream
-#   → archives nested copy to .aris/legacy-copy-backup-<timestamp>/, then flattens
-```
-
-</details>
-
-<details>
-<summary><b>Alternative installs (advanced)</b></summary>
-
-**Project-local copy (no symlinks, useful for per-project skill edits):**
-```bash
-mkdir -p ~/your-project/.claude/skills
-bash ~/aris_repo/tools/smart_update.sh --project ~/your-project --apply
-# Default --target-subdir is .claude/skills (flat), which is what Claude Code expects.
-# (The old --target-subdir .claude/skills/aris is now deprecated — see migration block above.)
-```
-
-**Global install (one copy in your home dir, available to every project):**
-```bash
-mkdir -p ~/.claude/skills
-cp -r ~/aris_repo/skills/* ~/.claude/skills/
-# Update with: bash tools/smart_update.sh --apply
-```
-
-> Global install increases the risk of skill name collisions with other globally-installed packs. Use only if you don't mix ARIS with Superpowers / OpenHands / etc. — otherwise prefer the project-local install above.
-
-</details>
-
-> 💡 **New Claude Code versions** may not auto-create `~/.claude/skills/`. If using global install, create it first: `mkdir -p ~/.claude/skills/`. The symlink installer handles directory creation automatically.
-
-<a id="optional-codex-plugin-for-code-review"></a>
-
-<details>
-<summary><b>Optional: Codex Plugin for Code Review</b></summary>
-
-[codex-plugin-cc](https://github.com/openai/codex-plugin-cc) provides additional Codex capabilities that ARIS auto-detects when installed:
-
-```bash
-# In Claude Code:
-/plugin marketplace add openai/codex-plugin-cc
-/plugin install codex@openai-codex
-/reload-plugins
-/codex:setup
-```
-
-**Where ARIS uses the plugin:**
-
-| Skill | Workflow | What it does |
-|-------|----------|-------------|
-| `/codex:review` | Workflow 1.5 | Review experiment code before GPU deployment |
-| `/codex:adversarial-review` | Workflow 1.5 | Adversarial code review (find edge cases, bugs) |
-| `/codex:rescue` | Workflow 1.5 + 3 | **Auto-debug rescue** — when experiment or LaTeX compilation fails after 2 attempts, Codex independently diagnoses the root cause before the next retry |
-
-All plugin features are **optional** — if not installed, ARIS falls back to Claude's own diagnosis. The plugin just adds a second pair of eyes.
-
-> Note: ARIS's core cross-model review (paper scoring, idea evaluation, rebuttal stress test) still uses Codex MCP, which allows custom prompts. The plugin cannot replace this.
-
-</details>
+Plugins (`claude plugin install aris@aris` + `/aris:setup` · `codex plugin add aris@aris` · `#523`), copy/global installs, legacy `--from-old` / frozen-overlay migrations, `codex-plugin-cc`, and `strictMode` → **[SETUP_GUIDE.md § Advanced Install](SETUP_GUIDE.md#advanced-install)**.
 
 <a id="103-update-skills"></a>
 
 ### 9.3 Update Skills
 
 ```bash
-cd Auto-claude-code-research-in-sleep
-git pull
+cd ~/aris_repo && git pull
 
-# 🧠 Smart update (recommended) — analyzes what's safe to update
-bash tools/smart_update.sh          # dry-run: shows what would change
-bash tools/smart_update.sh --apply  # apply: updates safe ones; NEW upstream skills prompt
-                                     # one-by-one on a TTY, or use --add-new / --skip-new
+# Symlink-managed project installs (reconciles new/removed/retired skills)
+bash ~/aris_repo/tools/install_aris.sh ~/your-paper-project
+bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project --reconcile
 
-# Manual options (if you prefer):
-# cp -r skills/* ~/.claude/skills/       # Option A: overwrite all
-# cp -rn skills/* ~/.claude/skills/      # Option B: only add new, keep yours
-# cp -r skills/experiment-bridge ~/.claude/skills/  # Option C: specific skill
+# Copied installs ONLY (do NOT use on symlink-managed projects; preserves custom files/symlinks)
+bash ~/aris_repo/tools/smart_update.sh --apply                               # Claude copy (--archive-retired opt-in)
+bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills         # Codex global copy dry-run
+bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply # Codex global copy apply
 ```
-
-> 💡 **Smart update** compares your local skills with upstream, detects personal customizations (server paths, API keys, etc.), and only updates skills that are safe to replace. Skills with your personal info are flagged for manual review.
 
 <a id="104-usage"></a>
 
 ### 9.4 Usage
 
-```
-# Workflow 1: Idea Discovery
-> /idea-discovery "your research direction"          # full pipeline
-> /research-lit "topic"                              # just literature survey (all sources)
-> /research-lit "topic" — sources: zotero, web        # mix and match sources
-> /research-lit "topic" — sources: deepxiv            # DeepXiv-only progressive retrieval
-> /research-lit "topic" — sources: exa                # Exa AI-powered web search with content extraction
-> /research-lit "topic" — arxiv download: true         # also download top arXiv PDFs
-> /arxiv "discrete diffusion" — download               # standalone arXiv search + download
-> /idea-creator "topic"                              # just brainstorm
-
-# Workflow 2: Auto Research Loop
-> /auto-review-loop "your paper topic"               # review → fix → repeat
-> /research-review "your paper"                      # single deep review
-
-# Workflow 3: Paper Writing
-> /paper-writing "NARRATIVE_REPORT.md"               # full pipeline
-> /paper-plan "NARRATIVE_REPORT.md"                  # just outline
-> /paper-compile "paper/"                            # just compile
-
-# Full Pipeline
-> /research-pipeline "your research direction"       # Workflow 1 → 2 → 3 end-to-end
-
-# Supporting Skills
-> /run-experiment train.py --lr 1e-4 --epochs 100
-> /analyze-results figures/*.json
-> /monitor-experiment server5
-```
+Common entry points live in [Quick Start](#quick-start); full per-workflow guides live in [Workflows](#workflows); inline overrides live in [docs/CUSTOMIZATION.md](docs/CUSTOMIZATION.md#inline-overrides).
 
 <a id="105--auto-allow-for-overnight-runs-optional"></a>
 
 ### 9.5 🌙 Auto-Allow for Overnight Runs (Optional)
 
-<details>
-<summary>Skip permission prompts on overnight runs — add a snippet to <code>.claude/settings.local.json</code></summary>
-
-To run the auto-review loop without clicking permission prompts, add to `.claude/settings.local.json`:
-
-```json
-{
-  "permissions": {
-    "allow": [
-      "mcp__codex__codex",
-      "mcp__codex__codex-reply",
-      "Write",
-      "Edit",
-      "Skill(auto-review-loop)"
-    ]
-  }
-}
-```
-
-</details>
+Add `mcp__codex__codex`, `mcp__codex__codex-reply`, `Write`, `Edit`, and `Skill(auto-review-loop)` to `permissions.allow` in `.claude/settings.local.json` to skip overnight permission prompts.
 
 <a id="gpu-server-setup"></a>
 
-### 🖥️ GPU for Auto-Experiments (Optional)
-
-When the reviewer says "run an ablation", Claude Code writes the script and runs it on your GPU — you just declare your server in `CLAUDE.md`. Three modes (**Remote SSH** · **Local GPU** · **Vast.ai on-demand**): config snippets + setup → **[docs/GPU_SETUP.md](docs/GPU_SETUP.md)** (Vast.ai deep-dive → **[Vast.ai guide](docs/integrations/VAST_GPU_GUIDE.md)**). No GPU? Review/rewrite skills still work; experiment fixes are flagged for manual follow-up.
-
-### 🔌 Integrations (Optional)
-
-Plug your library / vault / notifications into ARIS — each auto-skips silently if unconfigured:
-
-- **[Zotero](docs/integrations/ZOTERO.md)** — collections + annotations + BibTeX in `/research-lit` (before web search).
-- **[Obsidian + arXiv](docs/integrations/OBSIDIAN.md)** — search your vault notes; arXiv is built-in, no setup.
-- **[Feishu / Lark](docs/integrations/FEISHU.md)** — mobile push + interactive approve/reject for overnight runs.
+- **GPU (optional):** Remote SSH · Local GPU · Vast.ai → **[docs/GPU_SETUP.md](docs/GPU_SETUP.md)** ([Vast.ai guide](docs/integrations/VAST_GPU_GUIDE.md)).
+- **Integrations (optional):** [Zotero](docs/integrations/ZOTERO.md) · [Obsidian + arXiv](docs/integrations/OBSIDIAN.md) · [Feishu / Lark](docs/integrations/FEISHU.md) (auto-skip silently if unconfigured).
 
 <a id="customization"></a>
 <a id="-customization"></a>
