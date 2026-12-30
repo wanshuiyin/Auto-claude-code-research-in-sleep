@@ -1,6 +1,6 @@
 # 🎛️ Customization
 
-> [← back to README](../README.md#11--customization) · per-skill tunables (environment variables) for ARIS skills.
+> [← back to README](../README.md#customization) · per-skill tunables (environment variables) and inline overrides for ARIS skills.
 
 Skills are plain Markdown files. Fork and customize:
 
@@ -14,6 +14,53 @@ Skills are plain Markdown files. Fork and customize:
 >                                             ──→  novelty-check
 >                                             ──→  research-review
 > ```
+
+<a id="inline-overrides"></a>
+
+## Inline Overrides Cheat Sheet
+
+All pipeline behaviors are configurable via inline overrides — append `— key: value` to any command:
+
+| Parameter | Default | What it does |
+|-----------|---------|-------------|
+| `AUTO_PROCEED` | `true` | At selection checkpoints, report the top idea and continue in the same turn. Set `false` to ask for explicit approval before committing GPU time |
+| `human checkpoint` | `false` | Pause after each review round so you can read the score, give custom modification instructions, skip specific fixes, or stop early |
+| `sources` | `all` | Which literature sources to search: `zotero`, `obsidian`, `local`, `web`, `semantic-scholar`, `deepxiv`, `exa`, `gemini`, `openalex`, or `all`. Note: `semantic-scholar`, `deepxiv`, `exa`, `gemini`, and `openalex` must be explicitly listed — not included in `all` (`gemini` remains supported by `/research-lit` even though the standalone `gemini-search` skill was retired) |
+| `arxiv download` | `false` | Download top relevant arXiv PDFs during literature survey. When `false`, only fetches metadata (title, abstract, authors) |
+| `DBLP_BIBTEX` | `true` | Fetch real BibTeX from [DBLP](https://dblp.org)/[CrossRef](https://www.crossref.org) instead of LLM-generated entries. Eliminates hallucinated citations. Zero install |
+| `code review` | `true` | GPT-6-Astra xhigh reviews experiment code before GPU deployment. Set `false` to skip |
+| `wandb` | `false` | Auto-add W&B logging to experiment scripts. Set `true` + configure `wandb_project` in CLAUDE.md. `/monitor-experiment` pulls training curves from W&B |
+| `illustration` | `gemini` | AI/vector illustration in Workflow 3: `gemini` (default, needs `GEMINI_API_KEY`), `html` (offline HTML/CSS+SVG → vector PDF via `figure-spec`), `codex-image2` (Codex bridge), `mermaid` (free), or `false` (skip) |
+| `venue` | `ICLR` | Target venue: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`. Determines LaTeX style file and page limit |
+| `base repo` | `false` | GitHub repo URL to clone as base codebase (e.g., `— base repo: https://github.com/org/project`). No code? Build on top of an open-source project |
+| `gpu` | `local` | GPU target: `local` (default), `remote` (SSH server), or `vast` (rent on-demand from [Vast.ai](https://vast.ai) — auto-provision, auto-destroy) |
+| `compact` | `false` | Generate compact summary files (`IDEA_CANDIDATES.md`, `findings.md`, `EXPERIMENT_LOG.md`) for short-context models and session recovery |
+| `ref paper` | `false` | Reference paper to build on (PDF path or arXiv URL). Summarized first, then ideas extend/improve it. Combine with `base repo` for paper+code workflows |
+| `effort` | `balanced` | Work intensity: `lite` (0.4x tokens), `balanced` (default), `max` (2.5x), `beast` (5-8x). Controls breadth/depth/iterations. Codex reasoning never drops below the tier floor (regular `xhigh` / deep audits `ultra`). |
+| `reviewer` | auto | Reviewer backend: in Copilot CLI, `/auto-review-loop` auto-binds the native complementary `rubber-duck`; other hosts/skills default to `codex` (GPT-6-Astra, tiered `xhigh`/`ultra`). Explicit `codex`, `claude-code`, `antigravity`, `grok`, `manual`, or `oracle-pro` overrides remain available. |
+| `difficulty` | `medium` | Reviewer adversarial level: `medium` (default), `hard` (+ memory + debate), `nightmare` (+ GPT reads repo via `codex exec`) |
+
+```
+/research-pipeline "your topic" — AUTO_PROCEED: false                          # pause at idea selection gate
+/research-pipeline "your topic" — human checkpoint: true                       # pause after each review round to give feedback
+/research-pipeline "your topic" — sources: zotero, web                         # only search Zotero + web (skip local PDFs)
+/research-pipeline "your topic" — sources: all, deepxiv                        # default sources plus DeepXiv progressive retrieval
+/research-pipeline "your topic" — sources: all, exa                            # default sources plus Exa AI-powered web search
+/research-pipeline "your topic" — sources: all, gemini                         # default sources plus Gemini discovery
+/research-pipeline "your topic" — sources: all, openalex                       # default sources plus OpenAlex citation graph
+/research-pipeline "your topic" — arxiv download: true                         # download top arXiv PDFs during literature survey
+/research-pipeline "your topic" — difficulty: nightmare                        # maximum adversarial review before submission
+/research-pipeline "your topic" — effort: beast                               # all knobs to maximum — top-venue sprint
+/research-pipeline "your topic" — effort: beast, reviewer: oracle-pro         # beast + GPT-5.5 Pro reviewer — ultimate mode
+/research-pipeline "your topic" — effort: lite                                # quick exploration, save tokens
+/research-pipeline "your topic" — effort: max, review_rounds: 3               # max effort but cap review at 3 rounds
+/research-pipeline "your topic" — AUTO_PROCEED: false, human checkpoint: true  # combine options
+/proof-checker "paper/" — reviewer: oracle-pro                                # Pro-level proof verification
+```
+
+---
+
+## Per-Skill Defaults & Pass-Through
 
 ### Full Research Pipeline (`research-pipeline`)
 
@@ -35,7 +82,7 @@ Override inline: `/research-pipeline "topic" — auto proceed: false, illustrati
 | `GPU` | `local` | GPU target: `local`, `remote` (SSH), or `vast` ([Vast.ai](https://vast.ai) on-demand rental) | → `experiment-bridge` → `run-experiment` |
 | `COMPACT` | false | Generate compact summary files for short-context models and session recovery | → all workflows |
 | `REF_PAPER` | false | Reference paper (PDF path or URL) to base ideas on. Summarized first, then used as context | → `idea-discovery` |
-| `ILLUSTRATION` | `gemini` | AI illustration: `gemini` (default), `mermaid` (free), or `false` (skip) | → `paper-writing` |
+| `ILLUSTRATION` | `gemini` | Illustration mode: `gemini` (default), `html` (offline HTML/CSS+SVG → PDF), `codex-image2`, `mermaid` (free), or `false` (skip) | → `paper-writing` |
 
 </details>
 
@@ -112,7 +159,7 @@ Override inline: `/research-lit "topic" — sources: zotero, web`, `/research-li
 |----------|---------|-------------|
 | `PAPER_LIBRARY` | `papers/`, `literature/` | Local directories to scan for PDFs before searching online |
 | `MAX_LOCAL_PAPERS` | 20 | Max local PDFs to scan (first 3 pages each) |
-| `SOURCES` | `all` | Which sources to search: `zotero`, `obsidian`, `local`, `web`, `semantic-scholar`, `deepxiv`, `exa`, or `all`. `semantic-scholar`, `deepxiv`, and `exa` must be explicitly listed |
+| `SOURCES` | `all` | Which sources to search: `zotero`, `obsidian`, `local`, `web`, `semantic-scholar`, `deepxiv`, `exa`, `gemini`, `openalex`, or `all`. `semantic-scholar`, `deepxiv`, `exa`, `gemini`, and `openalex` must be explicitly listed |
 | `ARXIV_DOWNLOAD` | false | When `true`, download top relevant arXiv PDFs to PAPER_LIBRARY after search |
 | `ARXIV_MAX_DOWNLOAD` | 5 | Maximum number of PDFs to download when `ARXIV_DOWNLOAD = true` |
 
@@ -133,7 +180,7 @@ Override inline: `/paper-write — target venue: NeurIPS, illustration: mermaid`
 | `TARGET_VENUE` | `ICLR` | Target venue: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF` |
 | `ANONYMOUS` | true | Use anonymous author block for blind review. Note: most IEEE venues are NOT anonymous — set `false` for IEEE |
 | `MAX_PAGES` | 9 | Page limit. ML conferences: main body excl. refs. IEEE: total pages incl. refs |
-| `ILLUSTRATION` | `gemini` | AI illustration mode: `gemini` (default, needs `GEMINI_API_KEY`), `mermaid` (free), or `false` (skip) |
+| `ILLUSTRATION` | `gemini` | Illustration mode: `gemini` (default, needs `GEMINI_API_KEY`), `html` (offline HTML/CSS+SVG → PDF), `codex-image2`, `mermaid` (free), or `false` (skip) |
 
 </details>
 

@@ -38,12 +38,22 @@ The MCP registration that lets Claude Code call Codex is the last line of [Step 
 Required for Workflow 3 (paper writing), providing `latexmk` and `pdfinfo`:
 
 ```bash
+# macOS
 brew install --cask mactex    # or: brew install basictex
-brew install poppler          # provides pdfinfo
+brew install poppler          # provides pdfinfo and pdffonts
+
+# Ubuntu/Debian
+sudo apt install texlive-full latexmk poppler-utils
 
 # verify
 latexmk --version && pdfinfo -v
 ```
+> **Windows (PowerShell):** Install a TeX distribution using the [MiKTeX Basic Installer](https://miktex.org/howto/install-miktex) or [TeX Live for Windows](https://tug.org/texlive/windows.html). Install [Poppler for Windows](https://github.com/oschwartz10612/poppler-windows/releases) separately, add the directory containing `pdfinfo.exe` to `PATH`, and open a new PowerShell window. Then verify:
+> ```powershell
+> latexmk --version
+> pdfinfo -v
+> ```
+> If either command is not found, refresh the TeX distribution's package/path settings and check that the Poppler directory containing `pdfinfo.exe` is on `PATH`.
 > If you only need Workflow 1 & 2 (idea discovery + auto review), LaTeX is not required.
 
 ## Step 2: Create a Research Project
@@ -73,10 +83,16 @@ cd ~/your-paper-project
 bash ~/aris_repo/tools/install_aris.sh
 
 # Install only what you need (selective install):
+bash ~/aris_repo/tools/install_aris.sh --profile core                 # 38 core research skills (upgrade to all 85 anytime)
 bash ~/aris_repo/tools/install_aris.sh --list-groups                  # show the 10 skill groups
 bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # install by group
 bash ~/aris_repo/tools/install_aris.sh --skills paper-writing         # by skill (hard deps auto-included)
+bash ~/aris_repo/tools/install_aris.sh --exclude patent-pipeline      # opt out (declined; never re-asked on update)
 # A fresh install with no selection flags (run in a terminal) opens a checkbox picker (Space toggles, group rows toggle all)
+
+# Windows (PowerShell, no WSL required; creates flat per-skill junctions):
+.\tools\install_aris.ps1 C:\path\to\your-paper-project -Platform claude
+.\tools\install_aris.ps1 C:\path\to\your-codex-project -Platform codex
 
 # Other useful flags:
 bash ~/aris_repo/tools/install_aris.sh --dry-run        # preview install plan, no changes
@@ -128,13 +144,17 @@ Depending on your model combination, you may need to register additional MCP ser
 | MCP Server | Registered Into | Required When | Registration Method |
 |---|---|---|---|
 | `codex` | Claude Code | Default setup (Claude + GPT review) | `claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"` (already done in Step 3.1) |
-| `claude-review` | Codex CLI | Using Codex as executor with Claude as reviewer | `codex mcp add claude-review -- python3 ~/.codex/mcp-servers/claude-review/server.py` (see `mcp-servers/claude-review/README.md`) |
-| `gemini-review` | Codex CLI | Using Codex as executor with Gemini as reviewer | `codex mcp add gemini-review --env GEMINI_REVIEW_BACKEND=api -- python3 ~/.codex/mcp-servers/gemini-review/server.py` (see `mcp-servers/gemini-review/README.md`) |
-| `llm-chat` | Claude Code | Using arbitrary OpenAI-compatible API as reviewer | `claude mcp add llm-chat -s user -- python3 /path/to/aris_repo/mcp-servers/llm-chat/server.py` (see `docs/LLM_API_MIX_MATCH_GUIDE.md`) |
-| `minimax-chat` | Claude Code | Using MiniMax as reviewer (no OpenAI key needed) | See `docs/MINIMAX_MCP_GUIDE.md` |
+| `claude-review` | Codex CLI | Using Codex as executor with Claude as reviewer | `codex mcp add claude-review -- python3 /path/to/aris_repo/mcp-servers/claude-review/server.py` (see [`mcp-servers/claude-review/README.md`](mcp-servers/claude-review/README.md)) |
+| `gemini-review` | Codex CLI | Using Codex as executor with Gemini as reviewer (legacy `— reviewer: agy`) | `codex mcp add gemini-review --env GEMINI_REVIEW_BACKEND=api -- python3 /path/to/aris_repo/mcp-servers/gemini-review/server.py` (see [`mcp-servers/gemini-review/README.md`](mcp-servers/gemini-review/README.md)) |
+| `antigravity-exec` | Claude Code / Codex | Selectable Antigravity CLI reviewer (`— reviewer: antigravity`) | See [`mcp-servers/antigravity-exec/README.md`](mcp-servers/antigravity-exec/README.md) & [`reviewer-backends.md`](skills/shared-references/reviewer-backends.md) |
+| `grok-exec` | Claude Code / Codex | Selectable Grok CLI reviewer (`— reviewer: grok`, default `grok-4.7` + `xhigh`) | See [`mcp-servers/grok-exec/README.md`](mcp-servers/grok-exec/README.md) |
+| `cursor-exec` | Claude Code / Codex | Standalone Cursor CLI bridge (private read-only policy; not a `— reviewer:` value) | See [`mcp-servers/cursor-exec/README.md`](mcp-servers/cursor-exec/README.md) |
+| `model-worker` | Codex / Claude Code | Optional file-editing writer MCP (`worker` / `worker_reply`) | See [`mcp-servers/model-worker/README.md`](mcp-servers/model-worker/README.md) |
+| `llm-chat` | Claude Code | Arbitrary OpenAI-compatible API (incl. MiniMax via `auto-review-loop-llm`) | `claude mcp add llm-chat -s user -- python3 /path/to/aris_repo/mcp-servers/llm-chat/server.py` (see [`docs/LLM_API_MIX_MATCH_GUIDE.md`](docs/LLM_API_MIX_MATCH_GUIDE.md)) |
+| `minimax-chat` | Claude Code | MiniMax reviewer without OpenAI key (legacy MCP; `auto-review-loop-minimax` merged into `auto-review-loop-llm`) | See [`docs/MINIMAX_MCP_GUIDE.md`](docs/MINIMAX_MCP_GUIDE.md) |
 | `manual-review` | Claude Code | Human-in-the-loop manual review | `claude mcp add manual-review -s user -- python3 /path/to/aris_repo/mcp-servers/manual-review/server.py` |
-| `feishu-bridge` | — (standalone HTTP service) | Receiving notifications via Feishu/飞书 | See `mcp-servers/feishu-bridge/` |
-| `codex-image2` | Claude Code | Enhanced image processing in Codex | See `mcp-servers/codex-image2/` |
+| `feishu-bridge` | — (standalone HTTP service) | Receiving notifications via Feishu/飞书 | See [`mcp-servers/feishu-bridge/`](mcp-servers/feishu-bridge/) |
+| `codex-image2` | Claude Code | Enhanced image generation bridge | See [`mcp-servers/codex-image2/`](mcp-servers/codex-image2/) |
 
 > **⚠️ Important**: After registering or modifying any MCP server, you **must restart Claude Code** for the changes to take effect. MCP configurations are loaded at startup. Correct order: register all needed MCP servers → restart Claude Code → start using ARIS workflows.
 
@@ -277,3 +297,87 @@ claude
 > /paper-talk "paper/" — venue: ICLR                  # Workflow 6: paper → Beamer + PPTX talk + speaker notes + assurance audits
 > /research-pipeline "your research direction"       # Full pipeline: W1 → 1.5 → 2 → handoff; default stops at NARRATIVE_REPORT.md. Add `— auto_write: true, venue: ICLR` to chain W3 paper writing too
 ```
+
+---
+
+<a id="advanced-install"></a>
+
+## Advanced Install, Updates & Troubleshooting
+
+### Plugin Installation (Claude Code & Codex CLI)
+
+- **Claude Code plugin:** `claude plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `claude plugin install aris@aris`, then run **`/aris:setup`** once (registers the bundled Codex reviewer bridge and helper path), and restart Claude Code. Skills are invoked with the prefix (`/aris:idea-discovery`, `/aris:paper-writing`). Update: `claude plugin update aris@aris`.
+- **Codex CLI plugin:** `codex plugin marketplace add wanshuiyin/Auto-claude-code-research-in-sleep`, then `codex plugin add aris@aris`, then point helper resolution at the cache once: `mkdir -p ~/.aris && printf '%s\n' ~/.codex/plugins/cache/aris/aris/local > ~/.aris/repo` (use the path shown by `codex plugin list`).
+- **Missing Codex skills?** Run `codex plugin list` to locate the installed plugin and confirm its `.codex-plugin/plugin.json` contains `"skills": "./skills/skills-codex/"`. Check visibility with `codex debug prompt-input | grep -o 'aris:research-review'`. If absent, use `install_aris_codex.sh` and report OS, CLI version, marketplace source, and cached `skills` field in [#523](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/issues/523).
+
+### Project-Local Copy, Global Copy & Uninstall
+
+```bash
+# Project-local copy (no symlinks, useful for per-project skill edits):
+mkdir -p ~/your-project/.claude/skills
+bash ~/aris_repo/tools/smart_update.sh --project ~/your-project --apply
+
+# Global copy (watch for skill-name collisions with other global packs):
+mkdir -p ~/.claude/skills
+bash ~/aris_repo/tools/smart_update.sh                   # dry-run first; back up any edited SKILL.md
+bash ~/aris_repo/tools/smart_update.sh --apply --add-new   # preserves custom subfiles/symlinks and personal-pattern hits; may overwrite plain SKILL.md edits
+# On update, new upstream skills prompt one-by-one on TTY; pass --add-new or --skip-new non-interactively.
+
+# Copied Codex global install (do NOT use on symlink-managed install_aris_codex.sh projects):
+mkdir -p ~/.codex/skills
+bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills
+bash ~/aris_repo/tools/smart_update_codex.sh --local ~/.codex/skills --apply   # add --add-new / --skip-new as needed
+
+# Uninstall:
+# - Symlink-managed projects: bash ~/aris_repo/tools/install_aris.sh ~/your-project --uninstall
+# - Copy installs: back up any locally edited skills first, then remove only ARIS skill folders you want gone.
+#   (Avoid blind `rm -rf` on shared global directories if you have custom skills with the same names.)
+```
+
+### Legacy Migrations
+
+- **codex-cli 0.154+ (pre-2026-09-11 installs):** `codex-cli 0.154` removed `codex mcp-server`. Run `git pull` in your ARIS clone, then `claude mcp remove codex -s user && claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"` and restart Claude Code.
+- **Old nested symlink/copy layout (pre-2026-04-20):** Migrate `.claude/skills/aris/` to the flat layout discovered by Claude Code:
+  ```bash
+  bash ~/aris_repo/tools/install_aris.sh ~/your-project --from-old
+  # Copy-style legacy installs — pick strategy explicitly:
+  bash ~/aris_repo/tools/install_aris.sh ~/your-project --from-old --migrate-copy keep-user
+  bash ~/aris_repo/tools/install_aris.sh ~/your-project --from-old --migrate-copy prefer-upstream
+  ```
+- **Frozen Codex partial overlays:** The old Claude/Gemini partial overlays are frozen; [migrate safely](skills/skills-codex/README.md#migrate-frozen-partial-overlays) to the full `skills/skills-codex/` pack. Historical guides: [Claude](docs/CODEX_CLAUDE_REVIEW_GUIDE.md) and [Gemini](docs/CODEX_GEMINI_REVIEW_GUIDE.md).
+
+<a id="codex-and-sandbox"></a>
+
+### Codex Config, Optional Code-Review Plugin & Sandbox `strictMode`
+
+- **Pinning `model` in `~/.codex/config.toml`:** ARIS skills pin `model: gpt-6-astra` and per-tier effort explicitly in every fresh call. Still set `model = "gpt-6-astra"` in `~/.codex/config.toml` for codex-native/mirror sessions and unpinned calls (`ultra`/`max` effort requires codex-cli ≥ 0.144.1 + restart). Same-family reviews remain `provisional`; other routes require actual model identities and completed, in-scope reviews before cross-family acceptance.
+- **Optional `codex-plugin-cc` (code review & auto-debug rescue):**
+  ```bash
+  /plugin marketplace add openai/codex-plugin-cc
+  /plugin install codex@openai-codex
+  /reload-plugins
+  /codex:setup
+  ```
+  Adds `/codex:review` (W1.5 code review), `/codex:adversarial-review` (W1.5 edge cases), and `/codex:rescue` (W1.5 + W3 diagnosis after 2 failures). Core cross-model review still uses Codex MCP.
+- **Sandbox `strictMode`:** Control whether LLM tool-call overrides may weaken your configured sandbox policy:
+  ```json
+  {
+    "sandbox": {
+      "enabled": true,
+      "strictMode": true
+    }
+  }
+  ```
+  When `strictMode: true`, overrides (`dangerouslyDisableSandbox`, `namespaceRestrictions`, `isolateNetwork`, `filesystemMode`, `allowedMounts`) are ignored. Opt-in (legacy behavior preserved by default). Run `aris doctor` to inspect reported sandbox state; OS permissions/network policies still apply separately.
+
+<a id="optional-search-sources"></a>
+
+### Optional Literature & Web Search Sources
+
+- **DeepXiv** (progressive paper retrieval): `pip install deepxiv-sdk`, then use [`/deepxiv`](skills/deepxiv/SKILL.md) or `/research-lit "topic" — sources: all, deepxiv`.
+- **Exa** (AI-powered web search): `pip install exa-py && export EXA_API_KEY=...`, then use [`/exa-search`](skills/exa-search/SKILL.md) or `— sources: all, exa`.
+- **Keenable** (keyless web search / URL-to-Markdown): optional `export KEENABLE_API_KEY=...` (higher rate limits), then use [`/keenable-search`](skills/keenable-search/SKILL.md).
+- **WebRouter** (keyless fallback search & PDF-to-Markdown): see [`/webrouter-search`](skills/webrouter-search/SKILL.md) for isolated Python 3.11+ setup.
+- **Firecrawl** (full-page Markdown search & scraping): `export FIRECRAWL_API_KEY=...`, then use [`/firecrawl-search`](skills/firecrawl-search/SKILL.md).
+
+**Ready-to-use input templates:** [`templates/`](templates/) — [research brief](templates/RESEARCH_BRIEF_TEMPLATE.md) (W1), [experiment plan](templates/EXPERIMENT_PLAN_TEMPLATE.md) (W1.5), [narrative report](templates/NARRATIVE_REPORT_TEMPLATE.md) (W3), [paper plan](templates/PAPER_PLAN_TEMPLATE.md) (W3).
