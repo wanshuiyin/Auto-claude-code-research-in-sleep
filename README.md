@@ -6,7 +6,7 @@
   </a>
 </p>
 
-[![Quick Start](https://img.shields.io/badge/🚀_Quick_Start-3_commands-2E7D32?style=flat)](#quick-start) · [![How to run](https://img.shields.io/badge/🎯_How_to_run-direction_·_paper+code_·_build-orange?style=flat)](#how-to-run) · [![Technical Report](https://img.shields.io/badge/Technical%20Report-arXiv%3A2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![ARIS Intro (HTML)](https://img.shields.io/badge/ARIS%20Intro-HTML%20%C2%B7%20by%20%2Frender--html-1a4a8c?style=flat&logo=html5&logoColor=white)](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/ARIS_INTRO.html) · [![ARIS Intro Slides — VALSE 2026](https://img.shields.io/badge/Slides%20%40%20VALSE%202026-PDF%20%C2%B7%20by%20%2Fpaper--talk-EC1C24?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/aris_intro_slides.pdf) · [![AI Agents](https://img.shields.io/badge/AI%20Agents-AGENT__GUIDE.md-4B2E83?style=flat&logo=readthedocs&logoColor=white)](AGENT_GUIDE.md) · [![Featured on PaperWeekly](https://img.shields.io/badge/Featured%20on-PaperWeekly-red?style=flat)](https://mp.weixin.qq.com/s/tDniVryVGjDkkkWl-5sTkQ) · [![GitHub stars](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [💬 Join Community](#community) · [![Cite](https://img.shields.io/badge/📖_Cite_Us-BibTeX-green?style=flat)](#citation)
+[![Quick Start](https://img.shields.io/badge/🚀_Quick_Start-3_commands-2E7D32?style=flat)](#quick-start) · [![How to run](https://img.shields.io/badge/🎯_How_to_run-by_scenario-orange?style=flat)](#how-to-run) · [![Technical Report](https://img.shields.io/badge/Technical%20Report-arXiv%3A2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![ARIS Intro (HTML)](https://img.shields.io/badge/ARIS%20Intro-HTML%20%C2%B7%20by%20%2Frender--html-1a4a8c?style=flat&logo=html5&logoColor=white)](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/ARIS_INTRO.html) · [![ARIS Intro Slides — VALSE 2026](https://img.shields.io/badge/Slides%20%40%20VALSE%202026-PDF%20%C2%B7%20by%20%2Fpaper--talk-EC1C24?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/aris_intro_slides.pdf) · [![AI Agents](https://img.shields.io/badge/AI%20Agents-AGENT__GUIDE.md-4B2E83?style=flat&logo=readthedocs&logoColor=white)](AGENT_GUIDE.md) · [![Featured on PaperWeekly](https://img.shields.io/badge/Featured%20on-PaperWeekly-red?style=flat)](https://mp.weixin.qq.com/s/tDniVryVGjDkkkWl-5sTkQ) · [![GitHub stars](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [💬 Join Community](#community) · [![Cite](https://img.shields.io/badge/📖_Cite_Us-BibTeX-green?style=flat)](#citation)
 
 > 🎆 **Happy 2027!** Year-end update: an ever-heavier harness is a Bitter Lesson — less scaffolding, sharper research taste · **[See what we observed and the five upgrades →](#whats-new)**
 
@@ -22,23 +22,20 @@
 
 [![AutoResearch-Arena](https://img.shields.io/github/stars/agentos-openlab/autoresearch-arena?style=flat&logo=github&logoColor=white&label=AutoResearch-Arena&color=E53935)](https://github.com/agentos-openlab/autoresearch-arena) [![🏆 Leaderboard](https://img.shields.io/badge/🏆_Leaderboard-8_frameworks_×_5_tasks-FFB300?style=flat)](https://agentos-openlab.github.io/autoresearch-arena/leaderboard/) — AutoResearch Arena compares eight frameworks on five research tasks. The leaderboard scores final results and six evidence-linked process dimensions (plan quality, execution robustness, evidence–conclusion closure, …). Plug in your own framework with one adapter. [Paper](https://arxiv.org/abs/2612.10395)
 
-![ARIS Logo](docs/aris_logo.svg)
+[中文版 README](README_CN.md) | English
+
+<details>
+<summary><b>Historical workflow diagram</b> (earlier GPT-5.5 xhigh illustration)</summary>
 
 ![Hero](docs/hero_combined.svg)
 
-[中文版 README](README_CN.md) | English
+</details>
 
 > 🌙 **Let Claude Code do research while you sleep.** Wake up to find your paper scored, weaknesses identified, experiments run, and narrative rewritten — autonomously.
 >
-> 🪶 **Radically lightweight — no infrastructure, zero lock-in.** The entire skill layer is plain Markdown files. No framework to learn, no database to maintain, no Docker to configure, no daemon to babysit. Every skill is a single `SKILL.md` readable by any LLM — swap Claude Code for [Codex CLI](skills/skills-codex/), [OpenClaw](docs/OPENCLAW_ADAPTATION.md), [Cursor](docs/CURSOR_ADAPTATION.md), [Trae](docs/TRAE_ARIS_RUNBOOK_EN.md), [Antigravity](docs/ANTIGRAVITY_ADAPTATION.md), [Copilot CLI](docs/COPILOT_CLI_ADAPTATION.md), Windsurf, or your own agent and the workflows still work. Fork it, rewrite it, adapt it to your stack.
-
-> 💭 **Why not self-play with a single model?** Using Claude Code subagents or agent teams for both execution and review is technically possible, but tends to fall into **local minima** — the same model reviewing its own patterns creates blind spots.
+> 🪶 **Radically lightweight.** ARIS workflows are written in plain Markdown (`SKILL.md`). No database, no Docker, no platform lock-in for the skill layer.
 >
-> *Think of it like adversarial vs. stochastic bandits: a single model self-reviewing is the stochastic case (predictable reward noise), while cross-model review is adversarial (the reviewer actively probes weaknesses the executor didn't anticipate) — and adversarial bandits are fundamentally harder to game.*
->
-> 💭 **Why two models, not more?** Two is the minimum needed to break self-play blind spots, and 2-player games converge to Nash equilibrium far more efficiently than n-player ones. Adding more reviewers increases API cost and coordination overhead with diminishing returns — the biggest gain is going from 1→2, not 2→4.
->
-> Claude Code's strength is fast, fluid execution; Codex (GPT-6-Astra xhigh) is slower but more deliberate and rigorous in critique. These complementary styles — **speed × rigor** — produce better outcomes than either model talking to itself.
+> 💭 **Why cross-model review (two models by default)?** A single model reviewing its own output shares blind spots; pairing a fast executor (Claude Code) with a deliberate independent reviewer (GPT-6-Astra `xhigh` by default) catches weaknesses the executor misses without multiplying coordination overhead — **speed × rigor** beats self-play.
 
 <a id="contents"></a>
 
@@ -51,7 +48,7 @@
 5. [Score Progression (Real Run)](#score-progression)
 6. [Community Showcase — Papers Built with ARIS](#community-showcase)
 7. [Awesome Community Skills & Extensions](#awesome-community-skills)
-8. [Workflows](#workflows) · 13 named pipelines (W1 / W1.5 / W2 / W3 / W4 / W5 / W6 / Wiki / WM + Effort / Assurance / Oracle)
+8. [Workflows](#workflows) · Full pipeline, W1–W7, Research Wiki & Meta-Optimization
 9. [Setup](#setup) · prerequisites / install / update / usage / [GPU server config](#gpu-server-setup)
 10. [Customization](#customization) · per-skill config knobs
 11. [Alternative Model Combinations](#alternative-model-combinations) · GLM / MiniMax / Kimi / etc.
@@ -67,69 +64,52 @@
 
 ## 1. 🎯 More Than Just a Prompt
 
-> These are full pipelines — you can also use each workflow independently. Already have an idea? Skip to Workflow 1.5. Have results? Jump to Workflow 3. Got reviews? Jump to Workflow 4. Want persistent memory? Enable [Research Wiki](#-research-wiki--persistent-research-memory). See [Quick Start](#quick-start) for all commands and [Workflows](#workflows) for the full breakdown.
-
 <a id="how-to-run"></a>
 
-**Basic mode** — give ARIS a research direction, it handles everything:
+**🌱 Start from a research direction** — W1 → W1.5 → Direction Check → W2; stops at `NARRATIVE_REPORT.md` by default (`AUTO_WRITE=false`). Add `— auto_write: true, venue: NeurIPS` to continue into W3:
 
-```
+```text
 /research-pipeline "factorized gap in discrete diffusion LMs"
 ```
 
-**🔥 Targeted mode** — got a paper you want to improve? Give ARIS the paper + the code:
+**🎯 Targeted paper + code improvement** — inspects the repo's actual execution path first, reuses existing modules, fixes configs, and applies minimal incremental changes before writing new code:
 
-```
+```text
 /research-pipeline "improve method X" — ref paper: https://arxiv.org/abs/2406.04329, base repo: https://github.com/org/project
 ```
 
-ARIS reads the paper → finds its weaknesses → clones the codebase → generates ideas that specifically fix *those* weaknesses with *that* code → runs experiments → writes your paper. Like telling a research assistant: *"read this paper, use this repo, find what's missing, and fix it."*
+**🛠️ Build a feature** — spine first, then one checked rung at a time with an assumption ledger read by another model family (contributed by [@heroarmor](https://github.com/heroarmor)):
 
-> Mix and match: `ref paper` only = "what can be improved?", `base repo` only = "what can I build with this code?", both = "improve *this* paper using *this* code."
-
-**🛠️ Build a feature** — already know what to build?
-
-```
+```text
 /research-implement-feature "add KV-cache reuse to the decoder" — base repo: https://github.com/org/project
 ```
 
-Spine first, then one feature at a time, each with a runnable check. Every choice the request left open is written to an assumption ledger before the code that depends on it, and a different model family then reads the raw diff for the ones that went undeclared. It reports "the checks passed", never "the method works". Contributed by [@heroarmor](https://github.com/heroarmor).
+**✍️ Already have results? Write the paper** — Launch Mindset draft + offline HTML/CSS+SVG → vector PDF figures (other modes: `figurespec` default, `codex-image2`, `gemini`, `mermaid`, `false`):
 
-**🔥 Rebuttal mode** — reviews just dropped? Don't panic. ARIS reads every concern, builds a strategy, and drafts a rebuttal that's grounded, structured, and under the character limit:
-
+```text
+/paper-writing "NARRATIVE_REPORT.md" — illustration: html
 ```
+
+**🧮 Multi-day math proof campaign** — stateful proof runs, notation/structure gates, GPT Pro handoff, and optional Lean formalization:
+
+```text
+/proof-orchestrator    # or /lean-formalize for formal Lean obligations
+```
+
+**📝 Reviews just dropped** — three safety gates (no fabrication, no overpromise, full coverage) → `PASTE_READY.txt` + extended draft (parameters → [W4 Guide](docs/WORKFLOWS.md#workflow-4)):
+
+```text
 /rebuttal "paper/ + reviews" — venue: ICML, character limit: 5000
+# Text-only venue port? /resubmit-pipeline "paper/" — target-venue: iclr, review-corpus: reviews/
 ```
 
-Three safety gates — rebuttal will NOT finalize if any fails:
-- 🔒 **No fabrication** — every claim maps to paper/review/user-confirmed result
-- 🔒 **No overpromise** — every promise is user-approved
-- 🔒 **Full coverage** — every reviewer concern is tracked
+**🎤 Accepted! Prepare the presentation** — slides, editable PPTX, speaker notes, per-page polish (optional `assurance: conference-ready`), plus measurement-gated HTML/CSS poster:
 
-Two outputs: `PASTE_READY.txt` (exact char count, paste to venue) + `REBUTTAL_DRAFT_rich.md` (extended version for manual editing).
-
-<details>
-<summary><b>Show rebuttal parameters</b> — venue, character limit (required), quick mode, auto experiment, stress test rounds, followup rounds</summary>
-
-| Parameter | Default | What it does |
-|-----------|---------|-------------|
-| `venue` | `ICML` | Target venue (ICML/NeurIPS/ICLR/CVPR/ACL/AAAI/ACM) |
-| `character limit` | — | **Required.** Hard character limit for rebuttal text |
-| `quick mode` | `false` | Stop after parsing + strategy (Phase 0-3). See what reviewers want before drafting |
-| `auto experiment` | `false` | Auto-run supplementary experiments via `/experiment-bridge` when reviewers ask for new evidence |
-| `max stress test rounds` | `1` | How many times GPT-6-Astra xhigh stress-tests the draft |
-| `max followup rounds` | `3` | Per-reviewer follow-up round limit |
-
-</details>
-
-**After acceptance** — your paper is in, now prepare the presentation:
-
-```
-/paper-slides "paper/"     # → Beamer PDF + PPTX + speaker notes + Q&A prep
-/paper-poster-html "paper/" # → measurement-gated HTML/CSS poster → print-ready PDF
+```text
+/paper-talk "paper/" · /paper-poster-html "paper/"
 ```
 
-> *💡 From idea to paper to podium — one toolchain. 🌱*
+> Feature building, proofs, Lean, talks, resubmission, and posters are optional installs (not included in `--profile core`). Every workflow runs standalone too — see [Quick Start](#quick-start) and [Workflows](#workflows).
 
 <a id="whats-new"></a>
 

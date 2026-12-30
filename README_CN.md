@@ -6,7 +6,7 @@
   </a>
 </p>
 
-[![快速开始](https://img.shields.io/badge/🚀_快速开始-3_条命令-2E7D32?style=flat)](#quick-start) · [![三种用法](https://img.shields.io/badge/🎯_三种用法-方向_·_论文+代码_·_实现功能-orange?style=flat)](#how-to-run) · [![技术报告](https://img.shields.io/badge/技术报告-arXiv%3A2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![ARIS 介绍 (HTML)](https://img.shields.io/badge/ARIS%20介绍-HTML%20%C2%B7%20由%20%2Frender--html%20生成-1a4a8c?style=flat&logo=html5&logoColor=white)](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/ARIS_INTRO.html) · [![ARIS 介绍幻灯 — VALSE 2026](https://img.shields.io/badge/VALSE%202026%20幻灯-PDF%20%C2%B7%20由%20%2Fpaper--talk%20生成-EC1C24?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/aris_intro_slides.pdf) · [![AI Agents 指南](https://img.shields.io/badge/AI%20Agents-AGENT__GUIDE.md-4B2E83?style=flat&logo=readthedocs&logoColor=white)](AGENT_GUIDE.md) · [![PaperWeekly 收录](https://img.shields.io/badge/PaperWeekly-收录-red?style=flat)](https://mp.weixin.qq.com/s/tDniVryVGjDkkkWl-5sTkQ) · [![GitHub 星标](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [💬 加入交流群](#community) · [![引用](https://img.shields.io/badge/📖_引用-BibTeX-green?style=flat)](#citation)
+[![快速开始](https://img.shields.io/badge/🚀_快速开始-3_条命令-2E7D32?style=flat)](#quick-start) · [![使用示例](https://img.shields.io/badge/🎯_使用示例-按场景选择-orange?style=flat)](#how-to-run) · [![技术报告](https://img.shields.io/badge/技术报告-arXiv%3A2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![ARIS 介绍 (HTML)](https://img.shields.io/badge/ARIS%20介绍-HTML%20%C2%B7%20由%20%2Frender--html%20生成-1a4a8c?style=flat&logo=html5&logoColor=white)](https://wanshuiyin.github.io/Auto-claude-code-research-in-sleep/ARIS_INTRO.html) · [![ARIS 介绍幻灯 — VALSE 2026](https://img.shields.io/badge/VALSE%202026%20幻灯-PDF%20%C2%B7%20由%20%2Fpaper--talk%20生成-EC1C24?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/aris_intro_slides.pdf) · [![AI Agents 指南](https://img.shields.io/badge/AI%20Agents-AGENT__GUIDE.md-4B2E83?style=flat&logo=readthedocs&logoColor=white)](AGENT_GUIDE.md) · [![PaperWeekly 收录](https://img.shields.io/badge/PaperWeekly-收录-red?style=flat)](https://mp.weixin.qq.com/s/tDniVryVGjDkkkWl-5sTkQ) · [![GitHub 星标](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [💬 加入交流群](#community) · [![引用](https://img.shields.io/badge/📖_引用-BibTeX-green?style=flat)](#citation)
 
 > 🎆 **Happy 2027!** 年终大更新：越来越厚重的 Harness 是个 Bitter Lesson——给脚手架做减法，给科研品味做加法 · **[看看我们观察到了什么、改了哪五件事 →](#whats-new)**
 
@@ -22,13 +22,20 @@
 
 [![AutoResearch-Arena](https://img.shields.io/github/stars/agentos-openlab/autoresearch-arena?style=flat&logo=github&logoColor=white&label=AutoResearch-Arena&color=E53935)](https://github.com/agentos-openlab/autoresearch-arena) [![🏆 Leaderboard](https://img.shields.io/badge/🏆_Leaderboard-8_frameworks_×_5_tasks-FFB300?style=flat)](https://agentos-openlab.github.io/autoresearch-arena/leaderboard/) — AutoResearch Arena 在 5 项科研任务上对比 8 个框架。排行榜既评最终成果，也依据原始记录对研究过程的 6 个维度打分，包括计划质量、执行稳健性、证据能否支撑结论等。写一个适配器就能接入自己的框架。[论文](https://arxiv.org/abs/2612.10395)
 
-> 💭 **为什么不用单模型自我博弈？** 用 Claude Code 的 subagent 或 agent team 同时做执行和审稿在技术上可行，但容易陷入**局部最优**——同一个模型审自己的输出会产生盲区。
+中文版 | [English](README.md)
+
+<details>
+<summary><b>历史工作流示意</b>（早期 GPT-5.5 xhigh 示例图）</summary>
+
+![Hero](docs/hero_combined.svg)
+
+</details>
+
+> 🌙 **睡前交给 ARIS，醒来看结果。** 自动评审打分、定位弱点、跑实验、改叙事。
 >
-> *类比 bandit 问题：单模型自审是 stochastic bandit（噪声可预测），跨模型审稿则是 adversarial bandit（审稿者会主动探测执行者未预料的弱点）——而 adversarial bandit 天然更难被 game。*
+> 🪶 **轻量设计。** ARIS 的科研工作流用普通 Markdown（`SKILL.md`）编写。技能层无需数据库、Docker 或专用平台。
 >
-> 💭 **为什么是两个模型而不是更多？** 两个是打破自我博弈盲区的最小配置，且双人博弈收敛到 Nash 均衡的效率远高于多人博弈。增加更多审稿者只会增加 API 开销和协调成本，边际收益递减——最大的提升来自 1→2，而非 2→4。
->
-> Claude Code 的优势是快速丝滑的执行，Codex（GPT-6-Astra xhigh）虽然慢但审稿更严谨深入。两者**速度 × 严谨**的互补特性，比单模型自我对话效果更好。
+> 💭 **为什么用跨模型审阅（默认双模型）？** 单模型自审容易共享盲区；让快速丝滑的执行者（Claude Code）搭档严谨的独立审稿人（默认 GPT-6-Astra `xhigh`），能抓出执行者忽略的弱点，同时避免多方协调开销——**速度 × 严谨**胜过自我博弈。
 
 <a id="contents"></a>
 
@@ -41,7 +48,7 @@
 5. [真实运行效果](#score-progression)
 6. [社区实操 — 用 ARIS 完成的论文](#community-showcase)
 7. [Awesome 社区 Skills & 扩展](#awesome-community-skills)
-8. [工作流](#workflows) · 13 个命名 pipeline（W1 / W1.5 / W2 / W3 / W4 / W5 / W6 / Wiki / WM + Effort / Assurance / Oracle）
+8. [工作流](#workflows) · 全流程总图、W1–W7、研究记忆与元优化
 9. [安装](#setup) · prerequisites / install / update / usage / [GPU 服务器配置](#gpu-server-setup)
 10. [自定义](#customization) · 每个 skill 的配置开关
 11. [替代模型组合](#alternative-model-combinations) · GLM / MiniMax / Kimi / 等
@@ -59,66 +66,50 @@
 
 <a id="how-to-run"></a>
 
-**基础模式** — 给 ARIS 一个研究方向，全自动：
+**🌱 从研究方向开始** —— W1 → W1.5 → 方向判断 → W2；默认停在 `NARRATIVE_REPORT.md`（`AUTO_WRITE=false`），加 `— auto_write: true, venue: NeurIPS` 自动续写 W3：
 
-```
+```text
 /research-pipeline "离散扩散语言模型的 factorized gap"
 ```
 
-**🔥 精准模式** — 有篇论文想改进？把论文 + 代码给 ARIS：
+**🎯 基于论文和代码定向改进** —— 先读代码库实际执行路径，优先复用现有模块、修正配置、做最小增量修改，再考虑写新代码：
 
-```
+```text
 /research-pipeline "改进方法 X" — ref paper: https://arxiv.org/abs/2406.04329, base repo: https://github.com/org/project
 ```
 
-ARIS 读论文 → 找弱点 → 克隆代码 → 针对*那些*弱点用*那套*代码生成改进方案 → 跑实验 → 写论文。就像跟研究助手说：*"读这篇论文，用这个 repo，找出哪里不行，然后修好它。"*
+**🛠️ 直接实现一个功能** —— 先跑通脊柱，再逐级实现并维护假设台账，最后由异构模型读原始 diff 排查漏报假设（[@heroarmor](https://github.com/heroarmor) 贡献）：
 
-> 自由组合：`ref paper` 单独 = "这篇论文哪里能改进？"，`base repo` 单独 = "这个代码能做什么？"，两个都给 = "用*这个*代码改进*这篇*论文。"
-
-**🛠️ 直接实现一个功能** —— 已经知道要做什么？
-
-```
+```text
 /research-implement-feature "给 decoder 加 KV-cache 复用" — base repo: https://github.com/org/project
 ```
 
-先跑通脊柱，再一次加一个功能，每个带一条可执行检查。需求没说清的决定先写进假设台账再写代码，最后换一个模型家族读原始 diff，专找没申报的假设。它只说"检查过了"，不说"方法有效"。由 [@heroarmor](https://github.com/heroarmor) 贡献。
+**✍️ 已有结果，直接写论文** —— 发布会式叙事 + 离线 HTML/CSS+SVG → 矢量 PDF 架构图（另有默认 `figurespec`、`codex-image2`、`gemini`、`mermaid`、`false`）：
 
-**🔥 Rebuttal 模式** — 审稿意见来了？别慌。ARIS 读每条意见、制定策略、起草安全的 rebuttal：
-
+```text
+/paper-writing "NARRATIVE_REPORT.md" — illustration: html
 ```
+
+**🧮 数学证明攻坚** —— 多天有状态证明战役、记号/结构门、GPT Pro 交接包，可选 Lean 形式化：
+
+```text
+/proof-orchestrator    # 或用 /lean-formalize 做 Lean 形式化验证
+```
+
+**📝 收到审稿意见** —— 三道安全门（不编造 / 不虚诺 / 全覆盖）→ `PASTE_READY.txt` + 详细草稿（参数说明见 [W4 指南](docs/WORKFLOWS_CN.md#workflow-4)）：
+
+```text
 /rebuttal "paper/ + reviews" — venue: ICML, character limit: 5000
+# 需要纯文本换会重投？/resubmit-pipeline "paper/" — target-venue: iclr, review-corpus: reviews/
 ```
 
-三道安全门：
-- 🔒 **不编造** — 每句话有出处
-- 🔒 **不过度承诺** — 没批准的不承诺
-- 🔒 **全覆盖** — 每个审稿意见都追踪
+**🎤 录用后准备展示** —— 讲稿、可编辑 PPTX、逐页视觉审（可选 `assurance: conference-ready`）与测量门控 HTML/CSS 海报：
 
-两版输出：`PASTE_READY.txt`（精确字数，直接粘贴）+ `REBUTTAL_DRAFT_rich.md`（详细版，自己改）
-
-<details>
-<summary><b>展开 rebuttal 参数</b> —— venue、character limit（必填）、quick mode、auto experiment、压测轮数、follow-up 上限</summary>
-
-| 参数 | 默认值 | 作用 |
-|------|--------|------|
-| `venue` | `ICML` | 目标会议 |
-| `character limit` | — | **必填。** 字符限制 |
-| `quick mode` | `false` | 仅解析 + 策略（Phase 0-3），先看审稿人要什么 |
-| `auto experiment` | `false` | 自动跑补充实验（`/experiment-bridge`） |
-| `max stress test rounds` | `1` | GPT-6-Astra 压力测试轮数 |
-| `max followup rounds` | `3` | 每个 reviewer follow-up 上限 |
-
-</details>
-
-**中稿之后** — 论文录了，准备展示：
-
-```
-/paper-slides "paper/"     # → Beamer PDF + PPTX + 演讲稿 + Q&A 预案
-/paper-poster-html "paper/" # → 测量门控 HTML/CSS 海报 → 可印刷 PDF
+```text
+/paper-talk "paper/" · /paper-poster-html "paper/"
 ```
 
-> *💡 从 idea 到论文到讲台到 rebuttal——一条工具链。🌱*
-> 以上是全流程——你也可以单独用任何一个工作流。已有 idea？直接进工作流 1.5。有结果了？跳到工作流 3。见[快速开始](#quick-start)查看所有命令，[工作流](#workflows)了解完整流程。
+> 功能实现、证明、Lean、演讲、重投与海报属于可选安装项（不在 `--profile core` 内）。每个工作流也可单独使用——见[快速开始](#quick-start)与[工作流](#workflows)。
 
 <a id="whats-new"></a>
 
