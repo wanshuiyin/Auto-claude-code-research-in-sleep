@@ -157,9 +157,9 @@ cd ~/your-project && claude
 
 ## 4. ✨ Features
 
-ARIS ships **85+ skills** spanning literature review, ideation, experiments, cross-model auditing, paper writing, talks, patents, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
+ARIS ships **86+ skills** spanning literature review, ideation, experiments, cross-model auditing, paper writing, talks, patents, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
 
-- 📊 **85 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
+- 📊 **86 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
 - 🤖 **Cross-model adversarial review** — fast executor paired with an independent reviewer (Codex GPT-6-Astra by default; optional `— reviewer: oracle-pro` → **GPT-5.5 Pro**), plus DBLP/CrossRef anti-hallucination citations.
 - 🧪 **Direction Check & compute funnel** — M0 sanity → M1 fair comparison (`GO` required before autonomous M2), `Baseline + X` subtraction wins, and pivot/supplement/stop checkpoints when evidence contradicts an idea.
 - 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — optional zero-dependency memory tracking conditional evidence (`negative` vs `mixed` + retry rules) and personal research taste in your research brief.
@@ -168,7 +168,7 @@ ARIS ships **85+ skills** spanning literature review, ideation, experiments, cro
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[Browse all 85 skills by category (`docs/SKILLS_CATALOG.md`) →](docs/SKILLS_CATALOG.md)** · **[See workflow diagram →](#workflows)** · **[See a real overnight run →](#score-progression)**
+→ **[Browse all 86 skills by category (`docs/SKILLS_CATALOG.md`) →](docs/SKILLS_CATALOG.md)** · **[See workflow diagram →](#workflows)** · **[See a real overnight run →](#score-progression)**
 
 ---
 
@@ -410,7 +410,7 @@ cd ~/your-paper-project
 # Claude Code (flat per-skill symlinks, manifest-tracked)
 bash ~/aris_repo/tools/install_aris.sh --profile core                 # 38 core research skills
 bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # or pick by group / --skills NAME / --exclude NAME
-bash ~/aris_repo/tools/install_aris.sh --all                          # all 85 skills (bare TTY opens checkbox picker)
+bash ~/aris_repo/tools/install_aris.sh --all                          # all 86 skills (bare TTY opens checkbox picker)
 
 # Codex mirror managed project install · Windows PowerShell
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project

@@ -157,9 +157,9 @@ cd ~/your-project && claude
 
 ## 4. ✨ 功能亮点
 
-ARIS 现有 **85+ 个 skill**，覆盖文献调研、选题构思、实验执行、跨模型审计、论文写作、演讲、专利与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
+ARIS 现有 **86+ 个 skill**，覆盖文献调研、选题构思、实验执行、跨模型审计、论文写作、演讲、专利与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
 
-- 📊 **85 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
+- 📊 **86 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
 - 🤖 **跨模型对抗审** — 快速执行搭配独立审稿人（默认 Codex GPT-6-Astra；可选 `— reviewer: oracle-pro` → **GPT-5.5 Pro**），配合 DBLP/CrossRef 反幻觉引用核查。
 - 🧪 **方向判断与算力漏斗** — M0 基础检查 → M1 公平对照（明确 `GO` 才自主扩到 M2），鼓励 `Baseline + X` 减法创新，证据否定预测时触发补证 / 换向 / 停止。
 - 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — 可选零依赖长期记忆，区分 `negative` 与 `mixed` 条件证据及重试时机，并在研究简报中沉淀个人科研品味。
@@ -168,7 +168,7 @@ ARIS 现有 **85+ 个 skill**，覆盖文献调研、选题构思、实验执行
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[按类别浏览全部 85 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
+→ **[按类别浏览全部 86 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
 
 ---
 
@@ -410,7 +410,7 @@ cd ~/your-paper-project
 # Claude Code（扁平逐项 symlink，manifest 追踪）
 bash ~/aris_repo/tools/install_aris.sh --profile core                 # 38 项核心科研技能
 bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # 或按组 / --skills NAME / --exclude NAME 选择
-bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 85 项（TTY 无参数打开勾选菜单）
+bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 86 项（TTY 无参数打开勾选菜单）
 
 # Codex mirror 项目级受管安装 · Windows PowerShell
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project

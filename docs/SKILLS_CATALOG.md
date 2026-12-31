@@ -1,6 +1,6 @@
 # ARIS Skills Catalog
 
-Every skill that ships with ARIS, grouped by role. **85 skills** as of the
+Every skill that ships with ARIS, grouped by role. **86 skills** as of the
 latest update; new skills land via PR and get added to the table below.
 
 - Each `Skill` link goes to the canonical `SKILL.md` (the LLM-readable spec).
@@ -59,6 +59,7 @@ Paper retrieval, summarization, novelty verification.
 | [`/alphaxiv`](../skills/alphaxiv/SKILL.md) | Quick single-paper lookup via [AlphaXiv](https://www.alphaxiv.org) — three-tier fallback (overview → markdown → LaTeX source) | None |
 | [`/comm-lit-review`](../skills/comm-lit-review/SKILL.md) | Communications-domain literature review with Claude-style knowledge-base-first retrieval — wireless / networking / satellite / Wi-Fi / cellular | None |
 | [`/novelty-check`](../skills/novelty-check/SKILL.md) | Verify a research idea is novel against recent literature — multi-source search + cross-model verification + closest-prior-work table | Codex MCP |
+| [`/scoop-check`](../skills/scoop-check/SKILL.md) | Manuscript-aware citation-graph snowballing with OpenAlex, Crossref, and arXiv discovery plus deterministic verification telemetry | None |
 
 ## 💡 Ideation & Method Design
 
