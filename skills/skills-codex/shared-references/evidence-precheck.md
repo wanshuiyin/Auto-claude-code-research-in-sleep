@@ -43,6 +43,15 @@ returns `value_not_found` and lets recomputation or the jury decide — it must 
 matches `73.20` and `{"acc":73.2}`, while `73` does NOT match `73.5` and `[1,234]` does NOT match `1234`); a non-numeric value by
 normalized substring.
 
+For numeric queries, each matched `.csv` file is parsed as comma-separated records
+with double-quoted fields and doubled quotes for escaping. ASCII spaces before a field
+are skipped. A tab or other unexpected text before an opening quote leaves the file
+unverified. The checker does not infer other delimiters or quoting conventions.
+Only complete numeric cells without CR or LF match. Values must be equal as exact
+decimals and agree on the percent unit. For example, `27,418` is two cells, while `"27,418"` matches `27418`. A CSV parse
+error, inconsistent row widths or a Unicode replacement character leaves that file
+unverified. Mixed string queries retain the existing matching behavior.
+
 ## Where ARIS uses it
 
 - **`/result-to-claim`** Step 1.5: parse each claim's cited `(value, source)`,
@@ -62,7 +71,7 @@ check_batch([{value, source, id?}, ...], root)  # -> {results:[...], summary:{st
 ```
 ```
 python3 tools/evidence_check.py <root> --value 73.2 --source results/eval.json   # exit 0 verified
-python3 tools/evidence_check.py <root> --batch claims.json   # exit 1 if any claim hallucinated
+python3 tools/evidence_check.py <root> --batch claims.json   # exit 1 on path_missing or value_not_found
 ```
 
 ## Cross-references
