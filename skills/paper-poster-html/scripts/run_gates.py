@@ -224,15 +224,21 @@ def _parse_json_gate(stdout: str) -> dict[str, Any] | None:
     ``{`` so any leading human log lines don't poison the parse. Returns
     ``None`` when no JSON object is found.
     """
-    start = stdout.rfind("{")
-    if start == -1:
-        return None
-    candidate = stdout[start:]
-    try:
-        obj = json.loads(candidate)
-    except ValueError:
-        return None
-    return obj if isinstance(obj, dict) else None
+    decoder = json.JSONDecoder()
+    idx = stdout.find("{")
+    last_obj: dict[str, Any] | None = None
+    while idx != -1:
+        try:
+            obj, end = decoder.raw_decode(stdout, idx)
+        except ValueError:
+            idx = stdout.find("{", idx + 1)
+            continue
+        if isinstance(obj, dict):
+            last_obj = obj
+            idx = stdout.find("{", end)
+        else:
+            idx = stdout.find("{", idx + 1)
+    return last_obj
 
 
 def _status_from_returncode(returncode: int, severity: str) -> str:
@@ -359,7 +365,11 @@ def run_gate(
     report_json_dir: Path,
 ) -> dict[str, Any]:
     """Run one gate and return its report entry (DESIGN_FINAL §7 shape)."""
-    severity = GATE_SEVERITY[gate]
+    severity = (
+        "hard"
+        if gate == "polish" and opts.strict_polish
+        else GATE_SEVERITY[gate]
+    )
     argv = _build_argv(gate, scripts_dir, html_path, opts, report_json_dir)
     returncode, stdout, stderr = _run_child(argv, cwd=html_path.parent)
     status = _status_from_returncode(returncode, severity)
@@ -398,7 +408,7 @@ def run_all(html_path: Path, opts: argparse.Namespace) -> dict[str, Any]:
         entry = run_gate(gate, scripts_dir, html_path, opts, report_json_dir)
         gates.append(entry)
         is_hard = entry["severity"] == "hard"
-        if entry["status"] == "FAIL" and is_hard:
+        if is_hard and entry["status"] != "PASS":
             hard_failures += 1
             if opts.fail_fast:
                 # Stop scheduling further gates; mark the rest SKIPPED so
@@ -407,13 +417,6 @@ def run_all(html_path: Path, opts: argparse.Namespace) -> dict[str, Any]:
                 break
         elif entry["status"] == "WARN":
             warnings += 1
-        # A soft polish FAIL only happens under --strict-polish, where it
-        # counts as a hard failure for `overall`.
-        if entry["status"] == "FAIL" and not is_hard:
-            hard_failures += 1
-            if opts.fail_fast:
-                gates.extend(_skipped_remainder(gate))
-                break
 
     overall = "PASS" if hard_failures == 0 else "FAIL"
 
