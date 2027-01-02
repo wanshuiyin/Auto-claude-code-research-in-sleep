@@ -32,6 +32,8 @@ shared-references/evidence-precheck.md.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import re
 import sys
@@ -166,7 +168,60 @@ def _value_in_json(value: str, obj) -> bool:
     return False
 
 
-def _match_in_content(value: str, text: str) -> bool:
+def _value_in_csv(number, text: str) -> bool:
+    """Compare complete numeric cells. Never fall back to scanning CSV punctuation."""
+    if "\ufffd" in text:  # read_text replaces undecodable bytes
+        return False
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    # Keep this guard in sync with the reader below: comma delimiters,
+    # double quotes escaped by doubling, and leading ASCII spaces skipped.
+    # Even strict csv.reader accepts quotes inside unquoted fields. Check
+    # opening positions only; a doubled quote closes and immediately reopens.
+    if '"' in text:
+        for index, match in enumerate(re.finditer('"', text)):
+            if index % 2:
+                continue
+            pos = match.start()
+            while pos and text[pos - 1] == " ":
+                pos -= 1
+            if pos and text[pos - 1] not in ',\r\n"':
+                return False
+    target, want_pct = number
+    found = False
+    width = None
+    try:
+        for row in csv.reader(io.StringIO(text, newline=""), strict=True, skipinitialspace=True):
+            if not row:
+                continue
+            if width is None:
+                width = len(row)
+            elif len(row) != width:
+                return False
+            # Keep parsing after a hit: a malformed later record invalidates it.
+            if found:
+                continue
+            for cell in row:
+                if "\n" in cell or "\r" in cell:
+                    continue
+                # Plain unsigned decimals need neither grouping nor unit parsing.
+                if cell.replace(".", "", 1).isdecimal():
+                    if want_pct or Decimal(cell) != target:
+                        continue
+                elif _pure_number(cell) != number:
+                    continue
+                found = True
+                break
+    except csv.Error:
+        return False
+    return found
+
+
+def _match_in_content(value: str, text: str, path: Path) -> bool:
+    if path.suffix.lower() == ".csv":
+        number = _pure_number(value)
+        if number is not None:
+            return _value_in_csv(number, text)
     if text.lstrip()[:1] in ("{", "["):
         try:
             obj = json.loads(text, parse_float=Decimal)
@@ -194,7 +249,7 @@ def check_claim(value: str, source: str, root: str = ".") -> dict:
         except OSError:
             continue  # skip an unreadable file, keep checking the rest
         read_any = True
-        if _match_in_content(value, text):
+        if _match_in_content(value, text, f):
             return {"status": "verified", "value": value, "source": str(f),
                     "detail": f"{value!r} found in {f}"}
     if not read_any:

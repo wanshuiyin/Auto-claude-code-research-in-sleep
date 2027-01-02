@@ -240,6 +240,143 @@ def test_compact_json_and_array_structural_matching():
         assert ec.check_claim("30", "time.txt", d)["status"] == "value_not_found"
 
 
+def test_csv_spaces_before_quoted_groups():
+    with tempfile.TemporaryDirectory() as d:
+        for gap in (" ", "   ", ""):
+            _write(d, "r.csv", f'x,{gap}"27,418,905"\ny,{gap}"70,526,333"')
+            assert ec.check_claim("418", "r.csv", d)["status"] == "value_not_found", gap
+            assert ec.check_claim("27418905", "r.csv", d)["status"] == "verified", gap
+
+
+def test_csv_spaces_before_quoted_notes():
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "r.csv", 'x, "notes,46,other"')
+        assert ec.check_claim("46", "r.csv", d)["status"] == "value_not_found"
+        _write(d, "r.csv", 'x, , "a ""quote"",\nnext", "82 %",')
+        assert ec.check_claim("82%", "r.csv", d)["status"] == "verified"
+        assert ec.check_claim("82", "r.csv", d)["status"] == "value_not_found"
+
+
+def test_csv_incomplete_spaced_quote():
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "r.csv", 'a,b,c\nx, "incomplete,46')
+        assert ec.check_claim("46", "r.csv", d)["status"] == "value_not_found"
+
+
+def test_csv_ambiguous_quotes_fail_closed():
+    with tempfile.TemporaryDirectory() as d:
+        for gap in ("\t", " \t ", "\u00a0", "stray"):
+            _write(d, "a.csv", f'13,a,b,c\nx,{gap}"notes,46,other"')
+            for value in ("13", "46"):
+                assert ec.check_claim(value, "a.csv", d)["status"] == "value_not_found", (gap, value)
+            _write(d, "b.csv", "x,46")
+            result = ec.check_claim("46", "*.csv", d)
+            assert result["status"] == "verified" and Path(result["source"]).name == "b.csv", gap
+
+
+def test_csv_numeric_cells_match_exactly():
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "data.CSV", "variant,quality,cost\norchid,0.713625,48\n")
+        for value in ("0.713625", "7.13625e-1", "48"):
+            assert ec.check_claim(value, "data.CSV", d)["status"] == "verified", value
+        assert ec.check_claim("0.71362500000000001", "data.CSV", d)["status"] == "value_not_found"
+        assert ec.check_claim("orchid,0.713625,48", "data.CSV", d)["status"] == "verified"
+
+
+def test_csv_adjacent_columns_are_not_grouped_numbers():
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "pair.csv", "series,index\n27,418\n")
+        for value in ("27418", "27,418"):
+            assert ec.check_claim(value, "pair.csv", d)["status"] == "value_not_found", value
+        for value in ("27", "418"):
+            assert ec.check_claim(value, "pair.csv", d)["status"] == "verified", value
+        _write(d, "pair.txt", "27,418")
+        assert ec.check_claim("27418", "pair.txt", d)["status"] == "verified"
+
+
+def test_csv_quoted_fields_and_newlines():
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "quoted.csv"
+        path.write_bytes(b'\xef\xbb\xbf"27,418","a ""quote"",\r\nmore",\r\n\r\n9,ok,13\r\n')
+        for value in ("27418", "9", "13"):
+            assert ec.check_claim(value, path.name, d)["status"] == "verified", value
+        assert ec.check_claim("418", path.name, d)["status"] == "value_not_found"
+
+
+def test_csv_decimal_forms_and_units():
+    with tempfile.TemporaryDirectory() as d:
+        for cell, value in ((".75", "75e-2"), ("57.", "57"), ("+0.8", ".8"),
+                            ("-7e-3", "-0.007"), ('"2,345.60"', "2345.6")):
+            _write(d, "r.csv", f"x,{cell}")
+            assert ec.check_claim(value, "r.csv", d)["status"] == "verified", cell
+            assert ec.check_claim(value + "%", "r.csv", d)["status"] == "value_not_found", cell
+
+
+def test_csv_percent_units_and_compound_cells():
+    with tempfile.TemporaryDirectory() as d:
+        for sep in ("", " ", "\t", "\u2009", "\u00a0", "\u202f"):
+            _write(d, "r.csv", f"x,82{sep}%,y")
+            assert ec.check_claim("82%", "r.csv", d)["status"] == "verified", sep
+            for value in ("82", "0.82"):
+                assert ec.check_claim(value, "r.csv", d)["status"] == "value_not_found", (sep, value)
+        for cell, value in (("82%ile", "82%"), ("82\n%", "82%"), ("score = 46", "46"),
+                            ("46 ms", "46"), ("12:45", "45"), ("v2.3.4", "2.3"),
+                            ("2 456e-2", "4.56"), ("27,41", "2741")):
+            _write(d, "r.csv", f'"{cell}"')
+            assert ec.check_claim(value, "r.csv", d)["status"] == "value_not_found", (cell, value)
+
+
+def test_csv_invalid_file_cannot_verify_an_early_match():
+    with tempfile.TemporaryDirectory() as d:
+        for tail in ('"unfinished', '"bad"x,3', 'extra,3,4', 'bad,\ufffd'):
+            _write(d, "r.csv", "46,ok\n" + tail)
+            assert ec.check_claim("46", "r.csv", d)["status"] == "value_not_found", tail
+
+
+def test_csv_glob_dispatches_per_file():
+    with tempfile.TemporaryDirectory() as d:
+        _write(d, "a.csv", "27,418")
+        _write(d, "b.csv", '36,ok\n"unfinished')
+        _write(d, "c.json", '{"key":27418}')
+        _write(d, "d.csv", "x,36")
+        for value, expected in (("418", "a.csv"), ("27418", "c.json"), ("36", "d.csv")):
+            result = ec.check_claim(value, "*", d)
+            assert result["status"] == "verified" and Path(result["source"]).name == expected, (value, result)
+
+
+def test_csv_batch_and_cli_contract():
+    import json
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as d:
+        def run(*args):
+            proc = subprocess.run([sys.executable, ec.__file__, d, *args],
+                                  capture_output=True, text=True)
+            return proc.returncode, json.loads(proc.stdout)
+
+        _write(d, "r.csv", "27,418\nx,1e-400\nx,0.46000000000000001")
+        for value, code in (("418", 0), ("27418", 1)):
+            assert run("--source", "r.csv", "--value", value)[0] == code, value
+        batch = _write(d, "batch.json", "[" + ",".join(
+            '{"source":"r.csv","id":%d,"value":%s}' % (i, v)
+            for i, v in enumerate(("1e-400", "0.46000000000000001", "0", "0.46", "null"))
+        ) + "]")
+        code, out = run("--batch", str(batch))
+        assert code == 1
+        assert [r["id"] for r in out["results"]] == list(range(5))
+        expected = ["verified"] * 2 + ["value_not_found"] * 2 + ["unparseable"]
+        assert [r["status"] for r in out["results"]] == expected
+        assert out["summary"] == {"verified": 2, "value_not_found": 2, "unparseable": 1}
+
+        _write(d, "zero.csv", "x,0")
+        batch = _write(d, "batch.json", '[{"source":"zero.csv","value":0},{}]')
+        code, out = run("--batch", str(batch))
+        assert code == 0 and out["summary"] == {"verified": 1, "unparseable": 1}
+        batch = _write(d, "batch.json", '[{"source":"missing.csv","value":0}]')
+        code, out = run("--batch", str(batch))
+        assert code == 1 and out["summary"] == {"path_missing": 1}
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = failed = 0
